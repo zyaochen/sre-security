@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 1088" width="1200" height="1088">
+<rect x="0" y="0" width="1200" height="1088" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">全书 264 项安全检查按五层底座收敛至四个韧性维度</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">前 20 篇专章 240 项叠本卷与算术卷 24 项，右侧贯通四维防御主线</text>
+<rect x="40" y="128" width="641.7" height="156" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="202.8" font-size="18" fill="#245BDB" font-weight="bold">AI 安全韧性</text>
+<text x="60" y="224.2" font-size="12" fill="#646A73">SEC-18~20 · 36 项</text>
+<rect x="217.6" y="144" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="326.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">SEC-18 机密计算</text>
+<text x="326.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">TDX · SEV-SNP · GPU TEE</text>
+<rect x="447.6" y="144" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="556.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">SEC-19 模型供应链</text>
+<text x="556.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">safetensors · 禁 Pickle</text>
+<rect x="217.6" y="212" width="448.1" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="441.6" y="235" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SEC-20 Agent 护栏</text>
+<text x="441.6" y="255" font-size="12" fill="#646A73" text-anchor="middle">最小权限 · 微虚机出口</text>
+<rect x="40" y="296" width="641.7" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="370.8" font-size="18" fill="#646A73" font-weight="bold">云原生供应链</text>
+<text x="60" y="392.2" font-size="12" fill="#646A73">SEC-14~17 · 48 项</text>
+<rect x="217.6" y="312" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="326.6" y="335" font-size="14" fill="#1F2329" text-anchor="middle">SEC-14 控制面加固</text>
+<text x="326.6" y="355" font-size="12" fill="#646A73" text-anchor="middle">禁匿名 · Bound SA</text>
+<rect x="447.6" y="312" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="556.7" y="335" font-size="14" fill="#1F2329" text-anchor="middle">SEC-15 准入防死锁</text>
+<text x="556.7" y="355" font-size="12" fill="#646A73" text-anchor="middle">CEL · 豁免系统空间</text>
+<rect x="217.6" y="380" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="326.6" y="403" font-size="14" fill="#1F2329" text-anchor="middle">SEC-16 软件供应链</text>
+<text x="326.6" y="423" font-size="12" fill="#646A73" text-anchor="middle">SLSA · Sigstore 验签</text>
+<rect x="447.6" y="380" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="556.7" y="403" font-size="14" fill="#1F2329" text-anchor="middle">SEC-17 边界与 WAF</text>
+<text x="556.7" y="423" font-size="12" fill="#646A73" text-anchor="middle">RE2 线性 · 令牌桶</text>
+<rect x="40" y="464" width="641.7" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="538.8" font-size="18" fill="#646A73" font-weight="bold">主机与内核</text>
+<text x="60" y="560.2" font-size="12" fill="#646A73">SEC-10~13 · 48 项</text>
+<rect x="217.6" y="480" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="326.6" y="503" font-size="14" fill="#1F2329" text-anchor="middle">SEC-10 最小特权</text>
+<text x="326.6" y="523" font-size="12" fill="#646A73" text-anchor="middle">清 SUID · UserNS</text>
+<rect x="447.6" y="480" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="556.7" y="503" font-size="14" fill="#1F2329" text-anchor="middle">SEC-11 强制控制</text>
+<text x="556.7" y="523" font-size="12" fill="#646A73" text-anchor="middle">SELinux · Seccomp</text>
+<rect x="217.6" y="548" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="326.6" y="571" font-size="14" fill="#1F2329" text-anchor="middle">SEC-12 eBPF 检测</text>
+<text x="326.6" y="591" font-size="12" fill="#646A73" text-anchor="middle">LSM-BPF · ＜ 2% CPU</text>
+<rect x="447.6" y="548" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="556.7" y="571" font-size="14" fill="#1F2329" text-anchor="middle">SEC-13 运维审计</text>
+<text x="556.7" y="591" font-size="12" fill="#646A73" text-anchor="middle">SSH CA · 180 d WORM</text>
+<rect x="40" y="632" width="641.7" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="706.8" font-size="18" fill="#646A73" font-weight="bold">身份与机密</text>
+<text x="60" y="728.2" font-size="12" fill="#646A73">SEC-06~09 · 48 项</text>
+<rect x="217.6" y="648" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="326.6" y="671" font-size="14" fill="#1F2329" text-anchor="middle">SEC-06 认证令牌</text>
+<text x="326.6" y="691" font-size="12" fill="#646A73" text-anchor="middle">PKCE · TTL ＜= 300 s</text>
+<rect x="447.6" y="648" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="556.7" y="671" font-size="14" fill="#1F2329" text-anchor="middle">SEC-07 零信任身份</text>
+<text x="556.7" y="691" font-size="12" fill="#646A73" text-anchor="middle">SPIFFE · mTLS 联邦</text>
+<rect x="217.6" y="716" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="326.6" y="739" font-size="14" fill="#1F2329" text-anchor="middle">SEC-08 细粒度授权</text>
+<text x="326.6" y="759" font-size="12" fill="#646A73" text-anchor="middle">RBAC · ReBAC · OPA</text>
+<rect x="447.6" y="716" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="556.7" y="739" font-size="14" fill="#1F2329" text-anchor="middle">SEC-09 动态机密</text>
+<text x="556.7" y="759" font-size="12" fill="#646A73" text-anchor="middle">Vault Raft · 租约</text>
+<rect x="40" y="800" width="641.7" height="224" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="908.8" font-size="18" fill="#646A73" font-weight="bold">密码与证书</text>
+<text x="60" y="930.2" font-size="12" fill="#646A73">SEC-01~05 · 60 项</text>
+<rect x="217.6" y="816" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="326.6" y="839" font-size="14" fill="#1F2329" text-anchor="middle">SEC-01 密码原语</text>
+<text x="326.6" y="859" font-size="12" fill="#646A73" text-anchor="middle">AEAD · ＜ 2^32 Nonce</text>
+<rect x="447.6" y="816" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="556.7" y="839" font-size="14" fill="#1F2329" text-anchor="middle">SEC-02 TLS 握手</text>
+<text x="556.7" y="859" font-size="12" fill="#646A73" text-anchor="middle">TLS 1.3 · 35 us 签名</text>
+<rect x="217.6" y="884" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="326.6" y="907" font-size="14" fill="#1F2329" text-anchor="middle">SEC-03 内部 PKI</text>
+<text x="326.6" y="927" font-size="12" fill="#646A73" text-anchor="middle">离线根 · OCSP 99.5%</text>
+<rect x="447.6" y="884" width="218" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="556.7" y="907" font-size="14" fill="#1F2329" text-anchor="middle">SEC-04 证书轮换</text>
+<text x="556.7" y="927" font-size="12" fill="#646A73" text-anchor="middle">1/3 水线 · 双证平滑</text>
+<rect x="217.6" y="952" width="448.1" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="441.6" y="975" font-size="14" fill="#1F2329" text-anchor="middle">SEC-05 KMS 信封</text>
+<text x="441.6" y="995" font-size="12" fill="#646A73" text-anchor="middle">FIPS L3 · DEK 缓存</text>
+<rect x="693.7" y="128" width="466.3" height="896" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="side"/>
+<text x="926.8" y="162" font-size="18" fill="#245BDB" font-weight="bold" text-anchor="middle">四个核心维度 (含 SEC-21~22 共 264 项)</text>
+<rect x="709.7" y="184" width="434.3" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="926.8" y="211" font-size="14" fill="#1F2329" text-anchor="middle">信任根与身份</text>
+<rect x="709.7" y="238" width="434.3" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="926.8" y="265" font-size="14" fill="#1F2329" text-anchor="middle">最小权限与隔离</text>
+<rect x="709.7" y="292" width="434.3" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="926.8" y="319" font-size="14" fill="#1F2329" text-anchor="middle">供应链与变更可信</text>
+<rect x="709.7" y="346" width="434.3" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
+<text x="926.8" y="373" font-size="14" fill="#1F2329" text-anchor="middle">检测响应与防自锁</text>
+<text x="40" y="1064" font-size="12" fill="#646A73" data-role="source">来源：SRE-Security 全书 SEC-01 至 SEC-22 架构与 Runbook 总索引</text>
+</svg>

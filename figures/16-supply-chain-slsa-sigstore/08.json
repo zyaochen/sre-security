@@ -1,0 +1,35 @@
+{
+  "type": "flow",
+  "title": "准入验签强转摘要并加本地缓存防外部抖动阻断扩容",
+  "subtitle": "变更准入先把标签锁定为不可变 @sha256，验证准入优先走本地已验缓存与离线 Bundle 防止拖垮 HPA",
+  "source": "来源：Sigstore policy-controller / Kyverno 验签准入韧性实践",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "拦截可变标签",
+      "lines": ["禁用裸 :latest 标签", "Mutate 改写锁定 @sha256"],
+      "metric": "消除 TOCTOU",
+      "tone": "contrast"
+    },
+    {
+      "title": "查本地已验缓存",
+      "lines": ["命中集群内已验摘要表", "< 2 ms 直接放行弹性扩容"],
+      "metric": "命中率 > 99%",
+      "tone": "good",
+      "emph": true
+    },
+    {
+      "title": "Bundle 离线验签",
+      "lines": ["本地核验 Fulcio 与 SET", "比对 OIDC 签发者与仓库"],
+      "metric": "0 公网强依赖",
+      "tone": "main"
+    },
+    {
+      "title": "校验 SLSA 溯源",
+      "lines": ["验证 Build L3 与源码分支", "拒签异源镜像并写缓存"],
+      "metric": "超时 <= 3 s",
+      "tone": "main"
+    }
+  ]
+}

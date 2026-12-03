@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 672" width="1200" height="672">
+<rect x="0" y="0" width="1200" height="672" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">软件供应链投毒按影响面在 15 min 内分级止血</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">区分上游开源包漏洞、CI 工作流凭据泄露与签名身份失陷三类场景执行精准隔离与重编</text>
+<rect x="100" y="335.8" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="200" y="360.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">供应链安全告警</text>
+<text x="200" y="380.4" font-size="12" fill="#646A73" text-anchor="middle">15 min 内完成定界</text>
+<polyline points="300,365.2 380,365.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="380,209.5 380,521" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="380,209.5 460,209.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="460" y="180" width="240" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="580" y="204.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">开源依赖爆高危漏洞或投毒</text>
+<text x="580" y="224.7" font-size="12" fill="#646A73" text-anchor="middle">影响含该 PURL 的业务镜像</text>
+<polyline points="700,209.5 780,209.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,168.5 780,250.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,168.5 860,168.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="128" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">检索 SBOM 库与 VEX</text>
+<text x="980" y="174.9" font-size="14" fill="#1F2329" text-anchor="middle">裁剪</text>
+<text x="980" y="194.7" font-size="12" fill="#646A73" text-anchor="middle">15 min 导出受影响线上工作负载</text>
+<polyline points="780,250.5 860,250.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="221" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="245.9" font-size="14" fill="#1F2329" text-anchor="middle">封禁毒包并触发自动滚更</text>
+<text x="980" y="265.7" font-size="12" fill="#646A73" text-anchor="middle">准入拉黑旧 @sha256 镜像摘要</text>
+<polyline points="380,357 460,357" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="460" y="327.5" width="240" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="580" y="352.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CI 插件劫持或构建机密泄露</text>
+<text x="580" y="372.2" font-size="12" fill="#646A73" text-anchor="middle">如浮动 @v4 标签遭恶意重指</text>
+<polyline points="700,357 780,357" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,321.5 780,392.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,321.5 860,321.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="292" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="316.9" font-size="14" fill="#1F2329" text-anchor="middle">暂停流水线并吊销外泄凭据</text>
+<text x="980" y="336.7" font-size="12" fill="#646A73" text-anchor="middle">作废失陷窗口内产出的全部制品</text>
+<polyline points="780,392.5 860,392.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="363" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="387.9" font-size="14" fill="#1F2329" text-anchor="middle">全量改用 40 位 SHA 锁死</text>
+<text x="980" y="407.7" font-size="12" fill="#646A73" text-anchor="middle">清零静态 PAT 切换 OIDC 短令牌</text>
+<polyline points="380,521 460,521" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="460" y="491.5" width="240" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="580" y="516.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">构建控制面或签名身份失守</text>
+<text x="580" y="536.2" font-size="12" fill="#646A73" text-anchor="middle">恶意产物已获合法签名与证书</text>
+<polyline points="700,521 780,521" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,474.5 780,567.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,474.5 860,474.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="434" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="458.9" font-size="14" fill="#1F2329" text-anchor="middle">反查 Rekor 透明日志审</text>
+<text x="980" y="480.9" font-size="14" fill="#1F2329" text-anchor="middle">计轨</text>
+<text x="980" y="500.7" font-size="12" fill="#646A73" text-anchor="middle">拉取异常时段全部证书与镜像哈希</text>
+<polyline points="780,567.5 860,567.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="527" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="551.9" font-size="14" fill="#1F2329" text-anchor="middle">轮换 TUF 信任根洁净室</text>
+<text x="980" y="573.9" font-size="14" fill="#1F2329" text-anchor="middle">重编</text>
+<text x="980" y="593.7" font-size="12" fill="#646A73" text-anchor="middle">准入策略封禁失陷证书序列号</text>
+<text x="40" y="648" font-size="12" fill="#646A73" data-role="source">来源：本书第 6 章软件供应链应急响应 Runbook</text>
+</svg>

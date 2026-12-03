@@ -1,0 +1,51 @@
+{
+  "type": "compare",
+  "title": "KMS 自动解封兼顾 5 s 自愈与离线门限恢复",
+  "subtitle": "生产集群严禁依赖人工凑齐分片重启；KMS Auto-Unseal 仅在进程启动瞬间发起 1 次 Decrypt 调用",
+  "source": "来源：Vault Seal/Unseal 机制与 Auto-Unseal 高可用最佳实践对比",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "Shamir 手工解封",
+      "subtitle": "5 分片凑齐 3 份重构根密钥",
+      "tone": "base",
+      "rows": [
+        ["重启自愈", "人工 15–60 min"],
+        ["滚动升级", "逐台输 3 份分片"],
+        ["KMS 依赖", "0 外部调用"],
+        ["门限分片", "Unseal Key 解封"]
+      ],
+      "verdict": "仅适合离线根金库"
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "KMS 自动解封",
+      "subtitle": "Auto-Unseal + 3-of-5 恢复钥",
+      "primary": true,
+      "tone": "main",
+      "rows": [
+        ["重启自愈", "自动解封 < 5 s"],
+        ["滚动升级", "零值守平滑轮转"],
+        ["KMS 依赖", "启动仅 1 次解密"],
+        ["门限分片", "Recovery Key 授权"]
+      ],
+      "verdict": "生产高可用集群首选"
+    },
+    {
+      "id": "③",
+      "icon": "✗",
+      "title": "同机房 Transit",
+      "subtitle": "调上游 Vault Transit 解封",
+      "tone": "base",
+      "rows": [
+        ["重启自愈", "上游活时 < 5 s"],
+        ["滚动升级", "须保上游多数派"],
+        ["KMS 依赖", "强绑上游存活"],
+        ["门限分片", "掉电易互锁死锁"]
+      ],
+      "verdict": "须跨故障域独立部署"
+    }
+  ]
+}

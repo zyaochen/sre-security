@@ -1,0 +1,38 @@
+{
+  "type": "bars",
+  "title": "300 s DEK 缓存将 KMS 稳态 QPS 压低 37,500 倍",
+  "subtitle": "对数坐标（4,000 个 Pod、加密吞吐 500,000 op/s 算例）；2 s 同步重启仍会打穿 1,500 QPS 密钥配额",
+  "source": "来源：tools/arith.py kms_envelope 500000 4000 300 2 1500 复算结果",
+  "log": true,
+  "unit": " QPS",
+  "ref": {
+    "value": 1500,
+    "label": "常见单密钥配额 1,500 QPS"
+  },
+  "rows": [
+    {
+      "label": "逐请求直调 KMS（无缓存）",
+      "value": 500000,
+      "tone": "risk",
+      "note": "打穿 10,000–50,000 QPS 区域上限"
+    },
+    {
+      "label": "4,000 Pod 在 2 s 同步冷启动",
+      "value": 2000,
+      "tone": "contrast",
+      "note": "占 1,500 QPS 配额 133.3%"
+    },
+    {
+      "label": "4,000 Pod 展平至 60 s 抖动启动",
+      "value": 67,
+      "tone": "main",
+      "note": "仅占 1,500 QPS 配额 4.4%"
+    },
+    {
+      "label": "DEK 缓存稳态（TTL = 300 s）",
+      "value": 13.33,
+      "tone": "good",
+      "note": "较直调压低 37,500 倍"
+    }
+  ]
+}

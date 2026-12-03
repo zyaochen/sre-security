@@ -1,0 +1,37 @@
+{
+  "type": "bars",
+  "title": "从特权容器到零特权 Pod 将有效 Capability 从 41 项压至 1 项",
+  "subtitle": "Linux 6.x 内核共定义 41 项 Capability（0..40）；监听 ≥ 8080 端口可进一步将保留项彻底归零",
+  "source": "来源：Linux 6.x capability.h、Moby 默认模板与 K8s Restricted 基线统计",
+  "unit": " 项",
+  "ref": {
+    "value": 14,
+    "label": "Docker/containerd 默认模板 14 项"
+  },
+  "rows": [
+    {
+      "label": "privileged: true 或新建子 UserNS 内",
+      "value": 41,
+      "tone": "risk",
+      "note": "0x1ffffffffff 全开（含 SYS_ADMIN / BPF）"
+    },
+    {
+      "label": "Docker / containerd 默认非特权容器",
+      "value": 14,
+      "tone": "contrast",
+      "note": "仍含 NET_RAW / CHOWN / SETUID 等跳板"
+    },
+    {
+      "label": "systemd 加固单元（CapabilityBoundingSet）",
+      "value": 3,
+      "tone": "main",
+      "note": "仅留绑定端口与按需切换运行账号"
+    },
+    {
+      "label": "K8s 网关 Pod（drop ALL + NET_BIND_SERVICE）",
+      "value": 1,
+      "tone": "good",
+      "note": "仅留 10 号位；微服务改绑 8080 即降为 0 项"
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "type": "graph",
+  "title": "统一关系元组将角色与目录继承收敛为图可达查询",
+  "subtitle": "Google Zanzibar 用 object#relation@user 表达群组嵌套、父目录继承与黑名单差集（2 万亿元组，10,000,000 QPS）",
+  "source": "来源：R. Pang et al., Google Zanzibar (USENIX ATC 2019)",
+  "stages": [
+    {
+      "name": "请求主体",
+      "nodes": [
+        {
+          "id": "alice",
+          "title": "user:alice",
+          "sub": "值班 SRE 工程师",
+          "tone": "main"
+        },
+        {
+          "id": "mallory",
+          "title": "user:mallory",
+          "sub": "利益冲突隔离人员",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "群组用户集",
+      "nodes": [
+        {
+          "id": "oncall",
+          "title": "sre-oncall#member",
+          "sub": "Leopard 跳表缓存",
+          "tone": "main"
+        },
+        {
+          "id": "blocked",
+          "title": "blocked#member",
+          "sub": "exclusion 差集剔除",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "容器父子边",
+      "nodes": [
+        {
+          "id": "folder",
+          "title": "folder#viewer",
+          "sub": "sre-postmortem 目录",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "重写裁决点",
+      "nodes": [
+        {
+          "id": "doc",
+          "title": "doc:incident-42",
+          "sub": "p95 < 10 ms · 99.999% 可用",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "alice",
+      "to": "oncall"
+    },
+    {
+      "from": "mallory",
+      "to": "oncall"
+    },
+    {
+      "from": "mallory",
+      "to": "blocked",
+      "dashed": true
+    },
+    {
+      "from": "oncall",
+      "to": "folder"
+    },
+    {
+      "from": "folder",
+      "to": "doc"
+    },
+    {
+      "from": "blocked",
+      "to": "doc",
+      "dashed": true
+    }
+  ]
+}

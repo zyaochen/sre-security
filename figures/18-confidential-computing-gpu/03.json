@@ -1,0 +1,35 @@
+{
+  "type": "flow",
+  "title": "度量启动链任一字节篡改都会令 PCR 摘要雪崩失配",
+  "subtitle": "从芯片熔丝根依次度量虚拟固件、引导器、内核参数与只读根文件系统，单向累积进硬件寄存器",
+  "source": "来源：TCG TPM 2.0 规范、UEFI Measured Boot 与 Intel TDX RTMR 度量模型",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "芯片硬件根",
+      "lines": ["VCEK / PCK 熔丝私钥", "MRTD 度量 OVMF 固件"],
+      "metric": "PCR0",
+      "tone": "main"
+    },
+    {
+      "title": "引导与内核",
+      "lines": ["度量 shim 与 GRUB2", "RTMR1 锁内核及参数"],
+      "metric": "PCR4,8",
+      "tone": "main"
+    },
+    {
+      "title": "初始根镜像",
+      "lines": ["度量 initramfs 代理", "RTMR2 绑只读根哈希"],
+      "metric": "PCR9",
+      "tone": "good"
+    },
+    {
+      "title": "单向哈希扩展",
+      "lines": ["48 B 摘要不可逆累积", "篡改 1 bit 拒发密钥"],
+      "metric": "SHA-384",
+      "tone": "risk",
+      "emph": true
+    }
+  ]
+}

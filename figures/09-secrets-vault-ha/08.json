@@ -1,0 +1,50 @@
+{
+  "type": "timeline",
+  "title": "双槽位轮换在 15 min 内零断流吊销泄露密钥",
+  "subtitle": "严禁先删旧钥再发新钥；遵循“预置新槽 → 客户端切流 → 2 min 零命中确认 → 吊销旧槽”四步闭环",
+  "source": "来源：双槽位（Active + Next）零停机应急密钥轮换 SOP",
+  "axis": {
+    "min": 0,
+    "max": 15,
+    "ticks": [0, 2, 5, 10, 12, 15],
+    "unit": " min"
+  },
+  "lanes": [
+    {
+      "label": "槽位 A（已泄露旧钥）",
+      "spans": [
+        { "start": 0, "end": 12, "text": "保留只读验签兼容窗口", "tone": "contrast" },
+        { "start": 12, "end": 15, "text": "吊销禁用", "tone": "risk" }
+      ]
+    },
+    {
+      "label": "槽位 B（新签发密钥）",
+      "spans": [
+        { "start": 0, "end": 2, "text": "预置注册", "tone": "main" },
+        { "start": 2, "end": 15, "text": "全量接管签发与鉴权主流量", "tone": "good", "emph": true }
+      ]
+    },
+    {
+      "label": "ESO 与客户端热重载",
+      "spans": [
+        { "start": 2, "end": 10, "text": "强刷缓存 + 连接池排空旧连接", "tone": "main" }
+      ]
+    },
+    {
+      "label": "旧钥残留调用监控",
+      "spans": [
+        { "start": 10, "end": 12, "text": "2 min 零调用确认", "tone": "good" }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 2, "label": "双槽并存就绪" },
+    { "at": 12, "label": "旧钥归 0 触发硬吊销", "tone": "risk" }
+  ],
+  "legend": [
+    { "label": "兼容过渡态", "tone": "contrast" },
+    { "label": "切流执行窗", "tone": "main" },
+    { "label": "主用达标态", "tone": "good" },
+    { "label": "物理吊销态", "tone": "risk" }
+  ]
+}

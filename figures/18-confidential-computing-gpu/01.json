@@ -1,0 +1,36 @@
+{
+  "type": "layers",
+  "title": "机密虚拟机把宿主机内核与虚拟化层移出 TCB",
+  "subtitle": "传统虚拟化默认信任云宿主机 root；机密计算将信任边界收缩至 CPU/GPU 硅片与虚机私有加密内存",
+  "source": "来源：Confidential Computing Consortium (CCC) 威胁模型与 TDX / SEV-SNP 架构规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "机密负载层",
+      "note": "CVM 私有内存 · TCB 内",
+      "tone": "good",
+      "items": [
+        { "label": "AI 推理与敏感数据", "sub": "Guest OS 与模型权重明文运行" },
+        { "label": "SWIOTLB 共享弹跳区", "sub": "默认 64 MiB 显式开放非机密 I/O" }
+      ]
+    },
+    {
+      "name": "不可信宿主层",
+      "note": "KVM 与宿主 · TCB 外",
+      "tone": "risk",
+      "items": [
+        { "label": "宿主机内核与 QEMU", "sub": "越权读私有页仅得 AES-XTS 密文" },
+        { "label": "恶意页重映射拦截", "sub": "篡改 GPA→HPA 触发 #PF 异常" }
+      ]
+    },
+    {
+      "name": "硬件信任根",
+      "note": "CPU 硅片 · 硬件锚点",
+      "tone": "main",
+      "items": [
+        { "label": "AMD ASP / TDX SEAM", "sub": "维护 RMP 反向表与 S-EPT 页表" },
+        { "label": "内存加密引擎 MKTME", "sub": "AES-128/256-XTS 每虚机瞬态密钥" }
+      ]
+    }
+  ]
+}

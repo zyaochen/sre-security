@@ -1,0 +1,45 @@
+{
+  "type": "layers",
+  "title": "四层权限收敛漏斗将工作负载暴露动作数压降 95.6%",
+  "subtitle": "从组织级硬上限、委托边界、90 d 访问遥测裁剪到按需 JIT 临时授权的纵深收敛体系",
+  "source": "来源：AWS Organizations SCP、IAM Access Analyzer 与本文第 3 章收敛算例",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "组织硬护栏",
+      "note": "SCP · 0 例外上限",
+      "tone": "main",
+      "items": [
+        { "label": "封禁根账号凭证", "sub": "拦截停用 CloudTrail 与 KMS 删除" },
+        { "label": "锁定合规 Region", "sub": "阻断未授权区域拉起算力资源" }
+      ]
+    },
+    {
+      "name": "委托权限边界",
+      "note": "Permissions Boundary",
+      "tone": "base",
+      "items": [
+        { "label": "限定自建角色上限", "sub": "Effective = Boundary ∩ Identity" },
+        { "label": "防可变标签自提权", "sub": "Deny 擅改 env 与 owner 标签" }
+      ]
+    },
+    {
+      "name": "遥测自动裁剪",
+      "note": "90 d 闲置观测窗",
+      "tone": "good",
+      "items": [
+        { "label": "320 项压至 14 项", "sub": "削减 95.6% 冗余通配动作" },
+        { "label": "LastAccessed 对齐", "sub": "覆盖季度演练与月度批处理周期" }
+      ]
+    },
+    {
+      "name": "按需临时提权",
+      "note": "JIT · TTL ≤ 1 h",
+      "tone": "contrast",
+      "items": [
+        { "label": "日常零生产写权限", "sub": "工单审批绑定操作票自动签发" },
+        { "label": "到期秒级自动回收", "sub": "杜绝排障临时绑定长期滞留" }
+      ]
+    }
+  ]
+}

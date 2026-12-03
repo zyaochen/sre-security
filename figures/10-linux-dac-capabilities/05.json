@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "no_new_privs 单向锁在 execve 入口永久剥夺提权增益",
+  "subtitle": "对应 K8s allowPrivilegeEscalation: false，即便容器内残留 SUID 或 fP 扩展属性也无法获取新权限",
+  "source": "来源：Linux 内核 Documentation/userspace-api/no_new_privs.rst（prctl 编号 38）",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "运行时置单向锁",
+      "lines": [
+        "runc 调 prctl(38, 1)",
+        "置位 task_no_new_privs"
+      ],
+      "metric": "不可逆转",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "fork/clone 强继承",
+      "lines": [
+        "子线程与子进程全量复制",
+        "调 prctl(38, 0) 直接报错"
+      ],
+      "metric": "EINVAL",
+      "tone": "base"
+    },
+    {
+      "title": "execve 削平增益",
+      "lines": [
+        "忽略 04000/02000 变 UID",
+        "fP 强制与旧 pP 按位求交"
+      ],
+      "metric": "零新增位",
+      "tone": "good"
+    },
+    {
+      "title": "直装 Seccomp 沙箱",
+      "lines": [
+        "免除 CAP_SYS_ADMIN 门槛",
+        "普通进程自挂载 BPF 过滤"
+      ],
+      "metric": "安全自限",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "写入 task_struct",
+    "触发新程序加载",
+    "开启无特权过滤"
+  ]
+}

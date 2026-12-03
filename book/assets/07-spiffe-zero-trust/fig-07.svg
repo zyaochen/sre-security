@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 527" width="1200" height="527">
+<rect x="0" y="0" width="1200" height="527" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">跨信任域仅交换公开根证书包即可打通多云双向验真</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">无共享 CA 私钥的 SPIFFE 联邦模型：两朵云独立签发，单域失陷可秒级摘除外部 Bundle</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">AWS 生产信任域</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">跨域公钥拉取</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">GCP 生产信任域</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">跨云数据面 mTLS</text>
+<polyline points="252,331.5 330,331.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,325.5 340,331.5 330,337.5" fill="#8F959E"/>
+<polyline points="556,331.5 634,331.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,325.5 644,331.5 634,337.5" fill="#8F959E"/>
+<polyline points="860,430.5 938,430.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,424.5 948,430.5 938,436.5" fill="#8F959E"/>
+<polyline points="181.4,196 181.4,174 1018.6,174 1018.6,384" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1012.6,384 1018.6,394 1024.6,384" fill="#8F959E"/>
+<polyline points="144,269 144,285" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="138,285 144,295 150,285" fill="#8F959E"/>
+<polyline points="752,368 752,384" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="746,384 752,394 758,384" fill="#8F959E"/>
+<rect x="40" y="200" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="144" y="227.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SPIRE Server A</text>
+<text x="144" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">prod-aws 独立 CA</text>
+<rect x="40" y="299" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="144" y="326.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Bundle 端点 :8443</text>
+<text x="144" y="346.7" font-size="12" fill="#646A73" text-anchor="middle">暴露公开根证书包</text>
+<rect x="344" y="299" width="208" height="65" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="node"/>
+<text x="448" y="326.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">HTTPS 双向轮询</text>
+<text x="448" y="346.7" font-size="12" fill="#646A73" text-anchor="middle">每 300 s 同步 · 0 私钥共享</text>
+<rect x="648" y="299" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="752" y="326.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SPIRE Server B</text>
+<text x="752" y="346.7" font-size="12" fill="#646A73" text-anchor="middle">prod-gcp 独立 CA</text>
+<rect x="648" y="398" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="425.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">本域 SPIRE Agent</text>
+<text x="752" y="445.7" font-size="12" fill="#646A73" text-anchor="middle">分发 FederatesWith 包</text>
+<rect x="952" y="398" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="425.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">订单 ↔ 支付 Pod</text>
+<text x="1056" y="445.7" font-size="12" fill="#646A73" text-anchor="middle">互验跨域 URI SAN 放行</text>
+<text x="40" y="503" font-size="12" fill="#646A73" data-role="source">来源：SPIFFE Trust Domain and Bundle 联邦规范</text>
+</svg>

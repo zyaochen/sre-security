@@ -1,0 +1,54 @@
+{
+  "type": "milestones",
+  "title": "默认安装的 SUID 二进制十年间反复成为本机提权跳板",
+  "subtitle": "2021–2026 四起代表性 SUID / 动态加载器提权漏洞与容器去 SUID 加固基线",
+  "source": "来源：Qualys 安全公告（CVE-2021-3156、CVE-2021-4034、CVE-2023-4911、CVE-2023-6246）",
+  "items": [
+    {
+      "when": "2021.01",
+      "title": "Baron Samedit",
+      "lines": [
+        "CVE-2021-3156 潜伏 10 年",
+        "sudoedit -s 溢出夺 euid=0"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2022.01",
+      "title": "Polkit PwnKit",
+      "lines": [
+        "CVE-2021-4034 潜伏 12 年",
+        "pkexec argc=0 越界写环境"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2023.10",
+      "title": "Looney Tunables",
+      "lines": [
+        "CVE-2023-4911 ld.so 溢出",
+        "借任意 SUID 夺取 UID 0"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2024.01",
+      "title": "glibc syslog 溢出",
+      "lines": [
+        "CVE-2023-6246 堆缓冲区越界",
+        "经 su / sudo 触发本地提权"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2024–2026",
+      "title": "去 SUID 与 NNP 基线",
+      "lines": [
+        "镜像剥离 04000 / 02000 位",
+        "全量锁死 no_new_privs=1"
+      ],
+      "tone": "good",
+      "now": true
+    }
+  ]
+}

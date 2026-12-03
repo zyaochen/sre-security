@@ -1,0 +1,39 @@
+{
+  "type": "milestones",
+  "title": "十八年间四类公开密码事故，全栽在随机源与分片边界上",
+  "subtitle": "没有一起是 AES 或椭圆曲线数学被正面攻破，全是工程实现与运行环境失守",
+  "source": "来源：CVE-2008-0166、27C3、USENIX Security 2012 与 Cloudflare 报告",
+  "items": [
+    {
+      "when": "2008.05",
+      "title": "Debian 弱随机池",
+      "lines": ["CVE-2008-0166 误删混入行", "仅剩 32,768 种可枚举密钥"],
+      "tone": "risk"
+    },
+    {
+      "when": "2010.12",
+      "title": "PS3 静态 k 泄密",
+      "lines": ["ECDSA 签名复用常数 k", "两份固件直接算出主私钥"],
+      "tone": "risk"
+    },
+    {
+      "when": "2012–2013",
+      "title": "早启动与钱包碰撞",
+      "lines": ["设备开机低熵致 0.5% 弱钥", "Android PRNG 碰撞盗币"],
+      "tone": "contrast"
+    },
+    {
+      "when": "2023–2024",
+      "title": "PQC 握手中间件断流",
+      "lines": ["ClientHello 涨超 1460 B", "老旧防火墙丢弃跨段包"],
+      "tone": "main"
+    },
+    {
+      "when": "2024.08 至今",
+      "title": "FIPS 203/204 落地",
+      "lines": ["X25519MLKEM768 默认协商", "确定性签名与阻塞熵成标配"],
+      "tone": "good",
+      "now": true
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "type": "table",
+  "title": "四起公开机密泄露事故均放大在长效静态凭据",
+  "subtitle": "2016–2023 年典型公开密钥失守事件的泄露载体、潜伏期与控制面根因复盘",
+  "source": "来源：美国 FTC 调查文件、Toyota 公开通告、Uber 与 CircleCI 官方安全事件复盘",
+  "columns": [
+    "公开事故（年份）",
+    "失守入口与凭据载体",
+    "爆炸半径与潜伏周期",
+    "核心机制缺陷",
+    "对应工程防线"
+  ],
+  "rows": [
+    [
+      "Uber（2016）",
+      "GitHub 私有库硬编码 AWS AK",
+      { "text": "5,700 万用户与 60 万司机档案外泄", "tone": "risk", "bold": true },
+      "长效静态 AK 无网络与身份绑定",
+      "Push Protection + OIDC 联邦"
+    ],
+    [
+      "Toyota（2017–2022）",
+      "Git 源码仓误公开含库连接密钥",
+      { "text": "潜伏 5 年，波及 296,019 名车主信息", "tone": "risk", "bold": true },
+      "静态密钥五年未轮换且缺存量巡检",
+      "trufflehog 巡检 + 动态短租约"
+    ],
+    [
+      "Uber PAM（2022-09）",
+      "共享目录 PowerShell 明文管理密码",
+      "攻破 PAM 金库并横向接管多套后台",
+      "自动化运维脚本硬编码特权凭据",
+      "脚本零明文 + Batch Token 鉴权"
+    ],
+    [
+      { "text": "CircleCI（2023-01）", "bold": true },
+      "终端恶意软件窃取工程师 SSO 会话",
+      { "text": "导出生产加密主密钥，全网客户轮换凭据", "tone": "risk", "bold": true },
+      "CI 托管海量长效静态环境变量",
+      { "text": "OIDC 零静态注入 + 15 min 双槽轮换", "tone": "good", "bold": true }
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "risk"
+}

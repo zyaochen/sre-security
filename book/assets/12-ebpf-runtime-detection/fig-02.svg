@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">校验器静态证明有界执行从根源杜绝内核态崩溃</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比 LKM 裸指针风险（2024.07 致 850 万台主机蓝屏），eBPF 在加载期用静态形式化验证锁死爆炸半径</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">编译重定位层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">用户态构建</text>
+<rect x="217.6" y="144" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="446.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">受限 C 探针源码</text>
+<text x="446.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">LLVM 编译为 ELF BPF 字节码</text>
+<rect x="686.8" y="144" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="915.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">BTF 与 CO-RE 重定位</text>
+<text x="915.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">加载期自动修正内核结构体偏移</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">静态校验器</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">加载期硬门禁</text>
+<rect x="217.6" y="260" width="300.8" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="368" y="283" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">控制流与复杂度上限</text>
+<text x="368" y="303" font-size="12" fill="#646A73" text-anchor="middle">有界循环且验证步数 ≤ 1,000,000</text>
+<rect x="530.4" y="260" width="300.8" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="680.8" y="283" font-size="14" fill="#1F2329" text-anchor="middle">指针范围与空值追踪</text>
+<text x="680.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">禁裸解引用 · 调用栈 ≤ 512 B</text>
+<rect x="843.2" y="260" width="300.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="993.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">辅助函数白名单</text>
+<text x="993.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">仅允许受控 Helper 与 kfunc</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">JIT 执行层</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">纳秒级原生运行</text>
+<rect x="217.6" y="376" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="446.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">原生机器码直译</text>
+<text x="446.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">x86_64 / arm64 单次 200–500 ns</text>
+<rect x="686.8" y="376" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="915.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">异常表与尾调用上限</text>
+<text x="915.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">缺页安全返回 0 · 尾调用 ≤ 33 层</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">内核挂载平面</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">观测与阻断分离</text>
+<rect x="217.6" y="492" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="446.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">tracepoint / kprobe</text>
+<text x="446.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">系统调用入口出口异步遥测</text>
+<rect x="686.8" y="492" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="915.4" y="515" font-size="14" fill="#1F2329" text-anchor="middle">LSM-BPF 强制钩子</text>
+<text x="915.4" y="535" font-size="12" fill="#646A73" text-anchor="middle">内核对象级同步审计与阻断</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel Documentation/bpf/verifier.rst 与 BTF 规范</text>
+</svg>

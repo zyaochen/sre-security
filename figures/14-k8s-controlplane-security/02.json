@@ -1,0 +1,48 @@
+{
+  "type": "compare",
+  "title": "X.509 硬编码超级组绕过 RBAC 且无法单吊销",
+  "subtitle": "对比客户端 X.509 system:masters 证书、OIDC 短周期令牌与 Bound SA 令牌的失陷止血代价",
+  "source": "来源：Kubernetes SIG-Auth 认证机制与 client-go 凭据规范",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "X.509 system:masters",
+      "tone": "base",
+      "verdict": "严禁发给日常运维",
+      "rows": [
+        ["RBAC 约束", "内置超管组硬编码直接放行"],
+        ["默认有效期", "kubeadm 签发长达 365 d"],
+        ["单张吊销能力", "不支持 CRL 与 OCSP 吊销"],
+        ["泄露止血代价", "必须轮换集群 Root CA"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "OIDC 联邦短令牌",
+      "tone": "base",
+      "verdict": "人类管理员交互首选",
+      "rows": [
+        ["RBAC 约束", "100% 经 RBAC 按组最小授权"],
+        ["默认有效期", "IdP 签发 900 s–3,600 s"],
+        ["单张吊销能力", "IdP 封禁账号后到期失效"],
+        ["泄露止血代价", "无需动集群 CA 即可止血"]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "Bound SA 投射令牌",
+      "tone": "main",
+      "primary": true,
+      "verdict": "Pod 工作负载标准凭据",
+      "rows": [
+        ["RBAC 约束", "绑定 Namespace 与 Pod UID"],
+        ["默认有效期", "3,600 s（2,880 s 自动续期）"],
+        ["单张吊销能力", "删 Pod 即刻触发验证失效"],
+        ["泄露止血代价", "平均暴露窗口 1,800 s"]
+      ]
+    }
+  ]
+}

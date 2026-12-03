@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">H100 弹跳加密把 64 MiB 传输有效带宽压至 11.13 GB/s</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">跨 PCIe Gen5 x16（56 GB/s）不同单次载荷的有效吞吐对比；B200 TEE-I/O 在 64 MiB 恢复至 52.51 GB/s</text>
+<text x="40" y="140" font-size="12" fill="#646A73">有效传输带宽（GB/s）</text>
+<line x1="72.4" y1="452" x2="923" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="352" x2="923" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="356" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="252" x2="923" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="256" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="152" x2="923" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">64 KiB</text>
+<text x="242.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">1 MiB</text>
+<text x="412.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">4 MiB</text>
+<text x="582.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">16 MiB</text>
+<text x="752.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">64 MiB</text>
+<text x="923" y="474" font-size="12" fill="#646A73" text-anchor="middle">256 MiB</text>
+<text x="497.7" y="498" font-size="12" fill="#646A73" text-anchor="middle">单次跨 PCIe 传输载荷大小</text>
+<polyline points="72.4,172 242.5,172 412.6,172 582.8,172 752.9,172 923,172" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="72.4" cy="172" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="242.5" cy="172" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="412.6" cy="172" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="582.8" cy="172" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="752.9" cy="172" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="923" cy="172" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,399.5 242.5,241.3 412.6,204 582.8,192.5 752.9,189.4 923,188.6" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="399.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="419.5" font-size="12" fill="#2EA121" font-weight="bold">10.5GB/s</text>
+<circle cx="242.5" cy="241.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="250.5" y="261.4" font-size="12" fill="#2EA121" font-weight="bold">42.13GB/s</text>
+<circle cx="412.6" cy="204" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="412.6" y="192" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">49.6GB/s</text>
+<circle cx="582.8" cy="192.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="582.8" y="214.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">51.9GB/s</text>
+<circle cx="752.9" cy="189.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="752.9" y="211.4" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">52.51GB/s</text>
+<circle cx="923" cy="188.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,444 242.5,411.2 412.6,400.8 582.8,397.3 752.9,396.4 923,396.1" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="444" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="242.5" cy="411.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="242.5" y="399.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">8.15GB/s</text>
+<circle cx="412.6" cy="400.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="412.6" y="388.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">10.24GB/s</text>
+<circle cx="582.8" cy="397.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="582.8" y="385.3" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">10.94GB/s</text>
+<circle cx="752.9" cy="396.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="752.9" y="384.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">11.13GB/s</text>
+<circle cx="923" cy="396.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="935" y="176.5" font-size="13" fill="#646A73" font-weight="bold">原生 PCIe 5.0 基准</text>
+<text x="935" y="207" font-size="13" fill="#2EA121" font-weight="bold">B200 TEE-I/O 直通</text>
+<text x="935" y="223" font-size="12" fill="#2EA121">52.67GB/s</text>
+<text x="935" y="397.1" font-size="13" fill="#D83931" font-weight="bold">H100 弹跳缓冲加密</text>
+<text x="935" y="413.1" font-size="12" fill="#D83931">11.18GB/s</text>
+<text x="752.9" y="418.4" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">64 MiB 耗时 6.027 ms（慢 5.03x）</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py tee_io 复算结果（H100 软加密 14 GB/s + 35 us；B200 900 GB/s + 5 us）</text>
+</svg>

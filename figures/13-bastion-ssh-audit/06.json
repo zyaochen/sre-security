@@ -1,0 +1,36 @@
+{
+  "type": "cycle",
+  "title": "Break-Glass 离线逃生通道用五步闭环兼顾故障恢复与防滥用",
+  "subtitle": "防止 OIDC IdP 或集中式跳板控制面全挂时运维被锁在门外，同时杜绝静默逃生后门",
+  "source": "来源：NIST SP 800-53 Rev.5 AC-2 应急账号控制规范与 SRE 防自锁工程实践",
+  "center": "防自锁应急闭环",
+  "steps": [
+    {
+      "title": "双保险柜物理分片",
+      "sub": "2 把离线 FIDO2 异地封存",
+      "tone": "base"
+    },
+    {
+      "title": "IdP 宕机触发逃生",
+      "sub": "连续 3 min 探活失败启用",
+      "tone": "contrast",
+      "emph": true
+    },
+    {
+      "title": "旁路秒级 P0 广播",
+      "sub": "独立链路 1 s 直推安全中心",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "受限 60 min 排障",
+      "sub": "主机内核审计全量强制落盘",
+      "tone": "main"
+    },
+    {
+      "title": "事后强制轮换复盘",
+      "sub": "24 h 内销毁旧钥重签 CA",
+      "tone": "good"
+    }
+  ]
+}

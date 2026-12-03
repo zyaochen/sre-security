@@ -1,0 +1,29 @@
+{
+  "type": "sequence",
+  "title": "cert-manager 联动 ARI 在三分之二寿命处自动续期",
+  "subtitle": "常规 2/3 水线或 RFC 9773 ARI 吊销预警触发的无中断续签时序",
+  "source": "来源：RFC 8555、RFC 9773（ACME ARI）与 cert-manager 控制器机制",
+  "actors": [
+    { "name": "cert-manager", "sub": "控制器", "tone": "main" },
+    { "name": "ACME / ARI", "sub": "公信或私有 CA", "tone": "base" },
+    { "name": "DNS / 网关", "sub": "挑战应答面", "tone": "base" },
+    { "name": "K8s Secret", "sub": "tls.crt / tls.key", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "阶段 1：续期水线或 ARI 提前唤醒" },
+    { "at": 3, "label": "阶段 2：多视角域名验证与平滑落盘" }
+  ],
+  "messages": [
+    { "from": "cert-manager", "to": "ACME / ARI", "text": "GET /ari/renewalInfo 轮询建议窗口" },
+    { "from": "ACME / ARI", "to": "cert-manager", "text": "返回 suggestedWindow 或满 2/3 寿命", "reply": true },
+    { "from": "cert-manager", "to": "ACME / ARI", "text": "POST newOrder（附 replaces 旧证标识）" },
+    { "from": "ACME / ARI", "to": "cert-manager", "text": "下发挑战令牌与待验证 URI", "reply": true },
+    { "from": "cert-manager", "to": "DNS / 网关", "text": "写入委托域 TXT 记录并自检传播" },
+    { "from": "cert-manager", "to": "ACME / ARI", "text": "POST challenge 触发验证" },
+    { "from": "ACME / ARI", "to": "DNS / 网关", "text": "多地域视角并发查询（Multi-Perspective）" },
+    { "from": "DNS / 网关", "to": "ACME / ARI", "text": "返回一致 Key Authorization 摘要", "reply": true },
+    { "from": "cert-manager", "to": "ACME / ARI", "text": "POST finalize 提交新私钥 CSR" },
+    { "from": "ACME / ARI", "to": "cert-manager", "text": "签发回拨 5 min 的新证书链", "reply": true },
+    { "from": "cert-manager", "to": "K8s Secret", "text": "原子更新 Secret 并清理 TXT 记录" }
+  ]
+}

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 527" width="1200" height="527">
+<rect x="0" y="0" width="1200" height="527" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单飞合并与未知 kid 冷却把 IdP 峰值锁在 3.33 QPS</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">200 个验签节点遭遇 5,000 QPS 随机伪造 kid 洪泛时的三级防击穿保护环</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">入口流量</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">本地缓存与冷却</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">合并与容灾兜底</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">认证控制面</text>
+<polyline points="252,232.5 330,232.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,226.5 340,232.5 330,238.5" fill="#8F959E"/>
+<polyline points="252,331.5 330,331.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,325.5 340,331.5 330,337.5" fill="#8F959E"/>
+<polyline points="556,331.5 634,331.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,325.5 644,331.5 634,337.5" fill="#8F959E"/>
+<polyline points="860,331.5 938,331.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,325.5 948,331.5 938,337.5" fill="#8F959E"/>
+<polyline points="181.4,196 181.4,174 714.6,174 714.6,285" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="708.6,285 714.6,295 720.6,285" fill="#8F959E"/>
+<polyline points="752,368 752,384" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="746,384 752,394 758,384" fill="#8F959E"/>
+<rect x="40" y="200" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="227.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">已知 kid 请求</text>
+<text x="144" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">150,000 QPS</text>
+<rect x="40" y="299" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="144" y="326.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">随机 kid 洪泛</text>
+<text x="144" y="346.7" font-size="12" fill="#646A73" text-anchor="middle">5,000 QPS 攻击</text>
+<rect x="344" y="200" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="448" y="227.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">内存公钥命中</text>
+<text x="448" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">耗时 ＜ 50 μs</text>
+<rect x="344" y="299" width="208" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="448" y="326.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">未知 kid 冷却窗</text>
+<text x="448" y="346.7" font-size="12" fill="#646A73" text-anchor="middle">单机 ≤ 1 次 / 60 s · 余者 401</text>
+<rect x="648" y="299" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="752" y="326.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Singleflight</text>
+<text x="752" y="346.7" font-size="12" fill="#646A73" text-anchor="middle">600 s 刷新与并发合并</text>
+<rect x="648" y="398" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="752" y="425.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">stale-if-error</text>
+<text x="752" y="445.7" font-size="12" fill="#646A73" text-anchor="middle">宽限 24 h 防断流</text>
+<rect x="952" y="299" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="326.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">IdP JWKS 端点</text>
+<text x="1056" y="346.7" font-size="12" fill="#646A73" text-anchor="middle">全集群峰值 ≤ 3.33 QPS</text>
+<text x="40" y="503" font-size="12" fill="#646A73" data-role="source">来源：本文第 3 章 JWKS 缓存防击穿算例</text>
+</svg>

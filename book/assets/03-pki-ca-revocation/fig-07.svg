@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 564" width="1200" height="564">
+<rect x="0" y="0" width="1200" height="564" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">终端布隆过滤推送与 ≤7 d 短周期证书终结握手期在线查询</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">浏览器用 CRLite 后台差分同步替代实时 OCSP，服务端用 RFC 9608 短命免吊销证书彻底砍掉吊销基础设施耦合</text>
+<rect x="40" y="128" width="336" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="352" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">CT 全集收敛</text>
+<text x="60" y="205.1" font-size="26" fill="#646A73" font-weight="bold">3–4 亿张</text>
+<text x="60" y="237.9" font-size="14" fill="#646A73">汇总全网未过期证书</text>
+<text x="60" y="259.9" font-size="14" fill="#646A73">提取发行者与序列号</text>
+<rect x="432" y="128" width="336" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="744" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="452" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">分片 CRL 对齐</text>
+<text x="452" y="205.1" font-size="26" fill="#646A73" font-weight="bold">6–24 h 聚合</text>
+<text x="452" y="237.9" font-size="14" fill="#646A73">后台拉取各 CA 吊销表</text>
+<text x="452" y="259.9" font-size="14" fill="#646A73">切分已吊销 R 与正常 S</text>
+<rect x="824" y="128" width="336" height="158" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">3</text>
+<text x="844" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">CRLite 编码</text>
+<text x="844" y="205.1" font-size="26" fill="#245BDB" font-weight="bold">1–10 MiB</text>
+<text x="844" y="237.9" font-size="14" fill="#646A73">级联布隆过滤消假阳性</text>
+<text x="844" y="259.9" font-size="14" fill="#646A73">数学保证零漏报零误杀</text>
+<rect x="40" y="342" width="336" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="352" cy="368" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="352" y="372.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">4</text>
+<text x="60" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">终端差分查表</text>
+<text x="60" y="419.1" font-size="26" fill="#646A73" font-weight="bold">300–600 KiB</text>
+<text x="60" y="451.9" font-size="14" fill="#646A73">客户端异步拉差分补丁</text>
+<text x="60" y="473.9" font-size="14" fill="#646A73">握手期内存 O(1) 判定</text>
+<rect x="432" y="342" width="336" height="158" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="744" cy="368" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="744" y="372.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
+<text x="452" y="382.3" font-size="18" fill="#1F2329" font-weight="bold">短命免吊销证</text>
+<text x="452" y="419.1" font-size="26" fill="#2EA121" font-weight="bold">TTL ≤ 7 d</text>
+<text x="452" y="451.9" font-size="14" fill="#646A73">签入 noRevAvail 扩展</text>
+<text x="452" y="473.9" font-size="14" fill="#646A73">失守靠停续期自然淘汰</text>
+<polyline points="382,207 416,207" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,201 426,207 416,213" fill="#8F959E"/>
+<polyline points="774,207 808,207" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="808,201 818,207 808,213" fill="#8F959E"/>
+<polyline points="992,290 992,314 208,314 208,328" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="202,328 208,338 214,328" fill="#8F959E"/>
+<polyline points="382,421 416,421" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="416,415 426,421 416,427" fill="#8F959E"/>
+<text x="40" y="540" font-size="12" fill="#646A73" data-role="source">来源：Larisch et al. IEEE S&amp;P 2017 (CRLite)、RFC 9608 与 Let's Encrypt 2025 路线</text>
+</svg>

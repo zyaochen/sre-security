@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 620" width="1200" height="620">
+<rect x="0" y="0" width="1200" height="620" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">间接提示词注入借零点击外链窃取私有上下文</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对标 CVE-2025-32711（EchoLeak）失陷链：恶意文档劫持模型拼出外链，须靠 CSP 与网关双拦截</text>
+<line x1="180" y1="186" x2="180" y2="556" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">外部不可信源</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">含隐藏注入载荷</text>
+<line x1="460" y1="186" x2="460" y2="556" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Agent 编排器</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">RAG 检索拼接</text>
+<line x1="740" y1="186" x2="740" y2="556" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">LLM 推理引擎</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">指令数据混同</text>
+<line x1="1020" y1="186" x2="1020" y2="556" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">安全策略网关</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">CSP 与出站护栏</text>
+<rect x="40" y="204" width="299.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="190" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">零点击失陷路径（0 人工交互触发数据静默外传）</text>
+<line x1="347.9" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">投递含隐藏指令的外部邮件或网页</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">同窗拼入私有文档与不可信检索块</text>
+<polyline points="460,304 728,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,298 738,304 728,310" fill="#8F959E"/>
+<text x="730" y="336.6" font-size="13" fill="#1F2329" text-anchor="end">被劫持输出含机密参数的 Markdown</text>
+<text x="730" y="356.6" font-size="13" fill="#1F2329" text-anchor="end">外链</text>
+<polyline points="740,365 192,365" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,359 182,365 192,371" fill="#8F959E"/>
+<rect x="40" y="381" width="345.3" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="212.6" y="397.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">确定性纵深防御（模型外剥离外链 + 出口代理 403 阻断）</text>
+<line x1="393.3" y1="393" x2="1160" y2="393" stroke="#EFF0F1" stroke-width="1"/>
+<text x="750" y="431.6" font-size="13" fill="#1F2329">提交待渲染响应与外部工具调用请求</text>
+<polyline points="740,440 1008,440" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,434 1018,440 1008,446" fill="#8F959E"/>
+<text x="1010" y="472.6" font-size="13" fill="#1F2329" text-anchor="end">剥离非白名单图片链接（CSP img-src</text>
+<text x="1010" y="492.6" font-size="13" fill="#1F2329" text-anchor="end">'self'）</text>
+<polyline points="1020,501 472,501" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,495 462,501 472,507" fill="#8F959E"/>
+<text x="1010" y="533.5" font-size="13" fill="#1F2329" text-anchor="end">拦截未授权跨域请求并返回 403 阻断</text>
+<polyline points="1020,542 192,542" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,536 182,542 192,548" fill="#8F959E"/>
+<text x="40" y="596" font-size="12" fill="#646A73" data-role="source">来源：CVE-2025-32711 公开漏洞复盘与 OWASP GenAI 防御指南</text>
+</svg>

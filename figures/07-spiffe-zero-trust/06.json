@@ -1,0 +1,36 @@
+{
+  "type": "cycle",
+  "title": "半数周期续期配随机抖动与本地热推实现零重启轮换",
+  "subtitle": "3600 s SVID 的本地缓存预刷与 Envoy SDS 内存热替换五步闭环",
+  "source": "来源：CNCF SPIRE Agent 缓存机制与 Envoy xDS SDS 规范",
+  "center": "零断流热轮换",
+  "steps": [
+    {
+      "title": "签发 3600 s 证书",
+      "sub": "设定 1800 s 续期水线",
+      "tone": "base"
+    },
+    {
+      "title": "注入随机抖动窗",
+      "sub": "±10%（±180 s）打散洪峰",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "Agent 异步预刷",
+      "sub": "留足 30 min 容灾宽限窗",
+      "tone": "good",
+      "emph": true
+    },
+    {
+      "title": "SDS UDS 流式推送",
+      "sub": "xDS 内存原子切换上下文",
+      "tone": "main"
+    },
+    {
+      "title": "新握手无感生效",
+      "sub": "存量连接平滑排空 0 重启",
+      "tone": "base"
+    }
+  ]
+}

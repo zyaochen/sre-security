@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "TokenRequest 将工作负载令牌锁死在 3,600 s 内",
+  "subtitle": "v1.22+ Projected Volume 替代永不过期 Secret：绑定 aud 与 Pod UID，满 80% 寿命自动轮换",
+  "source": "来源：Kubernetes KEP-1205 Bound ServiceAccount Token 规范",
+  "actors": [
+    { "name": "业务 Pod", "sub": "24,000 实例" },
+    { "name": "节点 Kubelet", "sub": "80% 寿命轮换", "tone": "main" },
+    { "name": "API Server", "sub": "TokenRequest 签发", "tone": "good" },
+    { "name": "etcd 存储", "sub": "校验 Pod UID" }
+  ],
+  "sections": [
+    { "at": 0, "label": "挂载与自动轮换（稳态 8.33 sign/s）" },
+    { "at": 4, "label": "令牌盗用与删 Pod 即刻失效验证" }
+  ],
+  "messages": [
+    { "from": "节点 Kubelet", "to": "API Server", "text": "POST TokenRequest(aud, exp=3,600 s, podUID)" },
+    { "from": "API Server", "to": "节点 Kubelet", "text": "返回 ES256/RS256 签名绑定 JWT", "reply": true },
+    { "from": "节点 Kubelet", "to": "业务 Pod", "text": "原子替换 tmpfs 投射卷（2,880 s 刷写）" },
+    { "from": "业务 Pod", "to": "API Server", "text": "携带 Bearer JWT 访问受控资源" },
+    { "from": "API Server", "to": "etcd 存储", "text": "核验 kubernetes.io/pod/uid 存活状态" },
+    { "from": "etcd 存储", "to": "API Server", "text": "Pod 已删则拒绝令牌，阻断离群重放", "reply": true }
+  ]
+}

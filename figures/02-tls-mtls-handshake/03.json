@@ -1,0 +1,20 @@
+{
+  "type": "bars",
+  "title": "重连风暴下 RSA-2048 耗 38 核，ECDSA 仅需 4.8 核",
+  "subtitle": "同为 40 Gbps 业务吞吐（AES-GCM 1.2 cpb 固定占 2.00 核，3.0 GHz 物理核），对比 10,000 与 80,000 新建连接/秒总核数",
+  "source": "来源：tools/arith.py tls_cpu 复算（ECDSA 35 μs、RSA-2048 450 μs、RSA-4096 1800 μs）",
+  "unit": " 核",
+  "series": [
+    { "name": "稳态 10,000 新建/秒", "tone": "main" },
+    { "name": "风暴 80,000 新建/秒", "tone": "risk" }
+  ],
+  "rows": [
+    { "label": "ECDSA P-256（每次签名 35 μs）", "values": [2.35, 4.8] },
+    { "label": "RSA-2048（每次签名 450 μs）", "values": [6.5, 38.0] },
+    { "label": "RSA-4096（每次签名 1800 μs）", "values": [20.0, 146.0] }
+  ],
+  "ref": {
+    "value": 32,
+    "label": "单机 32 核软网关预算上限"
+  }
+}

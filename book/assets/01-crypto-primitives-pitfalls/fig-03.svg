@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">96-bit 随机 Nonce 满 2^32 次加密即逼近 NIST 碰撞红线</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">碰撞概率（单位 10^-10）随同一密钥下随机加密次数呈平方级增长；满 60.7 亿次越过 2^-32 上限</text>
+<text x="40" y="140" font-size="12" fill="#646A73">碰撞概率（×10⁻¹⁰）</text>
+<line x1="72.4" y1="452" x2="888.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="888.8" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">5</text>
+<line x1="72.4" y1="302" x2="888.8" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="227" x2="888.8" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">15</text>
+<line x1="72.4" y1="152" x2="888.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">2^30</text>
+<text x="276.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">2^31</text>
+<text x="480.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">2^32</text>
+<text x="684.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">2^33</text>
+<text x="888.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">2^34</text>
+<text x="480.6" y="498" font-size="12" fill="#646A73" text-anchor="middle">同一密钥下随机 96-bit Nonce 加密次数 q</text>
+<polygon points="72.4,450.9 276.5,447.6 480.6,434.5 684.7,382.1 888.8,172.6 888.8,452 72.4,452" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="72.4,450.9 276.5,447.6 480.6,434.5 684.7,382.1 888.8,172.6" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="450.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="440.9" font-size="12" fill="#D83931" font-weight="bold">0.073×10⁻¹⁰</text>
+<circle cx="276.5" cy="447.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="276.5" y="435.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">0.291×10⁻¹⁰</text>
+<circle cx="480.6" cy="434.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="684.7" cy="382.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="692.7" y="402.1" font-size="12" fill="#D83931" font-weight="bold">4.657×10⁻¹⁰</text>
+<circle cx="888.8" cy="172.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,417.1 276.5,417.1 480.6,417.1 684.7,417.1 888.8,417.1" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="72.4" cy="417.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="276.5" cy="417.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="480.6" cy="417.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="684.7" cy="417.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="888.8" cy="417.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="900.8" y="173.6" font-size="13" fill="#D83931" font-weight="bold">96-bit 随机 Nonce</text>
+<text x="900.8" y="189.6" font-size="12" fill="#D83931">18.63×10⁻¹⁰</text>
+<text x="900.8" y="421.6" font-size="13" fill="#D46B08" font-weight="bold">NIST 2^-32 红线</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：NIST SP 800-38D 与 tools/arith.py birthday 复算</text>
+</svg>

@@ -1,0 +1,51 @@
+{
+  "type": "graph",
+  "title": "Secret 落盘更新后三类静态挂载让进程握着过期旧证",
+  "subtitle": "Kubernetes Secret 更新只管到 kubelet 符号链接替换，不管工作负载进程内存里的 SSL_CTX",
+  "source": "来源：Kubernetes kubelet Volume 同步机制与 Envoy SDS / Nginx / JVM 实现对比",
+  "stages": [
+    {
+      "name": "控制面存储",
+      "nodes": [
+        { "id": "sec", "title": "K8s Secret", "sub": "Watch / 写入新证", "tone": "main" }
+      ]
+    },
+    {
+      "name": "节点投射层",
+      "nodes": [
+        { "id": "sds", "title": "SDS 控制流", "sub": "xDS gRPC 流推送", "tone": "good" },
+        { "id": "sym", "title": "kubelet 卷同步", "sub": "..data 切换 60–90 s", "tone": "base" },
+        { "id": "sub", "title": "subPath 单文件", "sub": "挂载时固定 inode", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "进程内存态",
+      "nodes": [
+        { "id": "env", "title": "Envoy 动态加载", "sub": "秒级替换 TLS 上下文", "tone": "good" },
+        { "id": "ngx", "title": "Nginx 静态配置", "sub": "仅改磁盘缺 SIGHUP", "tone": "risk" },
+        { "id": "jvm", "title": "JVM SSLContext", "sub": "无 inotify 锁死堆内", "tone": "risk" },
+        { "id": "pod", "title": "subPath 容器", "sub": "磁盘与内存双双锁旧", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "到期时刻表现",
+      "nodes": [
+        { "id": "ok", "title": "零断流平滑切换", "sub": "长短连接无损过渡", "tone": "good", "emph": true },
+        { "id": "exp", "title": "盘新内存旧断流", "sub": "报 CERT_HAS_EXPIRED", "tone": "risk", "emph": true }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "sec", "to": "sds" },
+    { "from": "sec", "to": "sym" },
+    { "from": "sec", "to": "sub" },
+    { "from": "sds", "to": "env" },
+    { "from": "sym", "to": "ngx" },
+    { "from": "sym", "to": "jvm" },
+    { "from": "sub", "to": "pod" },
+    { "from": "env", "to": "ok" },
+    { "from": "ngx", "to": "exp" },
+    { "from": "jvm", "to": "exp" },
+    { "from": "pod", "to": "exp" }
+  ]
+}

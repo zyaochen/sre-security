@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
+<rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五起公开 PKI 与吊销故障暴露在线验证链与固定时钟死线的脆弱性</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从 CDN 缓存污染、旧版验证器死走过期根、明文 OCSP 阻塞桌面系统，到 24 h 强制批量吊销迫使行业全面转向短命证书</text>
+<line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="152" y1="269" x2="152" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="40" y="128" width="299.7" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="152" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="56" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2016-10</text>
+<text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">GlobalSign OCSP 污染</text>
+<text x="56" y="205.6" font-size="13" fill="#646A73">CDN 缓存错配返回误吊销</text>
+<text x="56" y="225.6" font-size="13" fill="#646A73">持续约 4 d 波及 Stapling 站点</text>
+<line x1="376" y1="285" x2="376" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="226.1" y="305" width="299.7" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="376" cy="277" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="242.1" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">2020-03</text>
+<text x="242.1" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">LE 304 万张证书吊销</text>
+<text x="242.1" y="382.6" font-size="13" fill="#646A73">CAA 多域名循环漏检触发</text>
+<text x="242.1" y="402.6" font-size="13" fill="#646A73">3,048,289 张涉事证暴露 24 h 极限</text>
+<line x1="600" y1="269" x2="600" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="450.1" y="128" width="299.7" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="600" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="466.1" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2020-11</text>
+<text x="466.1" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">macOS ocspd 全局冻结</text>
+<text x="466.1" y="205.6" font-size="13" fill="#646A73">ocsp.apple.com 拥塞超时</text>
+<text x="466.1" y="225.6" font-size="13" fill="#646A73">桌面应用公证同步卡死 15–60 s</text>
+<line x1="824" y1="285" x2="824" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="674.1" y="305" width="299.7" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="824" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="690.1" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2021-09</text>
+<text x="690.1" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">DST Root CA X3 过期</text>
+<text x="690.1" y="382.6" font-size="13" fill="#646A73">交叉签名链触发旧库缺陷</text>
+<text x="690.1" y="402.6" font-size="13" fill="#646A73">OpenSSL 1.0.2 客户端集体断连</text>
+<line x1="1048" y1="269" x2="1048" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="860.3" y="128" width="299.7" height="121" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="milestone"/>
+<circle cx="1048" cy="277" r="13" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1"/>
+<circle cx="1048" cy="277" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
+<text x="876.3" y="156.6" font-size="13" fill="#245BDB" font-weight="bold">2024-07 / 2025</text>
+<text x="876.3" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">DigiCert 强拆与 OCSP 谢幕</text>
+<text x="876.3" y="205.6" font-size="13" fill="#646A73">DCV 缺陷 24 h 强吊销 83,267 张</text>
+<text x="876.3" y="225.6" font-size="13" fill="#646A73">Let's Encrypt 2025-05 关停 OCSP</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：GlobalSign、Let's Encrypt、Apple、Sectigo 与 DigiCert 公开事故报告（2016–2025）</text>
+</svg>

@@ -1,0 +1,54 @@
+{
+  "type": "layers",
+  "title": "内核四层访问裁决串联执行，传统 DAC 仅守首道门",
+  "subtitle": "系统调用进入 VFS 后依次过特权开关、DAC、Capabilities 与 LSM 四道关卡，任一特权旁路均可击穿隔离",
+  "source": "来源：Linux 内核 fs/namei.c、kernel/cred.c 与 security/security.c 调用链整理",
+  "layers": [
+    {
+      "name": "调用过滤层",
+      "note": "入口硬裁剪",
+      "tone": "good",
+      "items": [
+        { "label": "no_new_privs=1", "sub": "锁死 execve 提权增益" },
+        { "label": "Seccomp-BPF", "sub": "拦截 300+ 高危系统调用" }
+      ]
+    },
+    {
+      "name": "强制控制层",
+      "note": "LSM 策略钩子",
+      "tone": "main",
+      "items": [
+        { "label": "SELinux / AppArmor", "sub": "按标签或路径强制隔离" },
+        { "label": "Landlock / LSM-BPF", "sub": "无特权沙箱与同步阻断" }
+      ]
+    },
+    {
+      "name": "特权拆分层",
+      "note": "Capabilities",
+      "tone": "base",
+      "items": [
+        { "label": "41 项细粒度特权", "sub": "拆解传统 UID 0 超级权限" },
+        { "label": "五集合位状态机", "sub": "CapEff 决定当次内核放行" }
+      ]
+    },
+    {
+      "name": "自主访问层",
+      "note": "DAC + UserNS",
+      "tone": "risk",
+      "items": [
+        { "label": "四元 UID / GID", "sub": "ruid / euid / suid / fsuid" },
+        { "label": "12-bit Inode 位", "sub": "rwx + SUID/SGID/Sticky" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四大越界逃逸面",
+    "tone": "contrast",
+    "items": [
+      "SUID 劫持获 euid=0",
+      "高危 Cap 等价真 root",
+      "非特权 UserNS 曝内核",
+      "runc 句柄泄漏穿宿主机"
+    ]
+  }
+}

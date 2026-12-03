@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">三类令牌在受众声明与生命周期上严禁跨职责混用</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比 OIDC ID Token、JWT Access Token 与有状态 Refresh Token 的安全契约；绿色行为 API 鉴权标准件</text>
+<rect x="40" y="151.2" width="1120" height="170" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="152.2" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="183.2" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="237.2" width="1118" height="42" fill="#F0FBEF"/>
+<line x1="40" y1="195.2" x2="1160" y2="195.2" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="237.2" x2="1159" y2="237.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="279.2" x2="1159" y2="279.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="237.2" x2="1159" y2="237.2" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="279.2" x2="1159" y2="279.2" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="151.2" width="1120" height="170" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">令牌类型</text>
+<text x="255.2" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">消费方与受众 aud</text>
+<text x="478.3" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">推荐 TTL</text>
+<text x="690.5" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">状态与吊销</text>
+<text x="876.2" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">跨职责混用后果</text>
+<text x="58" y="221.1" font-size="14" fill="#1F2329">ID Token</text>
+<text x="255.2" y="221.1" font-size="14" fill="#1F2329">仅客户端 client_id</text>
+<text x="478.3" y="221.1" font-size="14" fill="#1F2329">5–15 min</text>
+<text x="690.5" y="221.1" font-size="14" fill="#1F2329">无状态验签</text>
+<text x="876.2" y="221.1" font-size="14" fill="#D83931" font-weight="bold">当 API 凭证致跨应用越权</text>
+<text x="58" y="263.1" font-size="14" fill="#2EA121" font-weight="bold">Access Token</text>
+<text x="255.2" y="263.1" font-size="14" fill="#2EA121" font-weight="bold">目标资源服务 URI</text>
+<text x="478.3" y="263.1" font-size="14" fill="#2EA121" font-weight="bold">300 s (5 min)</text>
+<text x="690.5" y="263.1" font-size="14" fill="#2EA121" font-weight="bold">无状态验签</text>
+<text x="876.2" y="263.1" font-size="14" fill="#2EA121" font-weight="bold">RFC 9068 typ=at+jwt 隔离</text>
+<text x="58" y="305.1" font-size="14" fill="#1F2329">Refresh Token</text>
+<text x="255.2" y="305.1" font-size="14" fill="#1F2329">仅 IdP /token 端点</text>
+<text x="478.3" y="305.1" font-size="14" fill="#1F2329">8–24 h 或 7–30 d</text>
+<text x="690.5" y="305.1" font-size="14" fill="#1F2329">有状态单次轮换</text>
+<text x="876.2" y="305.1" font-size="14" fill="#D83931" font-weight="bold">泄露未轮换致持久驻留</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：OIDC Core 1.0、RFC 6749 与 RFC 9068</text>
+</svg>

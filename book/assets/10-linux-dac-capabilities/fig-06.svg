@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 677" width="1200" height="677">
+<rect x="0" y="0" width="1200" height="677" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">生产工作负载零特权收敛必须同时锁死四道独立开关</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单配 runAsNonRoot 防不住 SUID 回跳，单配 drop ALL 防不住 root 改写文件，四项缺一不可</text>
+<rect x="138.1" y="358.8" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="238.1" y="383.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">最小特权 Pod 契约</text>
+<text x="238.1" y="403.4" font-size="12" fill="#646A73" text-anchor="middle">PSS Restricted 四件套</text>
+<polyline points="338.1,388.2 418.1,388.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="418.1,193 418.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="418.1,193 498.1,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="498.1" y="163.5" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="598.1" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">非零运行身份</text>
+<text x="598.1" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">runAsNonRoot: true</text>
+<polyline points="698.1,193 778.1,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.1,157.5 778.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.1,157.5 858.1,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.1" y="128" width="203.8" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">固定 UID 65532</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">杜绝镜像默认 UID 0</text>
+<polyline points="778.1,228.5 858.1,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.1" y="199" width="203.8" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">显式设 runAsGroup</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">防 GID 0 附属组残留</text>
+<polyline points="418.1,335 498.1,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="498.1" y="305.5" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="598.1" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">清空特权位集</text>
+<text x="598.1" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">drop: ["ALL"]</text>
+<polyline points="698.1,335 778.1,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.1,299.5 778.1,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.1,299.5 858.1,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.1" y="270" width="203.8" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">CapEff = 0x0</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">剥离默认 14 项特权</text>
+<polyline points="778.1,370.5 858.1,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.1" y="341" width="203.8" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">监听 ≥ 8080 端口</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">免除 NET_BIND_SERVICE</text>
+<polyline points="418.1,477 498.1,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="498.1" y="447.5" width="200" height="59" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="node"/>
+<text x="598.1" y="472.4" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">封死跨执行提权</text>
+<text x="598.1" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">allowPrivilegeEscalation</text>
+<polyline points="698.1,477 778.1,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.1,441.5 778.1,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.1,441.5 858.1,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.1" y="412" width="203.8" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">设为 false</text>
+<text x="960" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">内核置 NoNewPrivs: 1</text>
+<polyline points="778.1,512.5 858.1,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.1" y="483" width="203.8" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">废止 SUID / fP</text>
+<text x="960" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">阻断 CVE-2021-4034 类跳板</text>
+<polyline points="418.1,583.5 498.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="498.1" y="554" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="598.1" y="578.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">只读根文件系统</text>
+<text x="598.1" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">readOnlyRootFilesystem</text>
+<polyline points="698.1,583.5 778.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.1,583.5 858.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.1" y="554" width="203.8" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">可写挂 emptyDir</text>
+<text x="960" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">/tmp 限制 sizeLimit: 64Mi</text>
+<text x="40" y="653" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Pod Security Standards（Restricted 级别）基线整理</text>
+</svg>

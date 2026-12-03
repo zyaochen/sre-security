@@ -1,0 +1,92 @@
+{
+  "type": "graph",
+  "title": "跨信任域仅交换公开根证书包即可打通多云双向验真",
+  "subtitle": "无共享 CA 私钥的 SPIFFE 联邦模型：两朵云独立签发，单域失陷可秒级摘除外部 Bundle",
+  "source": "来源：SPIFFE Trust Domain and Bundle 联邦规范",
+  "stages": [
+    {
+      "name": "AWS 生产信任域",
+      "nodes": [
+        {
+          "id": "srv_a",
+          "title": "SPIRE Server A",
+          "sub": "prod-aws 独立 CA",
+          "tone": "main"
+        },
+        {
+          "id": "ep_a",
+          "title": "Bundle 端点 :8443",
+          "sub": "暴露公开根证书包",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "跨域公钥拉取",
+      "nodes": [
+        {
+          "id": "sync",
+          "title": "HTTPS 双向轮询",
+          "sub": "每 300 s 同步 · 0 私钥共享",
+          "tone": "contrast",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "GCP 生产信任域",
+      "nodes": [
+        {
+          "id": "srv_b",
+          "title": "SPIRE Server B",
+          "sub": "prod-gcp 独立 CA",
+          "tone": "main"
+        },
+        {
+          "id": "agt_b",
+          "title": "本域 SPIRE Agent",
+          "sub": "分发 FederatesWith 包",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "跨云数据面 mTLS",
+      "nodes": [
+        {
+          "id": "mtls",
+          "title": "订单 ↔ 支付 Pod",
+          "sub": "互验跨域 URI SAN 放行",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "srv_a",
+      "to": "ep_a"
+    },
+    {
+      "from": "ep_a",
+      "to": "sync"
+    },
+    {
+      "from": "sync",
+      "to": "srv_b"
+    },
+    {
+      "from": "srv_b",
+      "to": "agt_b"
+    },
+    {
+      "from": "agt_b",
+      "to": "mtls"
+    },
+    {
+      "from": "srv_a",
+      "to": "mtls",
+      "dashed": true
+    }
+  ]
+}

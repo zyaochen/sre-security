@@ -1,0 +1,16 @@
+{
+  "type": "bars",
+  "title": "回溯与超时挂起会将微秒级安全开销放大五个数量级",
+  "subtitle": "横轴采用 log10 对数刻度（单位：us），对比常态校验与控制面失控耗时",
+  "source": "来源：tools/arith.py 基准算例与本文第 4.1 节放大机理拆解",
+  "unit": " us",
+  "log": true,
+  "rows": [
+    {"label": "ECDSA P-256 握手签名", "value": 35, "tone": "good", "note": "常态私钥签名耗时"},
+    {"label": "OPA 复杂策略树单次求值", "value": 800, "tone": "base", "note": "未预编译索引慢路径"},
+    {"label": "TEE 64 MiB 弹跳缓冲传输", "value": 6027, "tone": "contrast", "note": "SWIOTLB 拷贝加密"},
+    {"label": "OCSP 无装订跨网同步查询", "value": 150000, "tone": "contrast", "note": "阻塞客户端首包握手"},
+    {"label": "WAF PCRE 30 B 灾难回溯", "value": 5368709, "tone": "risk", "note": "单请求独占物理核 5.37 s"},
+    {"label": "K8s 准入 Webhook 超时挂起", "value": 10000000, "tone": "risk", "note": "10 s 超时 @ 50 QPS 积压 500"}
+  ]
+}

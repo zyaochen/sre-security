@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">5 万事件每秒经 5 倍压缩后 180 天 WORM 审计需 93.31 TB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单条审计事件原始均值 600 B、zstd 压缩比 5x 下，不同集群规模随合规留存天数的 WORM 容量曲线</text>
+<text x="40" y="140" font-size="12" fill="#646A73">总锁定容量（TB）</text>
+<line x1="79.6" y1="452" x2="840.1" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="377" x2="840.1" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="302" x2="840.1" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="227" x2="840.1" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">300</text>
+<line x1="79.6" y1="152" x2="840.1" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">30 d</text>
+<text x="269.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">90 d</text>
+<text x="459.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">180 d</text>
+<text x="649.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">365 d</text>
+<text x="840.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">730 d</text>
+<text x="459.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">WORM 合规锁定期限（天）</text>
+<polyline points="79.6,440.3 269.7,417 459.8,382 649.9,310.1 840.1,168.2" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="440.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="269.7" cy="417" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="261.7" y="407" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="end">46.66TB</text>
+<circle cx="459.8" cy="382" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="459.8" y="404" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">93.31TB</text>
+<circle cx="649.9" cy="310.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="657.9" y="330.1" font-size="12" fill="#245BDB" font-weight="bold">189.22TB</text>
+<circle cx="840.1" cy="168.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,449.7 269.7,445 459.8,438 649.9,423.6 840.1,395.2" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="449.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="269.7" cy="445" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="277.7" y="435" font-size="12" fill="#D46B08" font-weight="bold">9.33TB</text>
+<circle cx="459.8" cy="438" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="459.8" y="426" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">18.66TB</text>
+<circle cx="649.9" cy="423.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="649.9" y="411.6" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">37.84TB</text>
+<circle cx="840.1" cy="395.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="852.1" y="169.2" font-size="13" fill="#245BDB" font-weight="bold">大型集群（50,000 ev/s，6.00 MB/s）</text>
+<text x="852.1" y="185.2" font-size="12" fill="#245BDB">378.43TB</text>
+<text x="852.1" y="396.2" font-size="13" fill="#D46B08" font-weight="bold">中型集群（10,000 ev/s，1.20 MB/s）</text>
+<text x="852.1" y="412.2" font-size="12" fill="#D46B08">75.69TB</text>
+<text x="451.8" y="372" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="end">180 d 基准：93.31 TB (84.87 TiB)</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 tools/arith.py audit_storage 模型复算结果</text>
+</svg>

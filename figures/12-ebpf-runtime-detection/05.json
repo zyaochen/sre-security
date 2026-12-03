@@ -1,0 +1,55 @@
+{
+  "type": "table",
+  "title": "Falco 擅长异步规则审计而 Tetragon 原生内联阻断",
+  "subtitle": "CNCF 两大 eBPF 运行时安全引擎在挂载层、过滤位置与阻断窗口上的工程边界；绿色行为防逃逸刚需",
+  "source": "来源：CNCF Falco 与 Cilium Tetragon 官方架构规范",
+  "columns": [
+    "工程维度",
+    "Falco (modern_ebpf)",
+    "Cilium Tetragon",
+    "生产架构选型准则"
+  ],
+  "rows": [
+    [
+      "默认核心挂载点",
+      "sys_enter / sys_exit 追踪点",
+      {
+        "text": "LSM-BPF + BTF kprobe",
+        "tone": "good",
+        "bold": true
+      },
+      "强对抗防 TOCTOU 必选内核对象钩子"
+    ],
+    [
+      "事件过滤执行面",
+      "送 RingBuf 由用户态引擎匹配",
+      {
+        "text": "内核态 BPF Map 选择器预过滤",
+        "tone": "good",
+        "bold": true
+      },
+      "高频路径须在进 RingBuf 前就地丢弃"
+    ],
+    [
+      "攻击阻断时效",
+      {
+        "text": "用户态异步动作存毫秒级逃逸窗",
+        "tone": "risk"
+      },
+      {
+        "text": "内核内联 SIGKILL / Override",
+        "tone": "good",
+        "bold": true
+      },
+      "阻断反弹 Shell 与提权须零窗口同步杀"
+    ],
+    [
+      "策略语言与生态",
+      "YAML 布尔规则库 + 多云审计插件",
+      "K8s TracingPolicy CRD + 进程树",
+      "合规审计重合规库；主机防线重内联阻断"
+    ]
+  ],
+  "highlight_row": 2,
+  "tone": "good"
+}

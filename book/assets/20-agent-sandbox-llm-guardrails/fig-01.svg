@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">致命三要素同时具备必然打穿指令与数据隔离</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">不可信内容、私有数据读取与外部通信汇聚于单一上下文时，间接提示词注入必然导致外泄</text>
+<text x="180" y="147.8" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">三要素输入源</text>
+<text x="600" y="147.8" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">共享上下文模型</text>
+<text x="1020" y="147.8" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">外传与确定性闸门</text>
+<polyline points="294,195.3 387,195.3 387,255.8 476,255.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,249.8 486,255.8 476,261.8" fill="#8F959E"/>
+<polyline points="294,316.3 387,316.3 387,255.8 476,255.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,249.8 486,255.8 476,261.8" fill="#8F959E"/>
+<polyline points="714,255.8 807,255.8 807,195.3 896,195.3" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="896,189.3 906,195.3 896,201.3" fill="#8F959E"/>
+<polyline points="714,255.8 807,255.8 807,316.3 896,316.3" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,310.3 906,316.3 896,322.3" fill="#8F959E"/>
+<polyline points="1020,279.8 1020,241.8" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1014,241.8 1020,231.8 1026,241.8" fill="#8F959E"/>
+<rect x="70" y="162.8" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="180" y="190.7" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">不可信外部内容</text>
+<text x="180" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">网页 / 邮件 / Issue 文本</text>
+<rect x="70" y="283.8" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="311.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">私有敏感数据</text>
+<text x="180" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">RAG 知识库与用户凭据</text>
+<rect x="490" y="223.3" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="251.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">自回归注意力层</text>
+<text x="600" y="271" font-size="12" fill="#646A73" text-anchor="middle">指令与数据共享 Token 流</text>
+<rect x="910" y="162.8" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="190.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">外部通信与工具</text>
+<text x="1020" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">调 API 或渲染外链图片</text>
+<rect x="910" y="283.8" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="311.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">模型外策略网关</text>
+<text x="1020" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">拆断任一要素阻断外泄</text>
+<text x="340.5" y="186.3" font-size="12" fill="#646A73" text-anchor="middle">隐藏指令</text>
+<text x="340.5" y="307.3" font-size="12" fill="#646A73" text-anchor="middle">同窗拼接</text>
+<text x="760.5" y="246.8" font-size="12" fill="#646A73" text-anchor="middle">无护栏外泄</text>
+<text x="760.5" y="273.8" font-size="12" fill="#646A73" text-anchor="middle">结构化意图</text>
+<text x="1028" y="264.8" font-size="12" fill="#646A73">白名单放行</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Simon Willison Lethal Trifecta 模型与 OWASP LLM01:2025 规范</text>
+</svg>

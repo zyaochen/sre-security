@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 527" width="1200" height="527">
+<rect x="0" y="0" width="1200" height="527" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">execve 按五集合位运算重算特权，Bounding 锁死天花板</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Linux 6.x 共 41 项 Capability（编号 0..40）；非 root 进程跨 execve 传递特权唯一合法通道是 Ambient 集</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">父进程凭据集</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">文件 xattr 交集</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">子进程新凭据集</text>
+<polyline points="294,232.5 476,232.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,226.5 486,232.5 476,238.5" fill="#8F959E"/>
+<polyline points="294,331.5 476,331.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,325.5 486,331.5 476,337.5" fill="#8F959E"/>
+<polyline points="714,232.5 807,232.5 807,282 896,282" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,276 906,282 896,288" fill="#8F959E"/>
+<polyline points="714,331.5 807,331.5 807,282 896,282" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,276 906,282 896,288" fill="#8F959E"/>
+<polyline points="714,430.5 896,430.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="896,424.5 906,430.5 896,436.5" fill="#8F959E"/>
+<polyline points="219.6,394 219.6,174 980.4,174 980.4,235.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="974.4,235.5 980.4,245.5 986.4,235.5" fill="#8F959E"/>
+<polyline points="1020,318.5 1020,384" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1014,384 1020,394 1026,384" fill="#8F959E"/>
+<rect x="70" y="200" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="227.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">可继承集 pI</text>
+<text x="180" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">CapInh · 需与 fI 求交</text>
+<rect x="70" y="299" width="220" height="65" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="node"/>
+<text x="180" y="326.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">边界掩码 pB</text>
+<text x="180" y="346.7" font-size="12" fill="#646A73" text-anchor="middle">CapBnd · 单向剔除天花板</text>
+<rect x="70" y="398" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="180" y="425.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">环境集 pA</text>
+<text x="180" y="445.7" font-size="12" fill="#646A73" text-anchor="middle">CapAmb · 遇 SUID/fP 清零</text>
+<rect x="490" y="200" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="227.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">继承交集 pI &amp; fI</text>
+<text x="600" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">单独置 pI 不生效</text>
+<rect x="490" y="299" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="326.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">文件赋权 fP &amp; pB</text>
+<text x="600" y="346.7" font-size="12" fill="#646A73" text-anchor="middle">security.capability 受限</text>
+<rect x="490" y="398" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="425.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">有效位开关 fE</text>
+<text x="600" y="445.7" font-size="12" fill="#646A73" text-anchor="middle">1 位布尔决定自动激活</text>
+<rect x="910" y="249.5" width="220" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="1020" y="277.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">新允许集 pP'</text>
+<text x="1020" y="297.2" font-size="12" fill="#646A73" text-anchor="middle">(pI&amp;fI) | (fP&amp;pB) | pA'</text>
+<rect x="910" y="398" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="425.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">新有效集 pE'</text>
+<text x="1020" y="445.7" font-size="12" fill="#646A73" text-anchor="middle">fE ? pP' : pA' · 鉴权依据</text>
+<text x="40" y="503" font-size="12" fill="#646A73" data-role="source">来源：Linux man-pages capabilities(7) 与 kernel/cred.c:cap_bprm_creds_from_file</text>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">300 s DEK 缓存将 KMS 稳态 QPS 压低 37,500 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对数坐标（4,000 个 Pod、加密吞吐 500,000 op/s 算例）；2 s 同步重启仍会打穿 1,500 QPS 密钥配额</text>
+<text x="262.8" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">逐请求直调 KMS（无缓存）</text>
+<rect x="276.8" y="146.4" width="883.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="276.8" y="146.4" width="524.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="809.5" y="164.9" font-size="13" fill="#D83931" font-weight="bold">500,000 QPS</text>
+<text x="918.9" y="164.9" font-size="13" fill="#646A73">· 打穿 10,000–50,000 QPS 区域上限</text>
+<text x="262.8" y="207.3" font-size="14" fill="#1F2329" text-anchor="end">4,000 Pod 在 2 s 同步冷启动</text>
+<rect x="276.8" y="188.4" width="883.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="276.8" y="188.4" width="278.4" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="563.2" y="206.9" font-size="13" fill="#D46B08" font-weight="bold">2,000 QPS</text>
+<text x="652.7" y="206.9" font-size="13" fill="#646A73">· 占 1,500 QPS 配额 133.3%</text>
+<text x="262.8" y="249.3" font-size="14" fill="#1F2329" text-anchor="end">4,000 Pod 展平至 60 s 抖动启动</text>
+<rect x="276.8" y="230.4" width="883.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="276.8" y="230.4" width="126.8" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="411.6" y="248.9" font-size="13" fill="#245BDB" font-weight="bold">67 QPS</text>
+<text x="476.1" y="248.9" font-size="13" fill="#646A73">· 仅占 1,500 QPS 配额 4.4%</text>
+<text x="262.8" y="291.3" font-size="14" fill="#1F2329" text-anchor="end">DEK 缓存稳态（TTL = 300 s）</text>
+<rect x="276.8" y="272.4" width="883.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="276.8" y="272.4" width="54.8" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="339.6" y="290.9" font-size="13" fill="#2EA121" font-weight="bold">13.33 QPS</text>
+<text x="429.1" y="290.9" font-size="13" fill="#646A73">· 较直调压低 37,500 倍</text>
+<line x1="542.3" y1="140.4" x2="542.3" y2="228.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="542.3" y1="260.4" x2="542.3" y2="270.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="542.3" y1="302.4" x2="542.3" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="542.3" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">常见单密钥配额 1,500 QPS</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py kms_envelope 500000 4000 300 2 1500 复算结果</text>
+</svg>

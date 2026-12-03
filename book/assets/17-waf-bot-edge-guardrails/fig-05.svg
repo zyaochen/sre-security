@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 673" width="1200" height="673">
+<rect x="0" y="0" width="1200" height="673" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">HTTP/2 Rapid Reset 秒发流取消帧绕开百流并发上限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">CVE-2023-44487 攻击与熔断时序：利用网关释放活跃流槽位与后端异步执行的时间差打穿并发门禁</text>
+<line x1="226.7" y1="186" x2="226.7" y2="609" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="126.7" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="226.7" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">攻击客户端</text>
+<line x1="600" y1="186" x2="600" y2="609" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">边缘 HTTP/2 网关</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">MAX_CONCURRENT=100</text>
+<line x1="973.3" y1="186" x2="973.3" y2="609" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="873.3" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="973.3" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">后端工作协程池</text>
+<text x="973.3" y="172" font-size="12" fill="#646A73" text-anchor="middle">WAF 评估与回源</text>
+<rect x="40" y="204" width="279.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="179.9" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">攻击绕过阶段：秒拆活跃流腾空 100 并发配额</text>
+<line x1="327.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="236.7" y="254.6" font-size="13" fill="#1F2329">单 TCP 包流水线连发 HEADERS (Stream 1..100)</text>
+<polyline points="226.7,263 588,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,257 598,263 588,269" fill="#8F959E"/>
+<text x="610" y="295.6" font-size="13" fill="#1F2329">占用 100 个并发槽位并派发七层处理任务</text>
+<polyline points="600,304 961.3,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="961.3,298 971.3,304 961.3,310" fill="#8F959E"/>
+<text x="236.7" y="336.6" font-size="13" fill="#1F2329">不等响应 0 RTT 紧跟发送 RST_STREAM (1..100)</text>
+<polyline points="226.7,345 588,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,339 598,345 588,351" fill="#8F959E"/>
+<text x="610" y="377.6" font-size="13" fill="#1F2329">立即释放活跃流计数归 0（后端任务仍在空转）</text>
+<polyline points="600,386 626,386 626,404 614,404" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="614,398 604,404 614,410" fill="#8F959E"/>
+<text x="236.7" y="444.6" font-size="13" fill="#1F2329">无限灌入 Stream 101..N（峰值 398M RPS）</text>
+<polyline points="226.7,453 588,453" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="588,447 598,453 588,459" fill="#8F959E"/>
+<rect x="40" y="469" width="276.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="178.2" y="485.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">网关熔断阶段：双计量累计新建流与取消比例</text>
+<line x1="324.4" y1="481" x2="1160" y2="481" stroke="#EFF0F1" stroke-width="1"/>
+<text x="610" y="519.5" font-size="13" fill="#1F2329">累计流 ＞ 100 且 RST_STREAM 取消率 ＞ 50%</text>
+<polyline points="600,528 626,528 626,546 614,546" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="614,540 604,546 614,552" fill="#8F959E"/>
+<text x="590" y="586.5" font-size="13" fill="#1F2329" text-anchor="end">返回 GOAWAY (ENHANCE_YOUR_CALM) 强拆连接</text>
+<polyline points="600,595 238.7,595" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="238.7,589 228.7,595 238.7,601" fill="#8F959E"/>
+<text x="40" y="649" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 9113 与 Cloudflare / Google Cloud CVE-2023-44487 技术报告（2023）</text>
+</svg>

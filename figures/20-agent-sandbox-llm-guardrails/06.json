@@ -1,0 +1,46 @@
+{
+  "type": "layers",
+  "title": "沙箱四层纵深防线封死私网探测与外链数据渗出",
+  "subtitle": "从 cgroup 资源硬限、微虚机阅后即焚到默认全拒网络与 L7 出口白名单代理逐层收口",
+  "source": "来源：Linux cgroup v2 文档、RFC 1918 与云原生沙箱出口控制规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "资源限额层",
+      "note": "cgroup v2 · 防耗尽",
+      "tone": "base",
+      "items": [
+        { "label": "pids.max = 64", "sub": "硬阻断 fork 进程炸弹" },
+        { "label": "memory.max = 512 MiB", "sub": "关 Swap 独立 OOM 兜底" },
+        { "label": "64 MiB 临时写配额", "sub": "只读根防写爆宿主磁盘" }
+      ]
+    },
+    {
+      "name": "虚机隔离层",
+      "note": "Firecracker + Jailer",
+      "tone": "main",
+      "items": [
+        { "label": "KVM 硬件内存隔离", "sub": "冷启动 <= 125 ms" },
+        { "label": "单次执行 <= 60 s", "sub": "任务结束即刻销毁微虚机" }
+      ]
+    },
+    {
+      "name": "网络封堵层",
+      "note": "NetNS · 默认全拒",
+      "tone": "main",
+      "items": [
+        { "label": "禁 RFC 1918 私网段", "sub": "封 10/8、172.16/12、192.168/16" },
+        { "label": "禁 169.254.169.254", "sub": "同步封 fd00:ec2::254 元数据" }
+      ]
+    },
+    {
+      "name": "七层代理层",
+      "note": "L7 Egress 域名白名单",
+      "tone": "good",
+      "items": [
+        { "label": "代理侧独立解析 DNS", "sub": "校验落点 IP 防重绑定绕过" },
+        { "label": "CSP img-src 'self'", "sub": "阻断零点击图片外链渗出" }
+      ]
+    }
+  ]
+}

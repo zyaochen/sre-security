@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 680" width="1200" height="680">
+<rect x="0" y="0" width="1200" height="680" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Sigstore 无密钥模型签名把训练身份锚入透明日志</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">基于 OpenSSF model-signing：训练流水线持短时 OIDC 换取 600 s 证书，推理挂载前强制离线验签</text>
+<line x1="180" y1="186" x2="180" y2="616" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">训练导出流水线</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">受控构建节点</text>
+<line x1="460" y1="186" x2="460" y2="616" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Fulcio CA</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">签发 600 s 短证</text>
+<line x1="740" y1="186" x2="740" y2="616" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">Rekor 透明日志</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">不可篡改树根</text>
+<line x1="1020" y1="186" x2="1020" y2="616" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">推理准入加载器</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">上线前强校验</text>
+<rect x="40" y="204" width="311.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="196" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">训练产物出库：分片哈希树计算与 OIDC 无密钥签名</text>
+<line x1="359.9" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">提交 OIDC 令牌与临时公钥申请代码签</text>
+<text x="190" y="274.6" font-size="13" fill="#1F2329">名证</text>
+<polyline points="180,283 448,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,277 458,283 448,289" fill="#8F959E"/>
+<text x="450" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">核验工作流身份，签发 600 s 短期 X.509</text>
+<text x="450" y="335.6" font-size="13" fill="#1F2329" text-anchor="end">证书</text>
+<polyline points="460,344 192,344" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,338 182,344 192,350" fill="#8F959E"/>
+<text x="190" y="376.6" font-size="13" fill="#1F2329">上传 safetensors 分片 SHA-256 清单</text>
+<text x="190" y="396.6" font-size="13" fill="#1F2329">签名</text>
+<polyline points="180,405 728,405" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,399 738,405 728,411" fill="#8F959E"/>
+<text x="730" y="437.6" font-size="13" fill="#1F2329" text-anchor="end">返回含时间戳证明的签名包 model.sig</text>
+<polyline points="740,446 192,446" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,440 182,446 192,452" fill="#8F959E"/>
+<rect x="40" y="462" width="327.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="203.9" y="478.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">推理集群准入：校验签名捆绑包 model.sig 与身份策略</text>
+<line x1="375.9" y1="474" x2="1160" y2="474" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1010" y="512.5" font-size="13" fill="#1F2329" text-anchor="end">离线核验包含证明、证书 OIDC 签发者与</text>
+<text x="1010" y="532.5" font-size="13" fill="#1F2329" text-anchor="end">分片摘要</text>
+<polyline points="1020,541 752,541" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="752,535 742,541 752,547" fill="#8F959E"/>
+<text x="750" y="573.5" font-size="13" fill="#1F2329">任一字节篡改或非授信流水线立即拒绝</text>
+<text x="750" y="593.5" font-size="13" fill="#1F2329">挂载</text>
+<polyline points="740,602 1008,602" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1008,596 1018,602 1008,608" fill="#8F959E"/>
+<text x="40" y="656" font-size="12" fill="#646A73" data-role="source">来源：OpenSSF Model Signing (OMS) 与 Sigstore Fulcio/Rekor 规范</text>
+</svg>

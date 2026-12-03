@@ -1,0 +1,37 @@
+{
+  "type": "bars",
+  "title": "无差别挂钩读写系统调用会烧穿 18.05% 节点算力",
+  "subtitle": "64 核宿主机单次钩子 350 ns 下四档挂载范围的整机 CPU 消耗对比；2.00% 为生产预算上限",
+  "source": "来源：仓库 tools/arith.py ebpf_budget 复算结果",
+  "unit": "%",
+  "ref": {
+    "value": 2.0,
+    "label": "2.00% 生产预算上限 (3,657,143 events/s)"
+  },
+  "rows": [
+    {
+      "label": "全量挂载 read/write (33M/s)",
+      "value": 18.05,
+      "tone": "risk",
+      "note": "吃掉 11.55 核"
+    },
+    {
+      "label": "全量挂载 openat/stat (12M/s)",
+      "value": 6.56,
+      "tone": "contrast",
+      "note": "吃掉 4.20 核"
+    },
+    {
+      "label": "未过滤混合控制钩子 (2M/s)",
+      "value": 1.09,
+      "tone": "main",
+      "note": "占 0.70 核"
+    },
+    {
+      "label": "内核过滤敏感钩子 (180k/s)",
+      "value": 0.10,
+      "tone": "good",
+      "note": "仅 0.06 核"
+    }
+  ]
+}

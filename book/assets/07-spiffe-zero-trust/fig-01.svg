@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 487" width="1200" height="487">
+<rect x="0" y="0" width="1200" height="487" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">网络位置白名单难防横向移动而密码学身份逐跳验真</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比三种东西向服务鉴别模型在容器漂移与边界失守下的表现；✓ 为零信任标准件</text>
+<rect x="40" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ IP 与 VPC 白名单</text>
+<rect x="90" y="181" width="123.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="151.9" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">单点突破全网沦陷</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">10.0.0.0/8 网段放行</text>
+<line x1="60" y1="245" x2="377.3" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="279" font-size="14" fill="#646A73">身份依据</text>
+<rect x="179.7" y="264" width="197.6" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="369.3" y="279" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">源 IP（SNAT 易混淆）</text>
+<line x1="60" y1="293" x2="377.3" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="317" font-size="14" fill="#646A73">容器漂移</text>
+<rect x="213.6" y="302" width="163.7" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="369.3" y="317" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">5 s 内旧 IP 被复用</text>
+<line x1="60" y1="331" x2="377.3" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="355" font-size="14" fill="#646A73">零号机密</text>
+<text x="377.3" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">无密码学身份凭证</text>
+<line x1="60" y1="369" x2="377.3" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="393" font-size="14" fill="#646A73">爆炸半径</text>
+<rect x="206.1" y="378" width="171.2" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="369.3" y="393" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">同网段任意横向扫描</text>
+<rect x="421.3" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 预置静态长效凭证</text>
+<rect x="471.3" y="181" width="111" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="526.9" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">轮换难且易泄露</text>
+<text x="471.3" y="223.6" font-size="13" fill="#646A73">手工挂载 Secret · 365 d</text>
+<line x1="441.3" y1="245" x2="758.7" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="279" font-size="14" fill="#646A73">身份依据</text>
+<text x="758.7" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">共享 Key 或长效证书</text>
+<line x1="441.3" y1="293" x2="758.7" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="317" font-size="14" fill="#646A73">容器漂移</text>
+<text x="758.7" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">随环境变量跨机复制</text>
+<line x1="441.3" y1="331" x2="758.7" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="355" font-size="14" fill="#646A73">零号机密</text>
+<rect x="557" y="340" width="201.7" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="750.7" y="355" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">依赖预置 Secret Zero</text>
+<line x1="441.3" y1="369" x2="758.7" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="393" font-size="14" fill="#646A73">爆炸半径</text>
+<rect x="570.7" y="378" width="188" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="750.7" y="393" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">盗走私钥即可长期冒充</text>
+<rect x="802.7" y="128" width="357.3" height="295" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="814.7" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ SPIFFE 工作负载身份</text>
+<rect x="852.7" y="181" width="111" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="908.2" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">推荐零信任底座</text>
+<text x="852.7" y="223.6" font-size="13" fill="#646A73">内核证明 · 3600 s 轮换</text>
+<line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="279" font-size="14" fill="#646A73">身份依据</text>
+<rect x="959.2" y="264" width="180.8" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="279" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">URI SAN 密码学绑定</text>
+<line x1="822.7" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="317" font-size="14" fill="#646A73">容器漂移</text>
+<rect x="974" y="302" width="166" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="317" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">与 IP 解耦跨域互通</text>
+<line x1="822.7" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="355" font-size="14" fill="#646A73">零号机密</text>
+<rect x="964.3" y="340" width="175.7" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="355" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">内核证明 0 预置密钥</text>
+<line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="393" font-size="14" fill="#646A73">爆炸半径</text>
+<rect x="949" y="378" width="191" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="393" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">逐跳授权 1 h 自动失效</text>
+<text x="40" y="463" font-size="12" fill="#646A73" data-role="source">来源：NIST SP 800-207 与 CNCF SPIFFE 规范</text>
+</svg>

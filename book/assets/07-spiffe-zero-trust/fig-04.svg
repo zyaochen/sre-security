@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 767" width="1200" height="767">
+<rect x="0" y="0" width="1200" height="767" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">节点硬件证明与内核凭据反查消除零号机密落盘</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">SPIRE 两级证明链将硬件或云平台信任根延伸至容器进程，全程 0 个预置静态密钥</text>
+<line x1="180" y1="186" x2="180" y2="703" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">SPIRE Server</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">注册表与签发 CA</text>
+<line x1="460" y1="186" x2="460" y2="703" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">SPIRE Agent</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">每节点守护进程</text>
+<line x1="740" y1="186" x2="740" y2="703" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">内核与 Kubelet</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">SO_PEERCRED / Pod 信息</text>
+<line x1="1020" y1="186" x2="1020" y2="703" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务 Pod 进程</text>
+<rect x="40" y="204" width="253.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="166.8" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">第一级：节点证明（Node Attestation）</text>
+<line x1="301.6" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="450" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">提交 TPM 2.0 硬件签名或 K8s PSAT</text>
+<text x="450" y="274.6" font-size="13" fill="#1F2329" text-anchor="end">（600 s）</text>
+<polyline points="460,283 192,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,277 182,283 192,289" fill="#8F959E"/>
+<text x="190" y="315.6" font-size="13" fill="#1F2329">向云 API / TokenReview 验真节点身份</text>
+<polyline points="180,324 206,324 206,342 194,342" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="194,336 184,342 194,348" fill="#8F959E"/>
+<text x="190" y="382.6" font-size="13" fill="#1F2329">签发节点 X.509-SVID 并同步本机注册</text>
+<text x="190" y="402.6" font-size="13" fill="#1F2329">条目</text>
+<polyline points="180,411 448,411" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="448,405 458,411 448,417" fill="#8F959E"/>
+<rect x="40" y="427" width="306.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="193.4" y="443.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">第二级：工作负载证明（Workload Attestation）</text>
+<line x1="354.8" y1="439" x2="1160" y2="439" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1010" y="477.6" font-size="13" fill="#1F2329" text-anchor="end">经本地 UDS 调 FetchX509SVID（0 预置</text>
+<text x="1010" y="497.6" font-size="13" fill="#1F2329" text-anchor="end">凭证）</text>
+<polyline points="1020,506 472,506" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,500 462,506 472,512" fill="#8F959E"/>
+<text x="470" y="538.5" font-size="13" fill="#1F2329">getsockopt 读取 PID/UID 并查 cgroup</text>
+<text x="470" y="558.5" font-size="13" fill="#1F2329">与 Pod 标签</text>
+<polyline points="460,567 728,567" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,561 738,567 728,573" fill="#8F959E"/>
+<text x="730" y="599.5" font-size="13" fill="#1F2329" text-anchor="end">返回不可伪造的 ns / sa / 镜像摘要选</text>
+<text x="730" y="619.5" font-size="13" fill="#1F2329" text-anchor="end">择器</text>
+<polyline points="740,628 472,628" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,622 462,628 472,634" fill="#8F959E"/>
+<text x="470" y="660.5" font-size="13" fill="#1F2329">匹配条目流式推送 3600 s SVID 与</text>
+<text x="470" y="680.5" font-size="13" fill="#1F2329">Trust Bundle</text>
+<polyline points="460,689 1008,689" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1008,683 1018,689 1008,695" fill="#8F959E"/>
+<text x="40" y="743" font-size="12" fill="#646A73" data-role="source">来源：CNCF SPIRE 架构规范与 Linux unix(7) SO_PEERCRED 手册</text>
+</svg>

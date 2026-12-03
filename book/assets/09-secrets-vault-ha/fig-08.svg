@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">双槽位轮换在 15 min 内零断流吊销泄露密钥</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">严禁先删旧钥再发新钥；遵循“预置新槽 → 客户端切流 → 2 min 零命中确认 → 吊销旧槽”四步闭环</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">兼容过渡态</text>
+<rect x="162.9" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="184.9" y="141" font-size="13" fill="#646A73">切流执行窗</text>
+<rect x="285.8" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="307.8" y="141" font-size="13" fill="#646A73">主用达标态</text>
+<rect x="408.7" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="430.7" y="141" font-size="13" fill="#646A73">物理吊销态</text>
+<line x1="330.8" y1="186" x2="330.8" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="330.8" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">双槽并存就绪</text>
+<line x1="908.6" y1="186" x2="908.6" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="908.6" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">旧钥归 0 触发硬吊销</text>
+<text x="201.3" y="214" font-size="14" fill="#1F2329" text-anchor="end">槽位 A（已泄露旧钥）</text>
+<rect x="216.3" y="192" width="691.3" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="562" y="213.5" font-size="13" fill="#D46B08" text-anchor="middle">保留只读验签兼容窗口</text>
+<rect x="909.6" y="192" width="171.3" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="span"/>
+<text x="995.3" y="213.5" font-size="13" fill="#D83931" text-anchor="middle">吊销禁用</text>
+<text x="201.3" y="258" font-size="14" fill="#1F2329" text-anchor="end">槽位 B（新签发密钥）</text>
+<rect x="216.3" y="236" width="113.6" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="273.1" y="257.5" font-size="13" fill="#245BDB" text-anchor="middle">预置注册</text>
+<rect x="331.8" y="236" width="749.1" height="34" rx="6" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="span"/>
+<text x="706.4" y="257.5" font-size="13" fill="#2EA121" text-anchor="middle">全量接管签发与鉴权主流量</text>
+<text x="201.3" y="302" font-size="14" fill="#1F2329" text-anchor="end">ESO 与客户端热重载</text>
+<rect x="331.8" y="280" width="460.2" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="562" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">强刷缓存 + 连接池排空旧连接</text>
+<text x="201.3" y="346" font-size="14" fill="#1F2329" text-anchor="end">旧钥残留调用监控</text>
+<rect x="794.1" y="324" width="113.6" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="850.8" y="345.5" font-size="12" fill="#2EA121" text-anchor="middle">2 min 零调用确认</text>
+<polyline points="215.3,376 1100,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1100,370 1110,376 1100,382" fill="#8F959E"/>
+<line x1="215.3" y1="372" x2="215.3" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="215.3" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="330.8" y1="372" x2="330.8" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="330.8" y="396" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<line x1="504.2" y1="372" x2="504.2" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="504.2" y="396" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<line x1="793.1" y1="372" x2="793.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="793.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<line x1="908.6" y1="372" x2="908.6" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="908.6" y="396" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<line x1="1082" y1="372" x2="1082" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1082" y="396" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<text x="1118" y="380.5" font-size="12" fill="#646A73"> min</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：双槽位（Active + Next）零停机应急密钥轮换 SOP</text>
+</svg>

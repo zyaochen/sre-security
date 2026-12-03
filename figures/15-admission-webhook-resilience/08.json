@@ -1,0 +1,54 @@
+{
+  "type": "timeline",
+  "title": "未豁免系统空间的 Fail 钩子在 180 s 内锁死集群",
+  "subtitle": "复盘节点滚动升级叠加上空 namespaceSelector 导致 CNI、节点 Lease 与并发池连环锁死过程",
+  "source": "来源：公开 K8s Webhook 自锁事故时间线综合复盘（0–12 min）",
+  "axis": {
+    "min": 0,
+    "max": 12,
+    "ticks": [0, 3, 6, 9, 12],
+    "unit": " min"
+  },
+  "lanes": [
+    {
+      "label": "Webhook 副本",
+      "spans": [
+        { "start": 0, "end": 2, "text": "升级致 2 副本离线", "tone": "base" },
+        { "start": 2, "end": 8, "text": "0 端点 · 新 Pod 被自身拒单", "tone": "risk", "emph": true },
+        { "start": 8, "end": 12, "text": "3 副本反亲和就绪", "tone": "good" }
+      ]
+    },
+    {
+      "label": "API 并发队列",
+      "spans": [
+        { "start": 1, "end": 3, "text": "10 s 超时冲至 500", "tone": "contrast" },
+        { "start": 3, "end": 8, "text": "打爆 200 上限 · 全局 429", "tone": "risk" },
+        { "start": 8, "end": 12, "text": "挂起请求排空", "tone": "base" }
+      ]
+    },
+    {
+      "label": "Lease 与 CNI",
+      "spans": [
+        { "start": 2, "end": 8, "text": "Lease 受阻 · 节点 NotReady", "tone": "risk" },
+        { "start": 8, "end": 12, "text": "心跳与网络恢复", "tone": "base" }
+      ]
+    },
+    {
+      "label": "SRE 破窗处置",
+      "spans": [
+        { "start": 6, "end": 8, "text": "Patch 切 Ignore 破锁", "tone": "main" },
+        { "start": 8, "end": 12, "text": "补系统豁免切回 Fail", "tone": "good" }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 3, "label": "180 s 集群锁死", "tone": "risk" },
+    { "at": 8, "label": "破窗止血生效", "tone": "main" }
+  ],
+  "legend": [
+    { "label": "积压退化", "tone": "contrast" },
+    { "label": "死锁瘫痪", "tone": "risk" },
+    { "label": "破窗操作", "tone": "main" },
+    { "label": "恢复稳态", "tone": "good" }
+  ]
+}

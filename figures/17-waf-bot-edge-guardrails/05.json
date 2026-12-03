@@ -1,0 +1,67 @@
+{
+  "type": "sequence",
+  "title": "HTTP/2 Rapid Reset 秒发流取消帧绕开百流并发上限",
+  "subtitle": "CVE-2023-44487 攻击与熔断时序：利用网关释放活跃流槽位与后端异步执行的时间差打穿并发门禁",
+  "source": "来源：IETF RFC 9113 与 Cloudflare / Google Cloud CVE-2023-44487 技术报告（2023）",
+  "actors": [
+    "攻击客户端",
+    {
+      "name": "边缘 HTTP/2 网关",
+      "sub": "MAX_CONCURRENT=100",
+      "tone": "contrast"
+    },
+    {
+      "name": "后端工作协程池",
+      "sub": "WAF 评估与回源",
+      "tone": "main"
+    }
+  ],
+  "messages": [
+    {
+      "from": "攻击客户端",
+      "to": "边缘 HTTP/2 网关",
+      "text": "单 TCP 包流水线连发 HEADERS (Stream 1..100)"
+    },
+    {
+      "from": "边缘 HTTP/2 网关",
+      "to": "后端工作协程池",
+      "text": "占用 100 个并发槽位并派发七层处理任务"
+    },
+    {
+      "from": "攻击客户端",
+      "to": "边缘 HTTP/2 网关",
+      "text": "不等响应 0 RTT 紧跟发送 RST_STREAM (1..100)"
+    },
+    {
+      "from": "边缘 HTTP/2 网关",
+      "to": "边缘 HTTP/2 网关",
+      "text": "立即释放活跃流计数归 0（后端任务仍在空转）"
+    },
+    {
+      "from": "攻击客户端",
+      "to": "边缘 HTTP/2 网关",
+      "text": "无限灌入 Stream 101..N（峰值 398M RPS）"
+    },
+    {
+      "from": "边缘 HTTP/2 网关",
+      "to": "边缘 HTTP/2 网关",
+      "text": "累计流 > 100 且 RST_STREAM 取消率 > 50%"
+    },
+    {
+      "from": "边缘 HTTP/2 网关",
+      "to": "攻击客户端",
+      "text": "返回 GOAWAY (ENHANCE_YOUR_CALM) 强拆连接",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "攻击绕过阶段：秒拆活跃流腾空 100 并发配额"
+    },
+    {
+      "at": 5,
+      "label": "网关熔断阶段：双计量累计新建流与取消比例"
+    }
+  ]
+}

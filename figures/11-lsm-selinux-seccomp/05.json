@@ -1,0 +1,37 @@
+{
+  "type": "layers",
+  "title": "RuntimeDefault 封禁 44+ 高危调用切掉内核提权主入口",
+  "subtitle": "Seccomp-BPF 在系统调用最前端经 JIT 字节码 < 20 ns 判别，把 350+ 调用削减至约 300+ 稳态子集",
+  "source": "来源：moby/profiles/seccomp/default.json 与 containerd 默认策略规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "默认硬封禁层",
+      "note": "44+ 高危调用拒绝",
+      "tone": "risk",
+      "items": [
+        { "label": "kexec_load / init_module", "sub": "阻断热换内核与恶意驱动加载" },
+        { "label": "bpf / userfaultfd", "sub": "掐断内核竞态堆喷与 eBPF 驻留" },
+        { "label": "keyctl / unshare", "sub": "封堵密钥环提权与嵌套名字空间" }
+      ]
+    },
+    {
+      "name": "权能门控层",
+      "note": "按 Capabilities 放行",
+      "tone": "contrast",
+      "items": [
+        { "label": "chown / setuid / setgid", "sub": "仅持 CAP_CHOWN 等权能时开放" },
+        { "label": "chroot / mknod", "sub": "无对应权能时前置直接拦截" }
+      ]
+    },
+    {
+      "name": "稳态白名单层",
+      "note": "300+ 常规调用 · < 20 ns",
+      "tone": "good",
+      "items": [
+        { "label": "read / write / epoll_wait", "sub": "网络与文件 I/O 热路径零损耗" },
+        { "label": "mmap / futex / clone", "sub": "未知新调用默认返 ENOSYS 降级" }
+      ]
+    }
+  ]
+}

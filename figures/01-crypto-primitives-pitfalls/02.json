@@ -1,0 +1,49 @@
+{
+  "type": "compare",
+  "title": "分布式随机 Nonce 场景优先选 AES-GCM-SIV 或 XChaCha20",
+  "subtitle": "三种主流 AEAD 原语在 Nonce 位宽、随机碰撞上限与硬件吞吐上的取舍；✓ = 分布式推荐",
+  "source": "来源：NIST SP 800-38D、RFC 8439、RFC 8452",
+  "cards": [
+    {
+      "title": "AES-256-GCM",
+      "subtitle": "TLS 1.3 严格递增计数器场景",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "随机限 2^32",
+      "rows": [
+        ["Nonce 位宽", "96-bit"],
+        ["随机安全上限", "2^32 次 (约 42.9 亿)"],
+        ["Nonce 复用后果", { "v": "泄密钥流与 GHASH 键", "tone": "risk" }],
+        ["x86 AES-NI 开销", "0.6–1.2 cpb"]
+      ]
+    },
+    {
+      "title": "XChaCha20-Poly1305",
+      "subtitle": "无 AES-NI 端侧与大空间随机",
+      "id": "②",
+      "icon": "✓",
+      "verdict": "空间够大",
+      "rows": [
+        ["Nonce 位宽", "192-bit"],
+        ["随机安全上限", "> 2^80 次"],
+        ["Nonce 复用后果", "泄密钥流与 Poly1305 键"],
+        ["x86 AES-NI 开销", "1.5–2.5 cpb"]
+      ]
+    },
+    {
+      "title": "AES-256-GCM-SIV",
+      "subtitle": "多节点无状态存储与信封加密",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "good",
+      "verdict": "抗复用首选",
+      "rows": [
+        ["Nonce 位宽", "96-bit"],
+        ["随机安全上限", "抗偶发碰撞"],
+        ["Nonce 复用后果", "仅暴露相同明文相等"],
+        ["x86 AES-NI 开销", "1.1–1.8 cpb"]
+      ]
+    }
+  ]
+}

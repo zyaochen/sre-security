@@ -1,0 +1,38 @@
+{
+  "type": "bars",
+  "title": "seLinuxMount 挂载直赋标签省掉百万文件 600 s 遍历",
+  "subtitle": "对数坐标（含 1,000,000 个小文件的持久卷 Pod 冷启动耗时）；mount -o context 提速 4,000 倍",
+  "source": "来源：Kubernetes KEP-1710 SELinuxMountReadWriteOncePod 与本文存储元数据算例",
+  "log": true,
+  "unit": " s",
+  "ref": {
+    "value": 120,
+    "label": "kubelet 默认卷挂载超时线 120 s"
+  },
+  "rows": [
+    {
+      "label": "网络云盘递归 relabel (:Z)",
+      "value": 600,
+      "tone": "risk",
+      "note": "1,667 files/s 触发 120 s 超时卡死"
+    },
+    {
+      "label": "本地 NVMe 递归 lsetxattr",
+      "value": 85,
+      "tone": "contrast",
+      "note": "11,765 files/s 仍拖慢冷启动"
+    },
+    {
+      "label": "预打标静态卷免递归扫描",
+      "value": 1.2,
+      "tone": "main",
+      "note": "需人工维护多 Pod 范畴一致性"
+    },
+    {
+      "label": "seLinuxMount 挂载点直赋",
+      "value": 0.15,
+      "tone": "good",
+      "note": "RWOP 卷提速 4,000 倍零遍历"
+    }
+  ]
+}

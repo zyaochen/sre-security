@@ -1,0 +1,52 @@
+{
+  "type": "flow",
+  "title": "ForwardAgent 转发套接字让失陷跳板机反向接管全集群",
+  "subtitle": "ssh -A 将本地认证代理暴露在跳板机内存文件系统中；改用 ProxyJump (-J) 保持端到端密文隔离",
+  "source": "来源：OpenSSH ssh(1) 安全手册与 RFC 4254 连接协议规范",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "开启代理转发",
+      "lines": [
+        "执行 ssh -A 登入跳板机",
+        "挂载 SSH_AUTH_SOCK 套接字"
+      ],
+      "metric": "0600 权限",
+      "tone": "base"
+    },
+    {
+      "title": "失陷跳板机窃权",
+      "lines": [
+        "跳板机 root 无视文件属主",
+        "连入套接字请求代签握手挑战"
+      ],
+      "metric": "< 5 ms",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "横向穿透生产网",
+      "lines": [
+        "冒用管理员公钥遍历内层主机",
+        "绕过本机私钥口令保护直连"
+      ],
+      "metric": "100% 穿透",
+      "tone": "risk"
+    },
+    {
+      "title": "ProxyJump 阻断",
+      "lines": [
+        "ssh -J 建立端到端加密通道",
+        "跳板机仅做 TCP 字节流转发"
+      ],
+      "metric": "0 套接字暴露",
+      "tone": "good",
+      "emph": true
+    }
+  ],
+  "labels": [
+    "暴露代理通道",
+    "代签认证断言",
+    "架构替换修复"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "type": "compare",
+  "title": "淘汰回溯型 PCRE 改用线性自动机根绝正则打满 CPU",
+  "subtitle": "三类主流 WAF 正则引擎的最坏时间复杂度、语法边界与多模并行吞吐对比；✓ 为边缘网关推荐底座",
+  "source": "来源：Google RE2、Rust regex crate 与 Intel Hyperscan / Vectorscan 架构文档",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "PCRE2 回溯引擎",
+      "subtitle": "深度优先回溯 NFA",
+      "tone": "base",
+      "verdict": "严禁裸跑未限步规则",
+      "rows": [
+        ["最坏复杂度", "O(2^n) 指数回溯"],
+        ["反向引用", "支持 \\1 与环视"],
+        ["n=30 耗时", "5.3687 s 钉死单核"],
+        ["适用定位", "仅限设步数上限兼容"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "RE2 / Rust regex",
+      "subtitle": "Thompson NFA 引擎",
+      "tone": "main",
+      "primary": true,
+      "verdict": "单规则评估默认首选",
+      "rows": [
+        ["最坏复杂度", "O(m·n) 严格线性"],
+        ["反向引用", "编译期拒绝回溯语法"],
+        ["n=30 耗时", "0.240 us 零栈溢出"],
+        ["适用定位", "边缘 WAF 默认底座"]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "Hyperscan 引擎",
+      "subtitle": "SIMD 多模状态机",
+      "tone": "base",
+      "verdict": "千条规则集并行预筛",
+      "rows": [
+        ["最坏复杂度", "SIMD 位并行扫描"],
+        ["反向引用", "安全子集 + 预过滤"],
+        ["n=30 耗时", "亚微秒扫数千条规则"],
+        ["适用定位", "全量规则集批量预筛"]
+      ]
+    }
+  ]
+}

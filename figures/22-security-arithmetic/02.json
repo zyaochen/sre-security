@@ -1,0 +1,83 @@
+{
+  "type": "timeline",
+  "title": "90 天证书剩 1/3 续期留出 719.92 小时与 119 次重试",
+  "subtitle": "6 h 重试间隔与 5 min 时钟偏置下，90 天（2160 h）与 47 天（1128 h）证书续期余量对比",
+  "source": "来源：RFC 8555 与 tools/arith.py cert_window 复算输出",
+  "axis": {
+    "min": 0,
+    "max": 2160,
+    "ticks": [
+      0,
+      752,
+      1128,
+      1440,
+      2160
+    ],
+    "unit": "h"
+  },
+  "lanes": [
+    {
+      "label": "90 天证书",
+      "spans": [
+        {
+          "start": 0,
+          "end": 1440,
+          "text": "稳态服役 1440.0 h",
+          "tone": "good"
+        },
+        {
+          "start": 1440,
+          "end": 2160,
+          "text": "余量 719.92 h (119 次重试)",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "label": "47 天证书",
+      "spans": [
+        {
+          "start": 0,
+          "end": 752,
+          "text": "服役 752.0 h",
+          "tone": "good"
+        },
+        {
+          "start": 752,
+          "end": 1128,
+          "text": "375.92 h (62 次)",
+          "tone": "contrast"
+        },
+        {
+          "start": 1128,
+          "end": 2160,
+          "text": "超 1128 h 已硬过期断流",
+          "tone": "risk",
+          "dashed": true
+        }
+      ]
+    }
+  ],
+  "markers": [
+    {
+      "at": 1440,
+      "label": "1440.0 h 触发续期",
+      "tone": "main"
+    }
+  ],
+  "legend": [
+    {
+      "label": "正常服役期",
+      "tone": "good"
+    },
+    {
+      "label": "自动重试缓冲窗",
+      "tone": "main"
+    },
+    {
+      "label": "过期断流区",
+      "tone": "risk",
+      "style": "dashed"
+    }
+  ]
+}

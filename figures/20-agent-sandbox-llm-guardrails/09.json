@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "推理网关与 Agent 沙箱异常五分钟分级止血树",
+  "subtitle": "按提示词越权调用、微虚机网络异常与多租户槽位打满三类现场在 5 min 内隔离恢复",
+  "source": "来源：本书第 5 章 AI 推理网关与 Agent 护栏应急 Runbook",
+  "root": {
+    "label": "AI 网关与沙箱告警",
+    "sub": "5 min 内定界止血",
+    "tone": "main",
+    "children": [
+      {
+        "label": "提示词注入或工具越权",
+        "sub": "异常调写接口或拼外链",
+        "tone": "risk",
+        "children": [
+          { "label": "熔断写工具切只读模式", "sub": "吊销 300 s 窄令牌阻断外发" },
+          { "label": "下线污染检索块与脏工具", "sub": "复核 MCP Schema SHA-256" }
+        ]
+      },
+      {
+        "label": "沙箱逃逸或私网探测",
+        "sub": "触发 Egress 或系统调用拦截",
+        "tone": "risk",
+        "children": [
+          { "label": "秒级销毁失陷微虚机实例", "sub": "丢弃脏快照严禁跨会话复用", "tone": "good" },
+          { "label": "收紧七层代理域名白名单", "sub": "复核 RFC 1918 与元数据封禁", "tone": "good" }
+        ]
+      },
+      {
+        "label": "单租户刷爆槽位或账单",
+        "sub": "KV 槽位 > 85% 或费用突增",
+        "tone": "contrast",
+        "children": [
+          { "label": "强制 32 槽上限返回 429", "sub": "隔离异常租户保全局可用性", "tone": "good" },
+          { "label": "下调 max_tokens 熔断长推理", "sub": "核查前缀缓存租户 HMAC 隔离", "tone": "good" }
+        ]
+      }
+    ]
+  }
+}

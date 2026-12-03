@@ -1,0 +1,69 @@
+{
+  "type": "layers",
+  "title": "全书 264 项安全检查按五层底座收敛至四个韧性维度",
+  "subtitle": "前 20 篇专章 240 项叠本卷与算术卷 24 项，右侧贯通四维防御主线",
+  "source": "来源：SRE-Security 全书 SEC-01 至 SEC-22 架构与 Runbook 总索引",
+  "layers": [
+    {
+      "name": "AI 安全韧性",
+      "note": "SEC-18~20 · 36 项",
+      "tone": "main",
+      "items": [
+        {"label": "SEC-18 机密计算", "sub": "TDX · SEV-SNP · GPU TEE"},
+        {"label": "SEC-19 模型供应链", "sub": "safetensors · 禁 Pickle"},
+        {"label": "SEC-20 Agent 护栏", "sub": "最小权限 · 微虚机出口", "tone": "main", "emph": true}
+      ]
+    },
+    {
+      "name": "云原生供应链",
+      "note": "SEC-14~17 · 48 项",
+      "items": [
+        {"label": "SEC-14 控制面加固", "sub": "禁匿名 · Bound SA"},
+        {"label": "SEC-15 准入防死锁", "sub": "CEL · 豁免系统空间"},
+        {"label": "SEC-16 软件供应链", "sub": "SLSA · Sigstore 验签"},
+        {"label": "SEC-17 边界与 WAF", "sub": "RE2 线性 · 令牌桶"}
+      ]
+    },
+    {
+      "name": "主机与内核",
+      "note": "SEC-10~13 · 48 项",
+      "items": [
+        {"label": "SEC-10 最小特权", "sub": "清 SUID · UserNS"},
+        {"label": "SEC-11 强制控制", "sub": "SELinux · Seccomp"},
+        {"label": "SEC-12 eBPF 检测", "sub": "LSM-BPF · < 2% CPU"},
+        {"label": "SEC-13 运维审计", "sub": "SSH CA · 180 d WORM"}
+      ]
+    },
+    {
+      "name": "身份与机密",
+      "note": "SEC-06~09 · 48 项",
+      "items": [
+        {"label": "SEC-06 认证令牌", "sub": "PKCE · TTL <= 300 s"},
+        {"label": "SEC-07 零信任身份", "sub": "SPIFFE · mTLS 联邦"},
+        {"label": "SEC-08 细粒度授权", "sub": "RBAC · ReBAC · OPA"},
+        {"label": "SEC-09 动态机密", "sub": "Vault Raft · 租约"}
+      ]
+    },
+    {
+      "name": "密码与证书",
+      "note": "SEC-01~05 · 60 项",
+      "items": [
+        {"label": "SEC-01 密码原语", "sub": "AEAD · < 2^32 Nonce"},
+        {"label": "SEC-02 TLS 握手", "sub": "TLS 1.3 · 35 us 签名"},
+        {"label": "SEC-03 内部 PKI", "sub": "离线根 · OCSP 99.5%"},
+        {"label": "SEC-04 证书轮换", "sub": "1/3 水线 · 双证平滑"},
+        {"label": "SEC-05 KMS 信封", "sub": "FIPS L3 · DEK 缓存"}
+      ]
+    }
+  ],
+  "side": {
+    "title": "四个核心维度 (含 SEC-21~22 共 264 项)",
+    "items": [
+      "信任根与身份",
+      "最小权限与隔离",
+      "供应链与变更可信",
+      "检测响应与防自锁"
+    ],
+    "tone": "main"
+  }
+}

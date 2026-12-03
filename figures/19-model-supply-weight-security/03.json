@@ -1,0 +1,48 @@
+{
+  "type": "compare",
+  "title": "safetensors 零代码头与零拷贝映射根除反序列化执行",
+  "subtitle": "对比传统 PyTorch Pickle、端侧量化 GGUF 与生产标准 safetensors 的安全与加载特性",
+  "source": "来源：Hugging Face safetensors 格式规范与 PyTorch 2.6+ 序列化基线",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "PyTorch Pickle (.pt)",
+      "tone": "base",
+      "verdict": "严禁加载外部不可信权重",
+      "rows": [
+        ["头部格式", "Python Pickle 栈式字节码"],
+        ["代码执行", "支持 __reduce__ 调任意函数"],
+        ["越界防护", "ZIP 解压易触发内存耗尽"],
+        ["加载路径", "反序列化需额外内存拷贝"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "GGUF 量化格式 (.gguf)",
+      "tone": "base",
+      "verdict": "需配新版解析器与长度校验",
+      "rows": [
+        ["头部格式", "二进制键值与张量元数据"],
+        ["代码执行", "无脚本但需防 C++ 堆溢出"],
+        ["越界防护", "校验键值计数与偏移上限"],
+        ["加载路径", "支持 mmap 端侧量化映射"]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "safetensors 标准格式",
+      "tone": "main",
+      "primary": true,
+      "verdict": "生产训练与推理唯一准入格式",
+      "rows": [
+        ["头部格式", "8 B 长度前缀 + JSON 字典"],
+        ["代码执行", "0 可执行指令，纯张量切片"],
+        ["越界防护", "限 100 MB 头且禁区间重叠"],
+        ["加载路径", "mmap 零拷贝直投显存缓冲"]
+      ]
+    }
+  ]
+}

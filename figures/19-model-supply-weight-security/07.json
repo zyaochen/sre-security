@@ -1,0 +1,36 @@
+{
+  "type": "graph",
+  "title": "Ray 8265 端口默认免密让单点暴露演变为整群沦陷",
+  "subtitle": "ShadowRay (CVE-2023-48022) 攻击链：免密 Job API 直调全集群 GPU 节点，必须网关鉴权加网络封锁",
+  "source": "来源：Oligo ShadowRay 披露报告与 KubeRay 安全加固规范",
+  "stages": [
+    {
+      "name": "暴露入口",
+      "nodes": [
+        { "id": "attacker", "title": "未授权调用方", "sub": "公网扫描或 SSRF 跳板", "tone": "risk", "emph": true },
+        { "id": "oidc_gw", "title": "OIDC 鉴权网关", "sub": "强制 mTLS 与细粒度 RBAC", "tone": "good" }
+      ]
+    },
+    {
+      "name": "训练编排控制面",
+      "nodes": [
+        { "id": "ray_dash", "title": "Ray Head 8265", "sub": "POST /api/jobs/ 默认无认证", "tone": "risk" },
+        { "id": "netpol", "title": "NetworkPolicy", "sub": "封锁 8265/10001/6379 端口", "tone": "main" }
+      ]
+    },
+    {
+      "name": "GPU 算力与资产",
+      "nodes": [
+        { "id": "gpu_worker", "title": "GPU Worker 池", "sub": "执行恶意脚本窃取显存分片", "tone": "risk" },
+        { "id": "ckpt_store", "title": "权重与 KMS 凭据", "sub": "环境变量与挂载卷被横向搜刮", "tone": "contrast" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "attacker", "to": "ray_dash", "label": "免密投递恶意 Job" },
+    { "from": "ray_dash", "to": "gpu_worker", "label": "全集群广播执行" },
+    { "from": "gpu_worker", "to": "ckpt_store", "label": "盗取分片与密钥" },
+    { "from": "oidc_gw", "to": "netpol", "label": "仅放行已认证流量", "dashed": true },
+    { "from": "netpol", "to": "ray_dash", "label": "阻断旁路直连", "dashed": true }
+  ]
+}

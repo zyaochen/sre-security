@@ -1,0 +1,48 @@
+{
+  "type": "compare",
+  "title": "CVM 突破 SGX 容量墙并以反向映射防重排攻击",
+  "subtitle": "对比进程级 Enclave（Intel SGX）与虚拟机级 TEE（AMD SEV-SNP、Intel TDX）的隔离机制与迁移代价",
+  "source": "来源：Intel SGX / Intel TDX 架构白皮书与 AMD SEV-SNP 技术规范",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "Intel SGX 进程飞地",
+      "tone": "base",
+      "verdict": "受限于早期 EPC 容量与改造成本",
+      "rows": [
+        ["隔离粒度", "Ring 3 进程飞地"],
+        ["内存规模", "初代 EPC 128 MiB"],
+        ["防重放树", "MEE 默克尔树校验"],
+        ["迁移代价", "需拆 ECALL 重写"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "AMD SEV-SNP 机密虚机",
+      "tone": "base",
+      "verdict": "RMP 硬件防重映射免改业务代码",
+      "rows": [
+        ["隔离粒度", "整台 VM 零改造运行"],
+        ["内存加密", "每 VM AES-128-XTS"],
+        ["防重映射", "全局 RMP 反向表"],
+        ["片上信任", "ASP 协处理器签名"]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "Intel TDX 机密虚机",
+      "tone": "main",
+      "primary": true,
+      "verdict": "SEAM 仲裁与 TEE-I/O 演进底座",
+      "rows": [
+        ["隔离粒度", "Trust Domain 虚机"],
+        ["内存加密", "AES-256-XTS + MAC"],
+        ["防重映射", "SEAM 独占 S-EPT"],
+        ["设备演进", "衔接 PCIe TDISP"]
+      ]
+    }
+  ]
+}

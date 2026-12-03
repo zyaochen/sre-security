@@ -1,0 +1,46 @@
+{
+  "type": "table",
+  "title": "Landlock ABI v1 至 v5 把无特权自沙箱扩至文件与端口",
+  "subtitle": "普通进程置位 no_new_privs 后免 root 自锁，单线程最多嵌套叠加 64 层只减不增的访问规则集",
+  "source": "来源：Linux Kernel Documentation/userspace-api/landlock.rst（至 Linux 6.10）",
+  "columns": [
+    "ABI 版本",
+    "合入内核",
+    "新增受控权限原语",
+    "关键防御价值"
+  ],
+  "rows": [
+    [
+      "ABI v1",
+      "Linux 5.13",
+      "13 项基础文件目录读写执行与增删",
+      "进程启动后自锁只读静态目录树"
+    ],
+    [
+      "ABI v2",
+      "Linux 5.19",
+      "LANDLOCK_ACCESS_FS_REFER 跨目录链接",
+      "封堵 mv 重命名与硬链接逃出目录"
+    ],
+    [
+      "ABI v3",
+      "Linux 6.2",
+      "LANDLOCK_ACCESS_FS_TRUNCATE 截断控制",
+      "防止只读模式下 ftruncate 清空文件"
+    ],
+    [
+      { "text": "ABI v4", "bold": true },
+      { "text": "Linux 6.7", "bold": true },
+      { "text": "NET_BIND_TCP 与 NET_CONNECT_TCP", "tone": "good", "bold": true },
+      { "text": "按端口号白名单掐断横向连接与监听", "tone": "main", "bold": true }
+    ],
+    [
+      "ABI v5",
+      "Linux 6.10",
+      "LANDLOCK_ACCESS_FS_IOCTL_DEV 设备控制",
+      "拦截对 /dev 字符块设备的危险 ioctl"
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "good"
+}

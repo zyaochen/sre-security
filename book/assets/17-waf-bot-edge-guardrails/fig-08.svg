@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 444" width="1200" height="444">
+<rect x="0" y="0" width="1200" height="444" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">把安全规则当生产代码历经五道门禁灰度放行与秒级熔断</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">废除控制台直改全网秒推：编译拦截回溯语法后，依次经流量回放、影子观察、1% 灰度与误杀预算熔断</text>
+<rect x="40" y="128" width="179.2" height="252" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="195.2" cy="154" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="195.2" y="158.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">PR 静态</text>
+<text x="60" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">门禁</text>
+<text x="60" y="233.1" font-size="26" fill="#245BDB" font-weight="bold">0 回溯</text>
+<text x="60" y="265.9" font-size="14" fill="#646A73">拒编译回溯型正则</text>
+<text x="60" y="287.9" font-size="14" fill="#646A73">语法</text>
+<text x="60" y="309.9" font-size="14" fill="#646A73">硬卡特征文件大小</text>
+<text x="60" y="331.9" font-size="14" fill="#646A73">上限</text>
+<rect x="275.2" y="128" width="179.2" height="252" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="430.4" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="430.4" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="295.2" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">回放基准</text>
+<text x="295.2" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">压测</text>
+<text x="295.2" y="233.1" font-size="26" fill="#646A73" font-weight="bold">＜= 50 us</text>
+<text x="295.2" y="265.9" font-size="14" fill="#646A73">回放百万条真实生产</text>
+<text x="295.2" y="287.9" font-size="14" fill="#646A73">请求</text>
+<text x="295.2" y="309.9" font-size="14" fill="#646A73">单规则 p99 ＜=</text>
+<text x="295.2" y="331.9" font-size="14" fill="#646A73">50 us</text>
+<rect x="510.4" y="128" width="179.2" height="252" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="665.6" cy="154" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="665.6" y="158.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="530.4" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">Log-Only</text>
+<text x="530.4" y="196.3" font-size="18" fill="#1F2329" font-weight="bold"> 影子</text>
+<text x="530.4" y="233.1" font-size="26" fill="#D46B08" font-weight="bold">24 h 观察</text>
+<text x="530.4" y="265.9" font-size="14" fill="#646A73">只记命中日志不阻断</text>
+<text x="530.4" y="287.9" font-size="14" fill="#646A73">流量</text>
+<text x="530.4" y="309.9" font-size="14" fill="#646A73">监控 CPU 增量（仍</text>
+<text x="530.4" y="331.9" font-size="14" fill="#646A73">全量跑）</text>
+<rect x="745.6" y="128" width="179.2" height="252" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="900.8" cy="154" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="900.8" y="158.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="765.6" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">1% POP</text>
+<text x="765.6" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">灰度</text>
+<text x="765.6" y="233.1" font-size="26" fill="#2EA121" font-weight="bold">1% 起步</text>
+<text x="765.6" y="265.9" font-size="14" fill="#646A73">按</text>
+<text x="765.6" y="287.9" font-size="14" fill="#646A73">1%→10%→50%→100</text>
+<text x="765.6" y="309.9" font-size="14" fill="#646A73">%</text>
+<text x="765.6" y="331.9" font-size="14" fill="#646A73">每阶段烘烤 ＞=</text>
+<text x="765.6" y="353.9" font-size="14" fill="#646A73">15 min</text>
+<rect x="980.8" y="128" width="179.2" height="252" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">5</text>
+<text x="1000.8" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">误杀自动</text>
+<text x="1000.8" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">熔断</text>
+<text x="1000.8" y="233.1" font-size="26" fill="#D83931" font-weight="bold">＜ 5 s 回滚</text>
+<text x="1000.8" y="265.9" font-size="14" fill="#646A73">403/5xx 跃升 ＞</text>
+<text x="1000.8" y="287.9" font-size="14" fill="#646A73">0.2%</text>
+<text x="1000.8" y="309.9" font-size="14" fill="#646A73">或 CPU ＞ 75% 秒退</text>
+<text x="1000.8" y="331.9" font-size="14" fill="#646A73">旧版</text>
+<polyline points="225.2,254 259.2,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="259.2,248 269.2,254 259.2,260" fill="#8F959E"/>
+<polyline points="460.4,254 494.4,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.4,248 504.4,254 494.4,260" fill="#8F959E"/>
+<polyline points="695.6,254 729.6,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="729.6,248 739.6,254 729.6,260" fill="#8F959E"/>
+<polyline points="930.8,254 964.8,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="964.8,248 974.8,254 964.8,260" fill="#8F959E"/>
+<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：OWASP ModSecurity CRS v4 与全球边缘 CDN 规则发布流水线规范</text>
+</svg>

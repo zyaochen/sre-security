@@ -1,0 +1,37 @@
+{
+  "type": "cycle",
+  "title": "高韧性 PKI 依靠分层约束、透明监控与短命双轨消除吊销雪崩",
+  "subtitle": "把事前约束、事中异步观测和事后无感切流做成闭环，任何单一 CA 或吊销端点抖动都不阻塞业务握手",
+  "source": "来源：本文第 5 章架构加固与 Runbook 控制环总结",
+  "center": "PKI 防自锁闭环",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "气隙根与约束",
+      "sub": "离线根 + pathlen:0 与名字约束"
+    },
+    {
+      "title": "信任库剪枝",
+      "sub": "清退过期交叉根 · 升级 ≥1.1.1"
+    },
+    {
+      "title": "CT 实时巡检",
+      "sub": "验 ≥2 枚 SCT · 5 min 捉异常证"
+    },
+    {
+      "title": "网关预取兜底",
+      "sub": "提前 30% 刷票 · 禁 Must-Staple",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "短命自动轮换",
+      "sub": "边缘 ≤7 d / 网格 ≤24 h 免吊销"
+    },
+    {
+      "title": "双 CA 热备演练",
+      "sub": "预埋异构根 · 24 h 内平滑切流",
+      "tone": "good"
+    }
+  ]
+}

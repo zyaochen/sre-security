@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 510.5" width="1200" height="510.5">
+<rect x="0" y="0" width="1200" height="510.5" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">早启动熵饥饿与虚拟机快照克隆是随机源失守的两条主路径</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从硬件噪声到内核 CSPRNG，靠 getrandom(0) 阻塞等待与 vmgenid 重混守住唯一性</text>
+<text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">噪声与虚拟化源</text>
+<text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">内核 CSPRNG</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">读取接口分流</text>
+<text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">密码学后果</text>
+<polyline points="252,293 330,293" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,287 340,293 330,299" fill="#8F959E"/>
+<polyline points="252,414 330,414" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,408 340,414 330,420" fill="#8F959E"/>
+<polyline points="556,293 597,293 597,232.5 634,232.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,226.5 644,232.5 634,238.5" fill="#8F959E"/>
+<polyline points="556,293 597,293 597,353.5 634,353.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="634,347.5 644,353.5 634,359.5" fill="#8F959E"/>
+<polyline points="860,232.5 938,232.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,226.5 948,232.5 938,238.5" fill="#8F959E"/>
+<polyline points="860,353.5 938,353.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,347.5 948,353.5 938,359.5" fill="#8F959E"/>
+<polyline points="181.4,377.5 181.4,174 714.6,174 714.6,307" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="708.6,307 714.6,317 720.6,307" fill="#8F959E"/>
+<polyline points="448,377.5 448,339.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="442,339.5 448,329.5 454,339.5" fill="#8F959E"/>
+<rect x="40" y="260.5" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="144" y="288.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">硬件中断与指令</text>
+<text x="144" y="308.2" font-size="12" fill="#646A73" text-anchor="middle">RDRAND / 时钟抖动</text>
+<rect x="40" y="381.5" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="144" y="409.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">VM 快照批量克隆</text>
+<text x="144" y="429.2" font-size="12" fill="#646A73" text-anchor="middle">内存熵池状态被原样复制</text>
+<rect x="344" y="260.5" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="448" y="288.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Linux ChaCha20 池</text>
+<text x="448" y="308.2" font-size="12" fill="#646A73" text-anchor="middle">攒够 256-bit 置 crng_init=2</text>
+<rect x="344" y="381.5" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="448" y="409.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ACPI vmgenid 注入</text>
+<text x="448" y="429.2" font-size="12" fill="#646A73" text-anchor="middle">16 B ID 变更即重混池</text>
+<rect x="648" y="200" width="208" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="752" y="227.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">getrandom(0)</text>
+<text x="752" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">未满 256-bit 默认阻塞</text>
+<rect x="648" y="321" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="752" y="348.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">早启动裸读 urandom</text>
+<text x="752" y="368.7" font-size="12" fill="#646A73" text-anchor="middle">旧内核未就绪仍吐弱随机</text>
+<rect x="952" y="200" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="227.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">高熵密钥与唯一 Nonce</text>
+<text x="1056" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">132-bit 令牌防穷举</text>
+<rect x="952" y="321" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="348.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">弱公私钥与重复 Nonce</text>
+<text x="1056" y="368.7" font-size="12" fill="#646A73" text-anchor="middle">跨实例碰撞直接泄密</text>
+<text x="291" y="284" font-size="12" fill="#646A73" text-anchor="middle">熵源</text>
+<text x="291" y="405" font-size="12" fill="#646A73" text-anchor="middle">克隆</text>
+<text x="456" y="362.5" font-size="12" fill="#646A73">重混</text>
+<text x="605" y="266.8" font-size="12" fill="#646A73">就绪</text>
+<text x="40" y="486.5" font-size="12" fill="#646A73" data-role="source">来源：Linux drivers/char/random.c 与 VM-Generation-ID 规范</text>
+</svg>

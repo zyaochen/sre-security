@@ -1,0 +1,58 @@
+{
+  "type": "tree",
+  "title": "按线上安全与可用性症状五分钟定位到对应篇目与清单",
+  "subtitle": "先分清是证书断流、鉴权风暴、主机逃逸、准入锁死还是 AI 沙箱越界，再翻对应篇目",
+  "source": "来源：SRE-Security 阅读路径与 SEC-21 清单总表",
+  "root": {
+    "label": "线上安全症状",
+    "sub": "22 篇 · 200 张配图",
+    "tone": "main",
+    "children": [
+      {
+        "label": "证书断流 / KMS 限流",
+        "sub": "密码与证书",
+        "tone": "base",
+        "children": [
+          { "label": "握手飙高或 OCSP 雪崩", "sub": "SEC-02 / SEC-03 PKI" },
+          { "label": "证书过期或 KMS 自锁", "sub": "SEC-04 / SEC-05 轮换" }
+        ]
+      },
+      {
+        "label": "鉴权击穿 / 凭据风暴",
+        "sub": "身份与机密",
+        "tone": "base",
+        "children": [
+          { "label": "JWKS 击穿或 SVID 断签", "sub": "SEC-06 / SEC-07 身份" },
+          { "label": "OPA 慢或 Vault 封存", "sub": "SEC-08 / SEC-09 机密" }
+        ]
+      },
+      {
+        "label": "提权告警 / 审计失真",
+        "sub": "主机与内核",
+        "tone": "base",
+        "children": [
+          { "label": "容器提权与调用越界", "sub": "SEC-10 / SEC-11 沙箱" },
+          { "label": "eBPF 误报与堡垒机取证", "sub": "SEC-12 / SEC-13 审计" }
+        ]
+      },
+      {
+        "label": "集群自锁 / 边缘打满",
+        "sub": "云原生与供应链",
+        "tone": "base",
+        "children": [
+          { "label": "Webhook 锁死或投毒", "sub": "SEC-15 / SEC-16 验签" },
+          { "label": "WAF ReDoS 打满 CPU", "sub": "SEC-17 灰度熔断" }
+        ]
+      },
+      {
+        "label": "权重外泄 / 注入刷爆",
+        "sub": "AI 安全与韧性",
+        "tone": "risk",
+        "children": [
+          { "label": "GPU TEE 与 Pickle 毒包", "sub": "SEC-18 / SEC-19 权重" },
+          { "label": "提示词注入与配额耗尽", "sub": "SEC-20 微虚机护栏" }
+        ]
+      }
+    ]
+  }
+}

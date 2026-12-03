@@ -1,0 +1,55 @@
+{
+  "type": "line",
+  "title": "基率 1e-6 下 99% 检出率仅换回 0.98% 告警精确率",
+  "subtitle": "日均 1e8 事件、TPR=99% 时，攻击先验基率 p 与误报率 FPR 对应的贝叶斯 PPV",
+  "source": "来源：Axelsson 2000 与 tools/arith.py base_rate 复算输出",
+  "x": {
+    "labels": [
+      "1e-6",
+      "1e-5",
+      "1e-4",
+      "1e-3",
+      "1e-2"
+    ],
+    "title": "攻击事件先验基率 p"
+  },
+  "y": {
+    "title": "阳性预测值 PPV",
+    "unit": "%",
+    "min": 0,
+    "max": 100
+  },
+  "series": [
+    {
+      "name": "FPR = 0.01% (0.0001)",
+      "values": [
+        0.98,
+        9.01,
+        49.75,
+        90.83,
+        99.01
+      ],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "FPR = 0.001% (0.00001)",
+      "values": [
+        9.01,
+        49.75,
+        90.83,
+        99.0,
+        99.9
+      ],
+      "tone": "main",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 0,
+      "text": "日误报 10,000.0 条"
+    }
+  ]
+}

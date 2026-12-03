@@ -1,0 +1,51 @@
+{
+  "type": "compare",
+  "title": "ESO 缓存副本在 Vault 封存期保住扩容自愈",
+  "subtitle": "上游机密库故障返回 HTTP 503 期间，HPA 弹性扩容能否拉起新 Pod 取决于集群内有无解耦缓存",
+  "source": "来源：CNCF External Secrets Operator 与 Secrets Store CSI Driver 故障模式对比",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "Vault Agent 注入",
+      "subtitle": "Init + Sidecar 写内存卷",
+      "tone": "base",
+      "rows": [
+        ["落盘边界", "Pod 内存 tmpfs"],
+        ["封存存量", "活至 TTL 耗尽"],
+        ["封存扩容", "100% 启动失败"],
+        ["资源开销", "每 Pod 50–128 MiB"]
+      ],
+      "verdict": "仅限动态数据库短租约"
+    },
+    {
+      "id": "②",
+      "icon": "✗",
+      "title": "CSI Driver 直挂",
+      "subtitle": "kubelet 挂载时直连上游",
+      "tone": "base",
+      "rows": [
+        ["落盘边界", "节点 tmpfs 目录"],
+        ["封存存量", "已挂载句柄可读"],
+        ["封存扩容", "报 503 挂载卡死"],
+        ["资源开销", "每节点 1 DaemonSet"]
+      ],
+      "verdict": "缺断联扩容缓冲层"
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "External Secrets",
+      "subtitle": "同步至加密态 K8s Secret",
+      "primary": true,
+      "tone": "main",
+      "rows": [
+        ["落盘边界", "etcd（开 KMS v2）"],
+        ["封存存量", "零感知继续服务"],
+        ["封存扩容", "100% 正常扩容"],
+        ["资源开销", "集群 2–3 个副本"]
+      ],
+      "verdict": "静态配置抗封存首选"
+    }
+  ]
+}

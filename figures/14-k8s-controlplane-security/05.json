@@ -1,0 +1,37 @@
+{
+  "type": "layers",
+  "title": "KMS v2 信封加密让被盗 etcd 快照沦为废密文",
+  "subtitle": "默认 Secret 仅做 Base64 编码等同明文落盘；KMS v2 用单实例种子密钥派生逐写子密钥封装",
+  "source": "来源：Kubernetes KEP-3299 KMS v2 静态加密架构规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "API 内存层",
+      "note": "kube-apiserver · 本地派生",
+      "tone": "main",
+      "items": [
+        { "label": "256-bit Seed DEK", "sub": "进程内存驻留 · 不落盘" },
+        { "label": "HKDF-SHA-256 派生", "sub": "逐次写入生成独立 32 B 子密钥" },
+        { "label": "AES-256-GCM 封装", "sub": "k8s:enc:kms:v2 前缀序列化" }
+      ]
+    },
+    {
+      "name": "插件通信层",
+      "note": "Unix Socket · gRPC",
+      "tone": "base",
+      "items": [
+        { "label": "同机 KMS v2 插件", "sub": "Static Pod 监听本机套接字" },
+        { "label": "300 s 状态健康探活", "sub": "感知远端 key_id 版本变更" }
+      ]
+    },
+    {
+      "name": "信任与存储层",
+      "note": "云 KMS 与 etcd 磁盘",
+      "tone": "good",
+      "items": [
+        { "label": "HSM 内置 KEK 主密钥", "sub": "包装 EncryptedDEK 不出硬件" },
+        { "label": "etcd db 快照文件", "sub": "无 KEK 离线拖库无法解密" }
+      ]
+    }
+  ]
+}

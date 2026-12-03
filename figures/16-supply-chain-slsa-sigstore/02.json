@@ -1,0 +1,48 @@
+{
+  "type": "compare",
+  "title": "40 位 SHA 锁死与只读令牌阻断 Action 标签劫持",
+  "subtitle": "对比 GitHub Actions 浮动版本标签、语义标签与完整 Commit SHA 锁死在投毒场景下的爆炸半径",
+  "source": "来源：GitHub Actions 安全加固指南与 CVE-2025-30066 复盘",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "浮动主版本标签 (@v4)",
+      "tone": "base",
+      "verdict": "上游标签重指即刻沦陷",
+      "rows": [
+        ["引用锚点", "@v4 / @main 可变指针"],
+        ["触发事件", "pull_request_target"],
+        ["令牌权限", "默认读写全开暴露机密"],
+        ["爆炸半径", "倾泻全库 CI 构建凭据"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✗",
+      "title": "语义小版本 (@v4.1.2)",
+      "tone": "base",
+      "verdict": "维护者被盗仍可强推篡改",
+      "rows": [
+        ["引用锚点", "Git Tag 仍可删改重推"],
+        ["触发事件", "未隔离外部 Fork 脚本"],
+        ["令牌权限", "跨库长效 PAT 静态混用"],
+        ["爆炸半径", "单账号失陷波及全下游"]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "40 位 SHA + 最小权",
+      "tone": "main",
+      "primary": true,
+      "verdict": "生产 CI 流水线强制基线",
+      "rows": [
+        ["引用锚点", "40 位完整 Commit SHA"],
+        ["触发事件", "pull_request 无机密"],
+        ["令牌权限", "显式收敛为只读权限"],
+        ["爆炸半径", "0 静态私钥 · OIDC 签发"]
+      ]
+    }
+  ]
+}

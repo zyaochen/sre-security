@@ -1,0 +1,94 @@
+{
+  "type": "graph",
+  "title": "内核态提前过滤把环形缓冲吞吐压降两个数量级",
+  "subtitle": "避开数据面读写调用并在 BPF Map 内完成命名空间与敏感 Inode 过滤，防止 RingBuf 溢出丢事件",
+  "source": "来源：Linux BPF RingBuf 规范与本文第 3 章性能预算算例",
+  "stages": [
+    {
+      "name": "内核事件源",
+      "nodes": [
+        {
+          "id": "io_path",
+          "title": "数据面读写调用",
+          "sub": "33,000,000 events/s",
+          "tone": "risk"
+        },
+        {
+          "id": "ctrl_path",
+          "title": "控制面状态变迁",
+          "sub": "execve / connect / file_open",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "内核态裁剪层",
+      "nodes": [
+        {
+          "id": "no_hook",
+          "title": "严禁挂载钩子",
+          "sub": "read / write 零探针介入",
+          "tone": "base"
+        },
+        {
+          "id": "map_sel",
+          "title": "BPF Map 选择器",
+          "sub": "按 Inode / CIDR / 进程树过滤",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "共享内存队列",
+      "nodes": [
+        {
+          "id": "ringbuf",
+          "title": "BPF RingBuf",
+          "sub": "16–64 MiB · 入队 ≤ 180,000/s",
+          "tone": "good"
+        },
+        {
+          "id": "lost_metric",
+          "title": "溢出丢包监控",
+          "sub": "ringbuf_lost == 0 硬门禁",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "用户态消费端",
+      "nodes": [
+        {
+          "id": "daemon",
+          "title": "安全守护进程",
+          "sub": "整机损耗 0.10%–1.09% CPU",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "io_path",
+      "to": "no_hook"
+    },
+    {
+      "from": "ctrl_path",
+      "to": "map_sel"
+    },
+    {
+      "from": "map_sel",
+      "to": "ringbuf"
+    },
+    {
+      "from": "ringbuf",
+      "to": "daemon"
+    },
+    {
+      "from": "ringbuf",
+      "to": "lost_metric",
+      "dashed": true
+    }
+  ]
+}

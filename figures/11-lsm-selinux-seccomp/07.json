@@ -1,0 +1,31 @@
+{
+  "type": "cycle",
+  "title": "SPO 录制灰度闭环将业务白名单收敛至 65 个调用",
+  "subtitle": "基于 Kubernetes Security Profiles Operator 的零手写策略生命周期，经 7 d 审计灰度实现 0 误杀上线",
+  "source": "来源：Kubernetes SIG-Security Security Profiles Operator (SPO) 工程架构",
+  "center": "业务专属 Seccomp 闭环",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "eBPF 旁路录制",
+      "sub": "挂载 sys_enter 探针压测全路径",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "聚合生成 CRD",
+      "sub": "去重收敛至 65 个必需系统调用",
+      "tone": "base"
+    },
+    {
+      "title": "7 d 仅记录灰度",
+      "sub": "SCMP_ACT_LOG 观察期核验无漏放",
+      "tone": "contrast"
+    },
+    {
+      "title": "节点同步强拦截",
+      "sub": "落盘 kubelet 目录达成 0 误杀",
+      "tone": "good"
+    }
+  ]
+}

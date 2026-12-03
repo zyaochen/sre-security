@@ -1,0 +1,52 @@
+{
+  "type": "table",
+  "title": "四层运维行为采集机制在防绕过边界与结构化检索上职责互补",
+  "subtitle": "用户态历史文件零成本可擦除；生产取证须以网关 PTY 录屏配合内核 eBPF / auditd 双轨固定",
+  "source": "来源：Linux Audit 子系统文档、Tetragon eBPF 文档与 Teleport BPF 录屏白皮书",
+  "columns": [
+    "采集层级",
+    "捕获位置",
+    "防 root 绕过能力",
+    "口令误录风险",
+    "单机 CPU 开销"
+  ],
+  "rows": [
+    [
+      "Shell HISTFILE",
+      "bash 进程退出写盘",
+      {
+        "text": "unset 或 kill -9 即绕过",
+        "tone": "risk"
+      },
+      "高（命令行参数直落盘）",
+      "~0% CPU"
+    ],
+    [
+      "网关 PTY 字节录屏",
+      "跳板代理伪终端流",
+      "防目标机篡改，难查脚本内层",
+      "中（关回显但录屏幕输出）",
+      "1%–2% 代理 CPU"
+    ],
+    [
+      "Linux auditd",
+      "kauditd 系统调用钩子",
+      "auditctl -e 2 锁死规则表",
+      "低（记 argv 不录 stdin）",
+      "3%–8% 高并发损耗"
+    ],
+    [
+      "eBPF 进程追踪",
+      "内核 execve / LSM 钩子",
+      {
+        "text": "内核态采集 + 完整父子进程树",
+        "tone": "good",
+        "bold": true
+      },
+      "低（内核态剥离敏感变量）",
+      "< 1.5% 节点 CPU"
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "good"
+}

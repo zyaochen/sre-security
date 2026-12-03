@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "软件供应链投毒按影响面在 15 min 内分级止血",
+  "subtitle": "区分上游开源包漏洞、CI 工作流凭据泄露与签名身份失陷三类场景执行精准隔离与重编",
+  "source": "来源：本书第 6 章软件供应链应急响应 Runbook",
+  "root": {
+    "label": "供应链安全告警",
+    "sub": "15 min 内完成定界",
+    "tone": "main",
+    "children": [
+      {
+        "label": "开源依赖爆高危漏洞或投毒",
+        "sub": "影响含该 PURL 的业务镜像",
+        "tone": "contrast",
+        "children": [
+          { "label": "检索 SBOM 库与 VEX 裁剪", "sub": "15 min 导出受影响线上工作负载" },
+          { "label": "封禁毒包并触发自动滚更", "sub": "准入拉黑旧 @sha256 镜像摘要", "tone": "good" }
+        ]
+      },
+      {
+        "label": "CI 插件劫持或构建机密泄露",
+        "sub": "如浮动 @v4 标签遭恶意重指",
+        "tone": "risk",
+        "children": [
+          { "label": "暂停流水线并吊销外泄凭据", "sub": "作废失陷窗口内产出的全部制品" },
+          { "label": "全量改用 40 位 SHA 锁死", "sub": "清零静态 PAT 切换 OIDC 短令牌", "tone": "good" }
+        ]
+      },
+      {
+        "label": "构建控制面或签名身份失守",
+        "sub": "恶意产物已获合法签名与证书",
+        "tone": "risk",
+        "children": [
+          { "label": "反查 Rekor 透明日志审计轨", "sub": "拉取异常时段全部证书与镜像哈希" },
+          { "label": "轮换 TUF 信任根洁净室重编", "sub": "准入策略封禁失陷证书序列号", "tone": "good" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SLSA v1.0 构建等级逐级封堵构建平台篡改</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从无溯源手工编译到内核态隔离一次性构建器，L3 确保用户构建脚本无法触碰溯源签名私钥</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="889" y="129" width="270" height="252" rx="11" fill="#F0FBEF"/>
+<rect x="889" y="129" width="11" height="11" fill="#F0FBEF"/>
+<rect x="889" y="370" width="11" height="11" fill="#F0FBEF"/>
+<rect x="889" y="129" width="270" height="43" rx="11" fill="#E4FAE1"/>
+<rect x="889" y="129" width="11" height="11" fill="#E4FAE1"/>
+<rect x="889" y="161" width="11" height="11" fill="#E4FAE1"/>
+<rect x="1148" y="161" width="11" height="11" fill="#E4FAE1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="889" y1="129" x2="889" y2="381" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">安全控制维度</text>
+<text x="261.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">Build L0</text>
+<text x="448.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">Build L1</text>
+<text x="669.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">Build L2</text>
+<text x="907" y="155" font-size="14" fill="#2EA121" font-weight="bold">Build L3</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">溯源元数据生成</text>
+<text x="261.8" y="197.9" font-size="14" fill="#D83931" font-weight="bold">无溯源记录</text>
+<text x="448.9" y="197.9" font-size="14" fill="#1F2329">构建流程自动产出</text>
+<text x="669.5" y="197.9" font-size="14" fill="#1F2329">托管构建服务产出</text>
+<text x="907" y="197.9" font-size="14" fill="#2EA121" font-weight="bold">受控控制面独立观测产出</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">溯源签名防伪造</text>
+<text x="261.8" y="239.9" font-size="14" fill="#D83931" font-weight="bold">无数字签名</text>
+<text x="448.9" y="239.9" font-size="14" fill="#1F2329">未签名可事后修改</text>
+<text x="669.5" y="239.9" font-size="14" fill="#1F2329">托管服务私钥签名</text>
+<text x="907" y="239.9" font-size="14" fill="#2EA121" font-weight="bold">签名密钥对构建任务不可见</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">构建环境生命周期</text>
+<text x="261.8" y="281.9" font-size="14" fill="#1F2329">开发机手工执行</text>
+<text x="448.9" y="281.9" font-size="14" fill="#1F2329">常驻共享工作节点</text>
+<text x="669.5" y="281.9" font-size="14" fill="#1F2329">托管共享构建池</text>
+<text x="907" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">一次性短暂环境用完即毁</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">跨构建污染隔离</text>
+<text x="261.8" y="323.9" font-size="14" fill="#1F2329">无隔离</text>
+<text x="448.9" y="323.9" font-size="14" fill="#1F2329">工作目录与缓存共享</text>
+<text x="669.5" y="323.9" font-size="14" fill="#1F2329">租户级基础隔离</text>
+<text x="907" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">强沙箱阻断跨任务内存渗透</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">封堵典型攻击面</text>
+<text x="261.8" y="365.9" font-size="14" fill="#1F2329">无防御能力</text>
+<text x="448.9" y="365.9" font-size="14" fill="#1F2329">防手工漏记构建入参</text>
+<text x="669.5" y="365.9" font-size="14" fill="#1F2329">防绕过流水线私传制品</text>
+<text x="907" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">防恶意构建脚本偷钥自签</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：SLSA Specification v1.0 Build Track 规范</text>
+</svg>

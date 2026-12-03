@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 732" width="1200" height="732">
+<rect x="0" y="0" width="1200" height="732" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">TLS 1.3 首包携带密钥共享，比 TLS 1.2 省掉 1 个完整 RTT</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">上半段为 RFC 5246 的 2-RTT 握手，下半段为 RFC 8446 的 1-RTT 握手（X25519 公钥 32 B 随首包发出）</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#34C724"/>
+<text x="60" y="155.9" font-size="14" fill="#2EA121" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">TLS 1.3 自 ServerHello 之后全部握手报文（含服务端与客户端证书）均经 Handshake Secret 加密传输</text>
+<line x1="320" y1="256" x2="320" y2="668" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="220" y="198" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="320" y="223" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">客户端</text>
+<text x="320" y="242" font-size="12" fill="#646A73" text-anchor="middle">发起连接与 KeyShare</text>
+<line x1="880" y1="256" x2="880" y2="668" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="780" y="198" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="880" y="223" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">TLS 接入网关</text>
+<text x="880" y="242" font-size="12" fill="#646A73" text-anchor="middle">证书签名与密钥派生</text>
+<rect x="40" y="274" width="280" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="180" y="290.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">TLS 1.2 完整握手（2-RTT 后才发业务数据）</text>
+<line x1="328" y1="286" x2="1160" y2="286" stroke="#EFF0F1" stroke-width="1"/>
+<text x="330" y="324.6" font-size="13" fill="#1F2329">ClientHello（仅提议密码套件，无公钥）</text>
+<polyline points="320,333 868,333" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="868,327 878,333 868,339" fill="#8F959E"/>
+<text x="870" y="365.6" font-size="13" fill="#1F2329" text-anchor="end">ServerHello + 明文 Certificate + ServerKeyExchange</text>
+<polyline points="880,374 332,374" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="332,368 322,374 332,380" fill="#8F959E"/>
+<text x="330" y="406.6" font-size="13" fill="#1F2329">ClientKeyExchange + ChangeCipherSpec + Finished</text>
+<polyline points="320,415 868,415" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="868,409 878,415 868,421" fill="#8F959E"/>
+<text x="870" y="447.6" font-size="13" fill="#1F2329" text-anchor="end">ChangeCipherSpec + Finished（满 2-RTT）</text>
+<polyline points="880,456 332,456" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="332,450 322,456 332,462" fill="#8F959E"/>
+<text x="330" y="488.6" font-size="13" fill="#1F2329">加密业务请求（HTTP 请求）</text>
+<polyline points="320,497 868,497" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="868,491 878,497 868,503" fill="#8F959E"/>
+<rect x="40" y="513" width="280" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="180" y="529.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">TLS 1.3 完整握手（1-RTT 后即发业务数据）</text>
+<line x1="328" y1="525" x2="1160" y2="525" stroke="#EFF0F1" stroke-width="1"/>
+<text x="330" y="563.5" font-size="13" fill="#1F2329">ClientHello + supported_versions + KeyShare(32 B)</text>
+<polyline points="320,572 868,572" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="868,566 878,572 868,578" fill="#8F959E"/>
+<text x="870" y="604.5" font-size="13" fill="#1F2329" text-anchor="end">ServerHello(KeyShare) + {EncryptedExtensions + Cert + Verify + Finished}</text>
+<polyline points="880,613 332,613" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="332,607 322,613 332,619" fill="#8F959E"/>
+<text x="330" y="645.5" font-size="13" fill="#1F2329">{Finished} + 加密业务请求（满 1-RTT 即发）</text>
+<polyline points="320,654 868,654" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="868,648 878,654 868,660" fill="#8F959E"/>
+<text x="40" y="708" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 5246 与 RFC 8446 握手状态机对比</text>
+</svg>

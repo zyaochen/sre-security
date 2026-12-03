@@ -1,0 +1,36 @@
+{
+  "type": "cycle",
+  "title": "先发公钥再切签名并保留双倍周期实现零断流轮换",
+  "subtitle": "JWKS 非对称签名密钥的五步无损轮换闭环；切忌同秒生成并立刻切流",
+  "source": "来源：RFC 7517（JWK）与 OpenID Connect 密钥轮换规范",
+  "center": "零验签误杀轮换",
+  "steps": [
+    {
+      "title": "预生成新密钥对",
+      "sub": "HSM 内产出 kid=k2",
+      "tone": "base"
+    },
+    {
+      "title": "提前 24 h 发公钥",
+      "sub": "JWKS 并列暴露 k1+k2",
+      "tone": "good",
+      "emph": true
+    },
+    {
+      "title": "静默预热全网缓存",
+      "sub": "跨过 600 s JWKS TTL",
+      "tone": "base"
+    },
+    {
+      "title": "切换主签名为 k2",
+      "sub": "新签 300 s JWT 带 k2",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "双倍周期后摘除 k1",
+      "sub": "至少 > 1200 s（常规 24 h）",
+      "tone": "base"
+    }
+  ]
+}

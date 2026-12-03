@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 467" width="1200" height="467">
+<rect x="0" y="0" width="1200" height="467" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SELinux 绑 inode 防绕过而 AppArmor 按路径易维护</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">主流 Linux 容器宿主机三大访问控制模式在底层锚点、链接抗绕过与运维成本上的工程权衡</text>
+<rect x="40" y="128" width="357.3" height="275" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="52" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ SELinux 标签隔离</text>
+<rect x="90" y="181" width="136.5" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="158.2" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">强多租户宿主机推荐</text>
+<line x1="60" y1="225" x2="377.3" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="259" font-size="14" fill="#646A73">内核绑定锚点</text>
+<text x="377.3" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Inode 扩展属性 xattr</text>
+<line x1="60" y1="273" x2="377.3" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="297" font-size="14" fill="#646A73">重命名硬链接</text>
+<text x="377.3" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0 路径混淆绕过风险</text>
+<line x1="60" y1="311" x2="377.3" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="335" font-size="14" fill="#646A73">多容器横向隔离</text>
+<text x="377.3" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">MCS 产 523,776 独立对</text>
+<line x1="60" y1="349" x2="377.3" y2="349" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="373" font-size="14" fill="#646A73">典型宿主发行版</text>
+<text x="377.3" y="373" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">RHEL / Bottlerocket</text>
+<rect x="421.3" y="128" width="357.3" height="275" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ AppArmor 路径规则</text>
+<rect x="471.3" y="181" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="539.6" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">通用云原生节点首选</text>
+<line x1="441.3" y1="225" x2="758.7" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="259" font-size="14" fill="#646A73">内核绑定锚点</text>
+<text x="758.7" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">挂载命名空间路径字符串</text>
+<line x1="441.3" y1="273" x2="758.7" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="297" font-size="14" fill="#646A73">重命名硬链接</text>
+<text x="758.7" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">需配 link 规则防别名</text>
+<line x1="441.3" y1="311" x2="758.7" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="335" font-size="14" fill="#646A73">多容器横向隔离</text>
+<text x="758.7" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">共享 container-default</text>
+<line x1="441.3" y1="349" x2="758.7" y2="349" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="373" font-size="14" fill="#646A73">典型宿主发行版</text>
+<text x="758.7" y="373" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Ubuntu / Debian / COS</text>
+<rect x="802.7" y="128" width="357.3" height="275" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 仅启用传统 DAC</text>
+<rect x="852.7" y="181" width="123.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="914.5" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">逃逸即失守全节点</text>
+<line x1="822.7" y1="225" x2="1140" y2="225" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="259" font-size="14" fill="#646A73">内核绑定锚点</text>
+<text x="1140" y="259" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仅核对 UID / GID 位</text>
+<line x1="822.7" y1="273" x2="1140" y2="273" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="297" font-size="14" fill="#646A73">重命名硬链接</text>
+<text x="1140" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">root 进程无任何拦截</text>
+<line x1="822.7" y1="311" x2="1140" y2="311" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="335" font-size="14" fill="#646A73">多容器横向隔离</text>
+<text x="1140" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">挂载宿主目录即全穿透</text>
+<line x1="822.7" y1="349" x2="1140" y2="349" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="373" font-size="14" fill="#646A73">典型宿主发行版</text>
+<text x="1140" y="373" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">禁用 MAC 的裸金属节点</text>
+<text x="40" y="443" font-size="12" fill="#646A73" data-role="source">来源：SELinux Notebook 与 AppArmor 内核文档对比整理</text>
+</svg>

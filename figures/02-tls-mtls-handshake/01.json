@@ -1,0 +1,28 @@
+{
+  "type": "sequence",
+  "title": "TLS 1.3 首包携带密钥共享，比 TLS 1.2 省掉 1 个完整 RTT",
+  "subtitle": "上半段为 RFC 5246 的 2-RTT 握手，下半段为 RFC 8446 的 1-RTT 握手（X25519 公钥 32 B 随首包发出）",
+  "source": "来源：IETF RFC 5246 与 RFC 8446 握手状态机对比",
+  "actors": [
+    { "name": "客户端", "sub": "发起连接与 KeyShare", "tone": "main" },
+    { "name": "TLS 接入网关", "sub": "证书签名与密钥派生", "tone": "base" }
+  ],
+  "sections": [
+    { "at": 0, "label": "TLS 1.2 完整握手（2-RTT 后才发业务数据）" },
+    { "at": 5, "label": "TLS 1.3 完整握手（1-RTT 后即发业务数据）" }
+  ],
+  "messages": [
+    { "from": "客户端", "to": "TLS 接入网关", "text": "ClientHello（仅提议密码套件，无公钥）" },
+    { "from": "TLS 接入网关", "to": "客户端", "text": "ServerHello + 明文 Certificate + ServerKeyExchange", "reply": true },
+    { "from": "客户端", "to": "TLS 接入网关", "text": "ClientKeyExchange + ChangeCipherSpec + Finished" },
+    { "from": "TLS 接入网关", "to": "客户端", "text": "ChangeCipherSpec + Finished（满 2-RTT）", "reply": true },
+    { "from": "客户端", "to": "TLS 接入网关", "text": "加密业务请求（HTTP 请求）" },
+    { "from": "客户端", "to": "TLS 接入网关", "text": "ClientHello + supported_versions + KeyShare(32 B)" },
+    { "from": "TLS 接入网关", "to": "客户端", "text": "ServerHello(KeyShare) + {EncryptedExtensions + Cert + Verify + Finished}", "reply": true },
+    { "from": "客户端", "to": "TLS 接入网关", "text": "{Finished} + 加密业务请求（满 1-RTT 即发）" }
+  ],
+  "callout": {
+    "text": "TLS 1.3 自 ServerHello 之后全部握手报文（含服务端与客户端证书）均经 Handshake Secret 加密传输",
+    "tone": "good"
+  }
+}

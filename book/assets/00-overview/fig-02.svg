@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 890" width="1200" height="890">
+<rect x="0" y="0" width="1200" height="890" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按线上安全与可用性症状五分钟定位到对应篇目与清单</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先分清是证书断流、鉴权风暴、主机逃逸、准入锁死还是 AI 沙箱越界，再翻对应篇目</text>
+<rect x="120.4" y="447.5" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="220.4" y="472.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">线上安全症状</text>
+<text x="220.4" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">22 篇 · 200 张配图</text>
+<polyline points="320.4,477 400.4,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400.4,193 400.4,761" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400.4,193 480.4,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.4" y="163.5" width="205.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="583.2" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">证书断流 / KMS 限流</text>
+<text x="583.2" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">密码与证书</text>
+<polyline points="686,193 766,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766,157.5 766,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766,157.5 846,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846" y="128" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962.8" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">握手飙高或 OCSP 雪崩</text>
+<text x="962.8" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-02 / SEC-03 PKI</text>
+<polyline points="766,228.5 846,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846" y="199" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962.8" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">证书过期或 KMS 自锁</text>
+<text x="962.8" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-04 / SEC-05 轮换</text>
+<polyline points="400.4,335 480.4,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.4" y="305.5" width="205.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="583.2" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">鉴权击穿 / 凭据风暴</text>
+<text x="583.2" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">身份与机密</text>
+<polyline points="686,335 766,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766,299.5 766,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766,299.5 846,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846" y="270" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962.8" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">JWKS 击穿或 SVID 断签</text>
+<text x="962.8" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-06 / SEC-07 身份</text>
+<polyline points="766,370.5 846,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846" y="341" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962.8" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">OPA 慢或 Vault 封存</text>
+<text x="962.8" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-08 / SEC-09 机密</text>
+<polyline points="400.4,477 480.4,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.4" y="447.5" width="205.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="583.2" y="472.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">提权告警 / 审计失真</text>
+<text x="583.2" y="492.2" font-size="12" fill="#646A73" text-anchor="middle">主机与内核</text>
+<polyline points="686,477 766,477" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766,441.5 766,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766,441.5 846,441.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846" y="412" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962.8" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">容器提权与调用越界</text>
+<text x="962.8" y="456.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-10 / SEC-11 沙箱</text>
+<polyline points="766,512.5 846,512.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846" y="483" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962.8" y="507.9" font-size="14" fill="#1F2329" text-anchor="middle">eBPF 误报与堡垒机取证</text>
+<text x="962.8" y="527.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-12 / SEC-13 审计</text>
+<polyline points="400.4,619 480.4,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.4" y="589.5" width="205.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="583.2" y="614.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">集群自锁 / 边缘打满</text>
+<text x="583.2" y="634.2" font-size="12" fill="#646A73" text-anchor="middle">云原生与供应链</text>
+<polyline points="686,619 766,619" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766,583.5 766,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766,583.5 846,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846" y="554" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962.8" y="578.9" font-size="14" fill="#1F2329" text-anchor="middle">Webhook 锁死或投毒</text>
+<text x="962.8" y="598.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-15 / SEC-16 验签</text>
+<polyline points="766,654.5 846,654.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846" y="625" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="962.8" y="649.9" font-size="14" fill="#1F2329" text-anchor="middle">WAF ReDoS 打满 CPU</text>
+<text x="962.8" y="669.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-17 灰度熔断</text>
+<polyline points="400.4,761 480.4,761" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480.4" y="731.5" width="205.6" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="583.2" y="756.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">权重外泄 / 注入刷爆</text>
+<text x="583.2" y="776.2" font-size="12" fill="#646A73" text-anchor="middle">AI 安全与韧性</text>
+<polyline points="686,761 766,761" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766,725.5 766,796.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="766,725.5 846,725.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846" y="696" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="962.8" y="720.9" font-size="14" fill="#1F2329" text-anchor="middle">GPU TEE 与 Pickle 毒包</text>
+<text x="962.8" y="740.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-18 / SEC-19 权重</text>
+<polyline points="766,796.5 846,796.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="846" y="767" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="962.8" y="791.9" font-size="14" fill="#1F2329" text-anchor="middle">提示词注入与配额耗尽</text>
+<text x="962.8" y="811.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-20 微虚机护栏</text>
+<text x="40" y="866" font-size="12" fill="#646A73" data-role="source">来源：SRE-Security 阅读路径与 SEC-21 清单总表</text>
+</svg>

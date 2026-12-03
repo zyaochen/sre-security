@@ -1,0 +1,54 @@
+{
+  "type": "tree",
+  "title": "路径长度与名字约束在 X.509 验签期封死越权代签",
+  "subtitle": "pathLenConstraint 阻断叶证书或平级 CA 继续向下派发子 CA，Name Constraints 锁定可签发的 DNS 与 URI 命名空间",
+  "source": "来源：IETF RFC 5280 §4.2.1.9 与 §4.2.1.10 路径校验规则",
+  "root": {
+    "label": "离线根 CA",
+    "sub": "CA:TRUE · pathlen:2",
+    "tone": "main",
+    "children": [
+      {
+        "label": "策略中间 CA",
+        "sub": "CA:TRUE · pathlen:1",
+        "tone": "base",
+        "children": [
+          {
+            "label": "边缘签发 CA",
+            "sub": "pathlen:0 · 允许 .prod.example.com",
+            "tone": "base",
+            "children": [
+              {
+                "label": "网关叶证书",
+                "sub": "api.prod.example.com · 验签通过",
+                "tone": "good"
+              },
+              {
+                "label": "伪造次级 CA",
+                "sub": "CA:TRUE · 违反 pathlen:0 拦截",
+                "tone": "risk"
+              },
+              {
+                "label": "越界域名证",
+                "sub": "db.corp.example.net · 名字越界拦截",
+                "tone": "risk"
+              }
+            ]
+          },
+          {
+            "label": "网格签发 CA",
+            "sub": "pathlen:0 · 允许 spiffe://prod.mesh/",
+            "tone": "base",
+            "children": [
+              {
+                "label": "工作负载 SVID",
+                "sub": "spiffe://prod.mesh/ns/pay · 验签通过",
+                "tone": "good"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

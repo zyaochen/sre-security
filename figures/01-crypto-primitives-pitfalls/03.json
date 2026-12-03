@@ -1,0 +1,37 @@
+{
+  "type": "line",
+  "title": "96-bit 随机 Nonce 满 2^32 次加密即逼近 NIST 碰撞红线",
+  "subtitle": "碰撞概率（单位 10^-10）随同一密钥下随机加密次数呈平方级增长；满 60.7 亿次越过 2^-32 上限",
+  "source": "来源：NIST SP 800-38D 与 tools/arith.py birthday 复算",
+  "x": {
+    "labels": ["2^30", "2^31", "2^32", "2^33", "2^34"],
+    "title": "同一密钥下随机 96-bit Nonce 加密次数 q"
+  },
+  "y": {
+    "title": "碰撞概率",
+    "unit": "×10⁻¹⁰",
+    "min": 0
+  },
+  "series": [
+    {
+      "name": "96-bit 随机 Nonce",
+      "values": [0.073, 0.291, 1.164, 4.657, 18.63],
+      "tone": "risk",
+      "area": true,
+      "labels": true
+    },
+    {
+      "name": "NIST 2^-32 红线",
+      "values": [2.328, 2.328, 2.328, 2.328, 2.328],
+      "tone": "contrast",
+      "labels": false
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 2,
+      "text": "2^-33.00 (q_max≈60.7亿)"
+    }
+  ]
+}

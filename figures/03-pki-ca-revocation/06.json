@@ -1,0 +1,34 @@
+{
+  "type": "bars",
+  "title": "200,000 QPS 握手下 Stapling 漏装订会把 OCSP 源站打穿",
+  "subtitle": "对数坐标（log10）：500 台边缘网关各管 200 张证书（每 3,600 s 刷新），命中率从 100% 跌至 95% 时回源 QPS 暴涨 361 倍",
+  "source": "来源：本文第 3 章算例（python3 tools/arith.py ocsp_storm 复算）",
+  "unit": " QPS",
+  "log": true,
+  "rows": [
+    {
+      "label": "100% 命中（仅网关后台刷新）",
+      "value": 27.8,
+      "tone": "good",
+      "note": "降载 7,200.0x"
+    },
+    {
+      "label": "99.5% 命中（0.5% 冷启动漏回源）",
+      "value": 1027.8,
+      "tone": "main",
+      "note": "降载 194.6x"
+    },
+    {
+      "label": "95.0% 命中（5% 漏回源触发限流）",
+      "value": 10027.8,
+      "tone": "contrast",
+      "note": "仅降载 19.9x"
+    },
+    {
+      "label": "0% 命中（关闭 Stapling 全量直连）",
+      "value": 200000.0,
+      "tone": "risk",
+      "note": "1.0x 原生洪峰"
+    }
+  ]
+}

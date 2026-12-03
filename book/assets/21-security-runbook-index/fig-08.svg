@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 608" width="1200" height="608">
+<rect x="0" y="0" width="1200" height="608" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按爆炸半径与恢复难度四象限归档 18 起公开安全故障</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">右上象限兼具全网同步冲击与带外自锁特征，须靠离线根、灰度与熔断破局</text>
+<rect x="239.1" y="152" width="454.4" height="166" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="quadrant"/>
+<text x="259.1" y="192.3" font-size="18" fill="#D46B08" font-weight="bold">深层凭据与集群沦陷（4 起）</text>
+<circle cx="263.1" cy="221" r="3" fill="#FF8800"/>
+<text x="275.1" y="225.9" font-size="14" fill="#1F2329">⑮ Capital One SSRF 穿透 IMDSv1</text>
+<circle cx="263.1" cy="243" r="3" fill="#FF8800"/>
+<text x="275.1" y="247.9" font-size="14" fill="#1F2329">⑰ Storm-0558 签名密钥跨云伪造</text>
+<circle cx="263.1" cy="265" r="3" fill="#FF8800"/>
+<text x="275.1" y="269.9" font-size="14" fill="#1F2329">⑧ K8s 准入自锁 / ⑱ ShadowRay 沦陷</text>
+<rect x="705.6" y="152" width="454.4" height="166" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="quadrant"/>
+<text x="725.6" y="192.3" font-size="18" fill="#D83931" font-weight="bold">全局自锁与供应链污染（5 起）</text>
+<circle cx="729.6" cy="221" r="3" fill="#F54A45"/>
+<text x="741.6" y="225.9" font-size="14" fill="#1F2329">⑦ CrowdStrike 850 万台启动死锁</text>
+<circle cx="729.6" cy="243" r="3" fill="#F54A45"/>
+<text x="741.6" y="247.9" font-size="14" fill="#1F2329">① Debian 32,767 弱钥 / ⑨ SolarWinds</text>
+<circle cx="729.6" cy="265" r="3" fill="#F54A45"/>
+<text x="741.6" y="269.9" font-size="14" fill="#1F2329">⑪ Log4Shell / ⑬ xz 500 ms 潜伏后门</text>
+<rect x="239.1" y="330" width="454.4" height="166" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="259.1" y="370.3" font-size="18" fill="#646A73" font-weight="bold">单边界配置失守与逃逸（5 起）</text>
+<circle cx="263.1" cy="399" r="3" fill="#BBBFC4"/>
+<text x="275.1" y="403.9" font-size="14" fill="#1F2329">⑭ Tesla 未鉴权 K8s 控制台暴露</text>
+<circle cx="263.1" cy="421" r="3" fill="#BBBFC4"/>
+<text x="275.1" y="425.9" font-size="14" fill="#1F2329">⑯ runc 与 Leaky Vessels 容器逃逸</text>
+<circle cx="263.1" cy="443" r="3" fill="#BBBFC4"/>
+<text x="275.1" y="447.9" font-size="14" fill="#1F2329">⑩ Codecov 脚本篡改 / ⑫ CircleCI 轮换</text>
+<circle cx="263.1" cy="465" r="3" fill="#BBBFC4"/>
+<text x="275.1" y="469.9" font-size="14" fill="#1F2329">⑤ DST Root CA X3 旧客户端验链失败</text>
+<rect x="705.6" y="330" width="454.4" height="166" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="quadrant"/>
+<text x="725.6" y="370.3" font-size="18" fill="#245BDB" font-weight="bold">全网同步过期与规则打满（4 起）</text>
+<circle cx="729.6" cy="399" r="3" fill="#3370FF"/>
+<text x="741.6" y="403.9" font-size="14" fill="#1F2329">⑥ Cloudflare WAF 回溯停服 27 min</text>
+<circle cx="729.6" cy="421" r="3" fill="#3370FF"/>
+<text x="741.6" y="425.9" font-size="14" fill="#1F2329">② O2 3,200 万断网 / ③ Spotify 65 min</text>
+<circle cx="729.6" cy="443" r="3" fill="#3370FF"/>
+<text x="741.6" y="447.9" font-size="14" fill="#1F2329">④ Apple ocspd 吊销查询冻结 15-30 s</text>
+<polyline points="217.1,496 217.1,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="211.1,162 217.1,152 223.1,162" fill="#8F959E"/>
+<text x="217.1" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">应急轮换与现场恢复自愈难度</text>
+<text x="207.1" y="176" font-size="13" fill="#646A73" text-anchor="end">信任根重构或带外人工解锁</text>
+<text x="207.1" y="488" font-size="13" fill="#646A73" text-anchor="end">小时级热回滚或自动续期</text>
+<polyline points="239.1,516 1150,516" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,510 1160,516 1150,522" fill="#8F959E"/>
+<text x="239.1" y="538" font-size="13" fill="#646A73">单集群 / 单租户边界级</text>
+<text x="1160" y="538" font-size="13" fill="#646A73" text-anchor="end">全网客户 / 全球终端同步级</text>
+<text x="699.6" y="538" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">单次触发的故障与失守爆炸半径</text>
+<text x="40" y="584" font-size="12" fill="#646A73" data-role="source">来源：本文第 5.5 节 18 起公开安全故障四象限分类统计</text>
+</svg>

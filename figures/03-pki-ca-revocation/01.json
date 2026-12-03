@@ -1,0 +1,56 @@
+{
+  "type": "layers",
+  "title": "离线根与短命中间 CA 把私钥失守半径锁在单域内",
+  "subtitle": "越往下信任寿命越长且物理隔离越严；越往上证书寿命越短且依靠自动轮换替代紧急吊销",
+  "source": "来源：NIST SP 800-57 Part 1 Rev. 5 与 CA/B Forum Baseline Requirements",
+  "layers": [
+    {
+      "name": "叶证书层",
+      "note": "TTL 24 h – 7 d",
+      "tone": "good",
+      "items": [
+        { "label": "网格工作负载", "sub": "mTLS SVID · TTL ≤ 24 h" },
+        { "label": "公网接入网关", "sub": "ACME 短命证 · TTL ≤ 7 d" },
+        { "label": "最小扩展用途", "sub": "独立 serverAuth / clientAuth" }
+      ]
+    },
+    {
+      "name": "在线签发层",
+      "note": "TTL 1–3 yr",
+      "tone": "base",
+      "items": [
+        { "label": "网格签发 CA", "sub": "pathlen:0 · 限 SPIFFE URI" },
+        { "label": "边缘签发 CA", "sub": "pathlen:0 · 限业务子域" },
+        { "label": "HSM 签名保护", "sub": "私钥不出卡 · 审计限速" }
+      ]
+    },
+    {
+      "name": "策略中间层",
+      "note": "TTL 3–5 yr",
+      "tone": "base",
+      "items": [
+        { "label": "区域策略 CA", "sub": "pathlen:1 · 半离线管控" },
+        { "label": "分片吊销发布", "sub": "按中间 CA 拆分 CRL" }
+      ]
+    },
+    {
+      "name": "气隙信任根",
+      "note": "TTL 10–20 yr",
+      "tone": "main",
+      "items": [
+        { "label": "离线根 CA", "sub": "物理断网 · FIPS 140-3 Level 3" },
+        { "label": "M-of-N 门限唤醒", "sub": "3-of-5 分片 · 每年 ≤ 2 次签发" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四个核心维度",
+    "tone": "contrast",
+    "items": [
+      "信任根与身份",
+      "最小权限与隔离",
+      "供应链与变更可信",
+      "检测响应与防自锁"
+    ]
+  }
+}

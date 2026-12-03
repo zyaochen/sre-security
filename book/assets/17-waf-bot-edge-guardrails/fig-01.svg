@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 744" width="1200" height="744">
+<rect x="0" y="0" width="1200" height="744" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">应用边界五层安全关卡失配会直接放大为全网雪崩</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">TLS 终止后请求串行穿过五道内联关卡；越靠前拦截成本越低，越靠后一旦阻塞即耗尽全站连接池</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="178.3" font-size="18" fill="#646A73" font-weight="bold">TLS 指纹层</text>
+<rect x="220.2" y="144" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="370.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">JA3 / JA4 指纹提取</text>
+<text x="370.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">ClientHello 套件与扩展序</text>
+<rect x="532.2" y="144" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="682.1" y="167" font-size="14" fill="#1F2329" text-anchor="middle">ALPN 协议协商</text>
+<text x="682.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">区分 h2 / http/1.1 栈</text>
+<rect x="844.1" y="144" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="994" y="167" font-size="14" fill="#1F2329" text-anchor="middle">客户端证书与声誉</text>
+<text x="994" y="187" font-size="12" fill="#646A73" text-anchor="middle">mTLS 机器身份校验</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="294.3" font-size="18" fill="#245BDB" font-weight="bold">H2 流状态机</text>
+<rect x="220.2" y="260" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="370.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">活跃流上限 100</text>
+<text x="370.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">SETTINGS_MAX_CONCURRENT</text>
+<rect x="532.2" y="260" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="682.1" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Rapid Reset 监控</text>
+<text x="682.1" y="303" font-size="12" fill="#646A73" text-anchor="middle">统计单连接累计新建流</text>
+<rect x="844.1" y="260" width="299.9" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="994" y="283" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">取消率 ＞ 50% 熔断</text>
+<text x="994" y="303" font-size="12" fill="#646A73" text-anchor="middle">下发 GOAWAY 强拆连接</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="410.3" font-size="18" fill="#2EA121" font-weight="bold">多维限流层</text>
+<rect x="220.2" y="376" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="370.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">UID + JA4 + /24 键</text>
+<text x="370.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">禁按单 NAT IP 一刀切</text>
+<rect x="532.2" y="376" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="682.1" y="399" font-size="14" fill="#1F2329" text-anchor="middle">令牌桶 1,000 RPS</text>
+<text x="682.1" y="419" font-size="12" fill="#646A73" text-anchor="middle">500 突发桶平滑毛刺</text>
+<rect x="844.1" y="376" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="994" y="399" font-size="14" fill="#1F2329" text-anchor="middle">429 + Retry-After</text>
+<text x="994" y="419" font-size="12" fill="#646A73" text-anchor="middle">引导合规客户端退避</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="526.3" font-size="18" fill="#D46B08" font-weight="bold">Bot 特征层</text>
+<rect x="220.2" y="492" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="370.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">行为评分与无感质询</text>
+<text x="370.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">WebAuthn / PoW 挑战</text>
+<rect x="532.2" y="492" width="299.9" height="56" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="layer-chip"/>
+<text x="682.1" y="515" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">特征文件大小校验</text>
+<text x="682.1" y="535" font-size="12" fill="#646A73" text-anchor="middle">读取侧硬卡体积与条目上限</text>
+<rect x="844.1" y="492" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="994" y="515" font-size="14" fill="#1F2329" text-anchor="middle">坏文件秒退旧快照</text>
+<text x="994" y="535" font-size="12" fill="#646A73" text-anchor="middle">防上游重复导出炸穿全局</text>
+<polyline points="600,567 600,579" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,579 600,589 606,579" fill="#8F959E"/>
+<rect x="40" y="592" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="642.3" font-size="18" fill="#245BDB" font-weight="bold">线性 WAF 层</text>
+<rect x="220.2" y="608" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="370.2" y="631" font-size="14" fill="#1F2329" text-anchor="middle">RE2 / Rust 线性引擎</text>
+<text x="370.2" y="651" font-size="12" fill="#646A73" text-anchor="middle">O(n) 自动机零指数回溯</text>
+<rect x="532.2" y="608" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="682.1" y="631" font-size="14" fill="#1F2329" text-anchor="middle">匹配预算 ＜= 500 us</text>
+<text x="682.1" y="651" font-size="12" fill="#646A73" text-anchor="middle">超预算触发单规则熔断</text>
+<rect x="844.1" y="608" width="299.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="994" y="631" font-size="14" fill="#1F2329" text-anchor="middle">1% POP 灰度放行</text>
+<text x="994" y="651" font-size="12" fill="#646A73" text-anchor="middle">误杀超阈值 5 s 自动回滚</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：Envoy / Nginx / Cloudflare 现代七层边缘网关防护流水线架构</text>
+</svg>

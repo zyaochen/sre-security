@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "Sigstore 无密钥模型签名把训练身份锚入透明日志",
+  "subtitle": "基于 OpenSSF model-signing：训练流水线持短时 OIDC 换取 600 s 证书，推理挂载前强制离线验签",
+  "source": "来源：OpenSSF Model Signing (OMS) 与 Sigstore Fulcio/Rekor 规范",
+  "actors": [
+    { "name": "训练导出流水线", "sub": "受控构建节点", "tone": "main" },
+    { "name": "Fulcio CA", "sub": "签发 600 s 短证" },
+    { "name": "Rekor 透明日志", "sub": "不可篡改树根", "tone": "good" },
+    { "name": "推理准入加载器", "sub": "上线前强校验", "tone": "main" }
+  ],
+  "sections": [
+    { "at": 0, "label": "训练产物出库：分片哈希树计算与 OIDC 无密钥签名" },
+    { "at": 4, "label": "推理集群准入：校验签名捆绑包 model.sig 与身份策略" }
+  ],
+  "messages": [
+    { "from": "训练导出流水线", "to": "Fulcio CA", "text": "提交 OIDC 令牌与临时公钥申请代码签名证" },
+    { "from": "Fulcio CA", "to": "训练导出流水线", "text": "核验工作流身份，签发 600 s 短期 X.509 证书", "reply": true },
+    { "from": "训练导出流水线", "to": "Rekor 透明日志", "text": "上传 safetensors 分片 SHA-256 清单签名" },
+    { "from": "Rekor 透明日志", "to": "训练导出流水线", "text": "返回含时间戳证明的签名包 model.sig", "reply": true },
+    { "from": "推理准入加载器", "to": "Rekor 透明日志", "text": "离线核验包含证明、证书 OIDC 签发者与分片摘要" },
+    { "from": "Rekor 透明日志", "to": "推理准入加载器", "text": "任一字节篡改或非授信流水线立即拒绝挂载", "reply": true }
+  ]
+}

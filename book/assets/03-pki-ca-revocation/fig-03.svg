@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 468.5" width="1200" height="468.5">
+<rect x="0" y="0" width="1200" height="468.5" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">交叉签名双路径在旧版 OpenSSL 1.0.2 下因过期根短路报错</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">服务端下发兼容旧安卓的交叉签名证书链后，缺少 X509_V_FLAG_TRUSTED_FIRST 的客户端会一路追到已过期根而握手失败</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">服务端证书链</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">双候选锚路径</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">验证器结局</text>
+<polyline points="294,311.5 387,311.5 387,251 476,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,245 486,251 476,257" fill="#8F959E"/>
+<polyline points="294,311.5 387,311.5 387,372 476,372" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,366 486,372 476,378" fill="#8F959E"/>
+<polyline points="714,251 896,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,245 906,251 896,257" fill="#8F959E"/>
+<polyline points="714,372 896,372" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,366 906,372 896,378" fill="#8F959E"/>
+<polyline points="180,227 180,265" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="174,265 180,275 186,265" fill="#8F959E"/>
+<rect x="70" y="158" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">业务叶证书</text>
+<text x="180" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">api.example.org</text>
+<rect x="70" y="279" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">中间 CA R3</text>
+<text x="180" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">ISRG Root X1 签发</text>
+<rect x="490" y="218.5" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="600" y="246.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">自签 ISRG X1</text>
+<text x="600" y="266.2" font-size="12" fill="#646A73" text-anchor="middle">本地信任库 · 2035 到期</text>
+<rect x="490" y="339.5" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="367.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">交叉签 ISRG X1</text>
+<text x="600" y="387.2" font-size="12" fill="#646A73" text-anchor="middle">随链下发 · DST 签发</text>
+<rect x="910" y="218.5" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="246.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">现代验证器放行</text>
+<text x="1020" y="266.2" font-size="12" fill="#646A73" text-anchor="middle">OpenSSL ≥ 1.1.0 短路成功</text>
+<rect x="910" y="339.5" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="1020" y="367.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">DST Root CA X3</text>
+<text x="1020" y="387.2" font-size="12" fill="#646A73" text-anchor="middle">2021-09-30 过期 · 1.0.2 报错</text>
+<text x="188" y="250" font-size="12" fill="#646A73">AKI 指向 R3</text>
+<text x="340.5" y="302.5" font-size="12" fill="#646A73" text-anchor="middle">优先查信任库</text>
+<text x="340.5" y="329.5" font-size="12" fill="#646A73" text-anchor="middle">沿链继续上溯</text>
+<text x="805" y="242" font-size="12" fill="#646A73" text-anchor="middle">TRUSTED_FIRST</text>
+<text x="805" y="363" font-size="12" fill="#646A73" text-anchor="middle">CERT_HAS_EXPIRED</text>
+<text x="40" y="444.5" font-size="12" fill="#646A73" data-role="source">来源：Let's Encrypt DST Root CA X3 2021-09-30 过期复盘与 OpenSSL 验证器行为</text>
+</svg>

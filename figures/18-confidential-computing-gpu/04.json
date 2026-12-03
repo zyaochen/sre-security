@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "RATS 远程证明确保仅合规 TEE 获得 KMS 解密密钥",
+  "subtitle": "遵循 IETF RFC 9334 Passport/Background-Check 模型：先验硬件签名与基准值，再按策略释放 KEK",
+  "source": "来源：IETF RFC 9334 (RATS) 架构与 CNCF Trustee 密钥释放协议",
+  "actors": [
+    { "name": "证明方 Attester", "sub": "CVM + GPU TEE", "tone": "main" },
+    { "name": "验证方 Verifier", "sub": "Trustee 验证服务", "tone": "good" },
+    { "name": "硬件背书源", "sub": "AMD KDS / Intel PCS" },
+    { "name": "依赖方 KMS", "sub": "条件释放 KEK/DEK", "tone": "contrast" }
+  ],
+  "sections": [
+    { "at": 0, "label": "挑战随机数协商与硬件签名证据（Quote / Report）采集" },
+    { "at": 3, "label": "证书链校验、黄金基准值比对与绑定公钥加密发钥" }
+  ],
+  "messages": [
+    { "from": "证明方 Attester", "to": "验证方 Verifier", "text": "发起证明请求，协商会话上下文" },
+    { "from": "验证方 Verifier", "to": "证明方 Attester", "text": "下发 64 B 随机挑战 Nonce（TTL <= 60 s）", "reply": true },
+    { "from": "证明方 Attester", "to": "验证方 Verifier", "text": "呈交硬件签名 Quote(MRTD, Nonce, 临时公钥哈希)" },
+    { "from": "验证方 Verifier", "to": "硬件背书源", "text": "校验证书吊销列表与最低微码补丁号 TCB SVN" },
+    { "from": "验证方 Verifier", "to": "证明方 Attester", "text": "签发 EAR 证明结果令牌（TTL = 300 s）", "reply": true },
+    { "from": "证明方 Attester", "to": "依赖方 KMS", "text": "凭 EAR 令牌用临时公钥封装拉取模型解密密钥" }
+  ]
+}

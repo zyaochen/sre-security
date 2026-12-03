@@ -1,0 +1,36 @@
+{
+  "type": "cycle",
+  "title": "进程树基线收敛与四阶段灰度防止阻断策略误杀业务",
+  "subtitle": "TracingPolicy 从纯观测建树到内联 SIGKILL 强制执行的生产防自锁闭环",
+  "source": "来源：Cilium Tetragon 生产部署指南与本文第 5 章灰度规程",
+  "center": "零误杀内联阻断",
+  "steps": [
+    {
+      "title": "纯审计采集 7 d",
+      "sub": "构建业务容器合法进程谱系树",
+      "tone": "base"
+    },
+    {
+      "title": "剥离良性运维流",
+      "sub": "按二进制摘要豁免探针与发布器",
+      "tone": "base"
+    },
+    {
+      "title": "影子模式验 PPV",
+      "sub": "FPR ≤ 10^-6 且 PPV ≥ 49.75%",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "分批切内联阻断",
+      "sub": "按 Pod 标签 1%→10%→100% 放量",
+      "tone": "good",
+      "emph": true
+    },
+    {
+      "title": "异常秒级熔断摘除",
+      "sub": "CPU > 2.00% 或误杀 1 次立退审计",
+      "tone": "contrast"
+    }
+  ]
+}

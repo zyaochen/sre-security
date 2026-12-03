@@ -1,0 +1,39 @@
+{
+  "type": "milestones",
+  "title": "五起公开 PKI 与吊销故障暴露在线验证链与固定时钟死线的脆弱性",
+  "subtitle": "从 CDN 缓存污染、旧版验证器死走过期根、明文 OCSP 阻塞桌面系统，到 24 h 强制批量吊销迫使行业全面转向短命证书",
+  "source": "来源：GlobalSign、Let's Encrypt、Apple、Sectigo 与 DigiCert 公开事故报告（2016–2025）",
+  "items": [
+    {
+      "when": "2016-10",
+      "title": "GlobalSign OCSP 污染",
+      "lines": ["CDN 缓存错配返回误吊销", "持续约 4 d 波及 Stapling 站点"],
+      "tone": "risk"
+    },
+    {
+      "when": "2020-03",
+      "title": "LE 304 万张证书吊销",
+      "lines": ["CAA 多域名循环漏检触发", "3,048,289 张涉事证暴露 24 h 极限"],
+      "tone": "contrast"
+    },
+    {
+      "when": "2020-11",
+      "title": "macOS ocspd 全局冻结",
+      "lines": ["ocsp.apple.com 拥塞超时", "桌面应用公证同步卡死 15–60 s"],
+      "tone": "risk"
+    },
+    {
+      "when": "2021-09",
+      "title": "DST Root CA X3 过期",
+      "lines": ["交叉签名链触发旧库缺陷", "OpenSSL 1.0.2 客户端集体断连"],
+      "tone": "risk"
+    },
+    {
+      "when": "2024-07 / 2025",
+      "title": "DigiCert 强拆与 OCSP 谢幕",
+      "lines": ["DCV 缺陷 24 h 强吊销 83,267 张", "Let's Encrypt 2025-05 关停 OCSP"],
+      "tone": "main",
+      "now": true
+    }
+  ]
+}

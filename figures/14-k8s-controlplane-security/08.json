@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "IMDSv2 会话令牌与 TTL=1 斩断容器元数据 SSRF",
+  "subtitle": "Capital One 与 Shopify 教训：GET 直取凭据易被穿透，PUT 令牌加 IP 跳数上限双重阻断",
+  "source": "来源：AWS EC2 IMDSv2 规范与云原生元数据 SSRF 防御机制",
+  "actors": [
+    { "name": "外部攻击者", "sub": "构造 SSRF URL", "tone": "risk" },
+    { "name": "漏洞业务 Pod", "sub": "veth 经主机路由" },
+    { "name": "宿主机网络栈", "sub": "校验网络层跳数", "tone": "main" },
+    { "name": "169.254.169.254", "sub": "IMDSv2 端点", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "IMDSv1 失陷路径（单次 GET 直取节点 IAM 角色凭据）" },
+    { "at": 2, "label": "IMDSv2 + Hop Limit = 1 + NetworkPolicy 纵深封堵" }
+  ],
+  "messages": [
+    { "from": "外部攻击者", "to": "漏洞业务 Pod", "text": "SSRF 注入 GET 169.254.169.254" },
+    { "from": "169.254.169.254", "to": "外部攻击者", "text": "IMDSv1 直接回传节点临时 IAM 密钥", "reply": true },
+    { "from": "外部攻击者", "to": "漏洞业务 Pod", "text": "重试 GET（缺 PUT 令牌与专用头）" },
+    { "from": "169.254.169.254", "to": "漏洞业务 Pod", "text": "无会话令牌头直接返回 401 拒绝", "reply": true },
+    { "from": "漏洞业务 Pod", "to": "宿主机网络栈", "text": "逃逸进程发 PUT 申请会话令牌" },
+    { "from": "宿主机网络栈", "to": "169.254.169.254", "text": "响应 TTL=1 减为 0 丢包 + Egress 拦截" }
+  ]
+}

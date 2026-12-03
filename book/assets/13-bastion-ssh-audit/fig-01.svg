@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 422" width="1200" height="422">
+<rect x="0" y="0" width="1200" height="422" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">ForwardAgent 转发套接字让失陷跳板机反向接管全集群</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">ssh -A 将本地认证代理暴露在跳板机内存文件系统中；改用 ProxyJump (-J) 保持端到端密文隔离</text>
+<rect x="40" y="128" width="204.8" height="230" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="220.8" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="220.8" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">开启代理转发</text>
+<text x="60" y="205.1" font-size="26" fill="#646A73" font-weight="bold">0600 权限</text>
+<text x="60" y="237.9" font-size="14" fill="#646A73">执行 ssh -A 登入跳板机</text>
+<text x="60" y="259.9" font-size="14" fill="#646A73">挂载 SSH_AUTH_SOCK</text>
+<text x="60" y="281.9" font-size="14" fill="#646A73">套接字</text>
+<rect x="345.1" y="128" width="204.8" height="230" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="525.8" cy="154" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="525.8" y="158.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">2</text>
+<text x="365.1" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">失陷跳板机</text>
+<text x="365.1" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">窃权</text>
+<text x="365.1" y="233.1" font-size="26" fill="#D83931" font-weight="bold">＜ 5 ms</text>
+<text x="365.1" y="265.9" font-size="14" fill="#646A73">跳板机 root 无视文件</text>
+<text x="365.1" y="287.9" font-size="14" fill="#646A73">属主</text>
+<text x="365.1" y="309.9" font-size="14" fill="#646A73">连入套接字请求代签握</text>
+<text x="365.1" y="331.9" font-size="14" fill="#646A73">手挑战</text>
+<rect x="650.2" y="128" width="204.8" height="230" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="830.9" cy="154" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="830.9" y="158.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="670.2" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">横向穿透生</text>
+<text x="670.2" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">产网</text>
+<text x="670.2" y="233.1" font-size="26" fill="#D83931" font-weight="bold">100% 穿透</text>
+<text x="670.2" y="265.9" font-size="14" fill="#646A73">冒用管理员公钥遍历内</text>
+<text x="670.2" y="287.9" font-size="14" fill="#646A73">层主机</text>
+<text x="670.2" y="309.9" font-size="14" fill="#646A73">绕过本机私钥口令保护</text>
+<text x="670.2" y="331.9" font-size="14" fill="#646A73">直连</text>
+<rect x="955.2" y="128" width="204.8" height="230" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="975.2" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">ProxyJump</text>
+<text x="975.2" y="196.3" font-size="18" fill="#1F2329" font-weight="bold"> 阻断</text>
+<text x="975.2" y="233.1" font-size="26" fill="#2EA121" font-weight="bold">0 套接字暴露</text>
+<text x="975.2" y="265.9" font-size="14" fill="#646A73">ssh -J 建立端到端加密</text>
+<text x="975.2" y="287.9" font-size="14" fill="#646A73">通道</text>
+<text x="975.2" y="309.9" font-size="14" fill="#646A73">跳板机仅做 TCP 字节流</text>
+<text x="975.2" y="331.9" font-size="14" fill="#646A73">转发</text>
+<polyline points="250.8,243 329.1,243" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="329.1,237 339.1,243 329.1,249" fill="#8F959E"/>
+<text x="294.9" y="234" font-size="12" fill="#646A73" text-anchor="middle">暴露代理通道</text>
+<polyline points="555.8,243 634.2,243" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634.2,237 644.2,243 634.2,249" fill="#8F959E"/>
+<text x="600" y="234" font-size="12" fill="#646A73" text-anchor="middle">代签认证断言</text>
+<polyline points="860.9,243 939.2,243" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="939.2,237 949.2,243 939.2,249" fill="#8F959E"/>
+<text x="905.1" y="234" font-size="12" fill="#646A73" text-anchor="middle">架构替换修复</text>
+<text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：OpenSSH ssh(1) 安全手册与 RFC 4254 连接协议规范</text>
+</svg>

@@ -1,0 +1,45 @@
+{
+  "type": "table",
+  "title": "网关密码套件按四级收敛，彻底清退静态 RSA 与 CBC 模式",
+  "subtitle": "依据 Mozilla Server Side TLS Modern/Intermediate 基线与 RFC 8996 / RFC 9325 整理（3.0 GHz 基准核）",
+  "source": "来源：IETF RFC 8446、RFC 8996、RFC 9325 与 Mozilla TLS Guidelines v5.7",
+  "highlight_row": 0,
+  "tone": "good",
+  "columns": [
+    "治理层级",
+    "代表密码套件名称",
+    "密钥交换与前向安全",
+    "单核加密与签名成本",
+    "生产网关策略"
+  ],
+  "rows": [
+    [
+      { "text": "L1 首选主力", "bold": true, "tone": "good" },
+      "TLS_AES_128_GCM_SHA256",
+      "X25519 / ECDHE（强制 PFS）",
+      "AES-NI 1.2 cpb",
+      "南北向与东西向默认开启"
+    ],
+    [
+      { "text": "L1 移动并行", "bold": true, "tone": "main" },
+      "TLS_CHACHA20_POLY1305_SHA256",
+      "X25519 / ECDHE（强制 PFS）",
+      "纯软 SIMD 2.5 cpb",
+      "客户端无 AES 指令时优选"
+    ],
+    [
+      { "text": "L2 兼容兜底", "bold": true, "tone": "contrast" },
+      "ECDHE-ECDSA-AES128-GCM-SHA256",
+      "TLS 1.2 ECDHE（具备 PFS）",
+      "签名 35 μs + 1.2 cpb",
+      "仅保留给存量 TLS 1.2 终端"
+    ],
+    [
+      { "text": "L4 红线禁令", "bold": true, "tone": "risk" },
+      "TLS_RSA_WITH_AES_128_CBC_SHA",
+      "静态 RSA（零前向安全）",
+      "解密 450 μs + CBC 填充",
+      "全网清零（防历史抓包破译）"
+    ]
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "type": "timeline",
+  "title": "CA 轮换必须先推全量双根信任包再切换新签发流",
+  "subtitle": "90 天窗口内的四阶段双根重叠（Old Root + New Root）零中断迁移甘特图（示意叶证 TTL ≤ 30 天）",
+  "source": "来源：SPIFFE Trust Bundle 轮换规范与零停机内部 PKI 迁移模型",
+  "axis": {
+    "min": 0,
+    "max": 90,
+    "ticks": [0, 15, 30, 45, 60, 75, 90],
+    "unit": " 天"
+  },
+  "lanes": [
+    {
+      "label": "验证端信任包",
+      "spans": [
+        { "start": 0, "end": 15, "text": "仅信 Old Root", "tone": "base" },
+        { "start": 15, "end": 75, "text": "Old + New 双根并存", "tone": "good", "emph": true },
+        { "start": 75, "end": 90, "text": "仅信 New Root", "tone": "main" }
+      ]
+    },
+    {
+      "label": "CA 签发工作流",
+      "spans": [
+        { "start": 0, "end": 45, "text": "Old CA 签发叶证（观察双根覆盖率 100%）", "tone": "base" },
+        { "start": 45, "end": 90, "text": "切流 New CA 签发叶证", "tone": "main" }
+      ]
+    },
+    {
+      "label": "存量旧叶证",
+      "spans": [
+        { "start": 0, "end": 45, "text": "全量存量旧叶证", "tone": "contrast" },
+        { "start": 45, "end": 75, "text": "30 天 TTL 自然排空", "tone": "contrast", "dashed": true }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 15, "label": "注入新根", "tone": "good" },
+    { "at": 45, "label": "切换签发", "tone": "main" },
+    { "at": 75, "label": "摘除旧根", "tone": "contrast" }
+  ],
+  "legend": [
+    { "label": "双根安全重叠窗", "tone": "good" },
+    { "label": "新 CA 主导态", "tone": "main" },
+    { "label": "存量旧叶证排空期", "tone": "contrast" }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "type": "layers",
+  "title": "Vault 密码学屏障确保底层 Raft 磁盘零明文",
+  "subtitle": "所有机密在跨越密码学屏障前已完成 AES-256-GCM 封装；BoltDB 与 Raft WAL 仅持久化密文块",
+  "source": "来源：HashiCorp Vault / OpenBao 安全模型与 Integrated Storage 架构文档",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "认证与审计层",
+      "note": "HTTP / gRPC 入口",
+      "tone": "base",
+      "items": [
+        { "label": "Auth 认证插件", "sub": "K8s / OIDC / AppRole" },
+        { "label": "ACL 策略引擎", "sub": "默认拒绝最小路径授权" },
+        { "label": "HMAC-SHA256 审计", "sub": "敏感字段哈希脱敏落盘" }
+      ]
+    },
+    {
+      "name": "引擎与租约层",
+      "note": "受保护内存区",
+      "tone": "main",
+      "items": [
+        { "label": "KV v2 静态引擎", "sub": "多版本密文与软删除" },
+        { "label": "Database 动态引擎", "sub": "按需即时建删库账号" },
+        { "label": "Expiration 管理器", "sub": "追踪 TTL 到期自动吊销" }
+      ]
+    },
+    {
+      "name": "密码学屏障",
+      "note": "AES-256-GCM 边界",
+      "tone": "good",
+      "items": [
+        { "label": "Keyring 密钥环", "sub": "驻留内存执行读写加解密" },
+        { "label": "Root Key 根密钥", "sub": "仅用于封装保护 Keyring" }
+      ]
+    },
+    {
+      "name": "解封保护机制",
+      "note": "启动解封单向门",
+      "tone": "main",
+      "items": [
+        { "label": "KMS Auto-Unseal", "sub": "云 KMS / HSM 包装根密钥" },
+        { "label": "Shamir 3-of-5 门限", "sub": "GF(2^8) 分片或恢复密钥" }
+      ]
+    },
+    {
+      "name": "Raft 持久层",
+      "note": "100% 密文落盘",
+      "tone": "base",
+      "items": [
+        { "label": "BoltDB B+Tree", "sub": "本地磁盘密文键值快照" },
+        { "label": "Raft WAL 日志", "sub": "3 或 5 节点 TLS 密文复制" }
+      ]
+    }
+  ]
+}

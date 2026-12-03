@@ -1,0 +1,115 @@
+{
+  "type": "compare",
+  "title": "内核模块崩溃宿主而系统调用钩子存在指针竞态窗口",
+  "subtitle": "三代 Linux 主机运行时安全底座的故障隔离边界与抗绕过能力对比；✓ 为现代内核推荐方案",
+  "source": "来源：Linux Kernel BPF 文档、USENIX Security 2021/2023 与 CrowdStrike 事故复盘",
+  "cards": [
+    {
+      "title": "传统内核模块 LKM",
+      "subtitle": "Ring 0 裸驱动挂载",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "缺陷致整机宕机",
+      "rows": [
+        [
+          "内核爆炸面",
+          {
+            "v": "越界致整机 Panic",
+            "tone": "risk"
+          }
+        ],
+        [
+          "抗竞态掉包",
+          "视挂钩位置而定"
+        ],
+        [
+          "同步阻断",
+          "内联返回错误码"
+        ],
+        [
+          "内核兼容性",
+          {
+            "v": "强绑 ABI 易断链",
+            "tone": "risk"
+          }
+        ]
+      ]
+    },
+    {
+      "title": "系统调用 eBPF",
+      "subtitle": "raw_syscalls / kprobe",
+      "id": "②",
+      "icon": "✗",
+      "verdict": "有内存竞态绕过",
+      "rows": [
+        [
+          "内核爆炸面",
+          {
+            "v": "校验器拦越界死循环",
+            "tone": "good"
+          }
+        ],
+        [
+          "抗竞态掉包",
+          {
+            "v": "用户指针易被篡改",
+            "tone": "risk"
+          }
+        ],
+        [
+          "同步阻断",
+          {
+            "v": "异步杀存逃逸窗口",
+            "tone": "risk"
+          }
+        ],
+        [
+          "内核兼容性",
+          {
+            "v": "CO-RE 一次编译",
+            "tone": "good"
+          }
+        ]
+      ]
+    },
+    {
+      "title": "LSM-BPF 钩子",
+      "subtitle": "Linux 5.7+ · Tetragon",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "推荐内联阻断底座",
+      "rows": [
+        [
+          "内核爆炸面",
+          {
+            "v": "有界指令集零 Panic",
+            "tone": "good"
+          }
+        ],
+        [
+          "抗竞态掉包",
+          {
+            "v": "验内核已拷贝结构体",
+            "tone": "good"
+          }
+        ],
+        [
+          "同步阻断",
+          {
+            "v": "内联 -EPERM / 杀进程",
+            "tone": "good"
+          }
+        ],
+        [
+          "内核兼容性",
+          {
+            "v": "BTF 自省稳定挂载",
+            "tone": "good"
+          }
+        ]
+      ]
+    }
+  ]
+}

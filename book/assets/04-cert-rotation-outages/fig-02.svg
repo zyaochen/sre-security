@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 547" width="1200" height="547">
+<rect x="0" y="0" width="1200" height="547" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">ACME 三种挑战按网络暴露面与通配符需求分工选型</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">RFC 8555 与 RFC 8737 定义的域名控制权验证（DCV）机制对比</text>
+<rect x="40" y="128" width="357.3" height="355" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ HTTP-01 挑战</text>
+<rect x="90" y="181" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="158.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">仅限公网单域名网关</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">明文路径文件校验</text>
+<line x1="60" y1="276" x2="377.3" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="310" font-size="14" fill="#646A73">验证端口</text>
+<text x="377.3" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">TCP 80 端口</text>
+<line x1="60" y1="324" x2="377.3" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="348" font-size="14" fill="#646A73">通配符支持</text>
+<text x="377.3" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">不支持 *.example.com</text>
+<line x1="60" y1="362" x2="377.3" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="386" font-size="14" fill="#646A73">隔离网可用</text>
+<text x="377.3" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">否（需公网回源可达）</text>
+<line x1="60" y1="400" x2="377.3" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="424" font-size="14" fill="#646A73">凭据爆炸面</text>
+<text x="377.3" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">低（仅改临时路由）</text>
+<text x="60" y="461.7" font-size="12" fill="#646A73">Anycast 多活需共享挑战存储或统一回源</text>
+<rect x="421.3" y="128" width="357.3" height="355" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="433.3" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ DNS-01（CNAME 委</text>
+<text x="471.3" y="199.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">派）</text>
+<rect x="471.3" y="212" width="149.2" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="545.9" y="228.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">生产通配符与私网首选</text>
+<text x="471.3" y="254.6" font-size="13" fill="#646A73">TXT _acme-challenge</text>
+<line x1="441.3" y1="276" x2="758.7" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="310" font-size="14" fill="#646A73">验证端口</text>
+<text x="758.7" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">UDP/TCP 53 权威解析</text>
+<line x1="441.3" y1="324" x2="758.7" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="348" font-size="14" fill="#646A73">通配符支持</text>
+<text x="758.7" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">支持 *.example.com</text>
+<line x1="441.3" y1="362" x2="758.7" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="386" font-size="14" fill="#646A73">隔离网可用</text>
+<text x="758.7" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">是（工作负载零入站暴露）</text>
+<line x1="441.3" y1="400" x2="758.7" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="424" font-size="14" fill="#646A73">凭据爆炸面</text>
+<text x="758.7" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">CNAME 隔离至独立验证域</text>
+<text x="441.3" y="461.7" font-size="12" fill="#646A73">严禁给业务集群直接下发主域根 DNS 写令牌</text>
+<rect x="802.7" y="128" width="357.3" height="355" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ TLS-ALPN-01 挑战</text>
+<rect x="852.7" y="181" width="132.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="919" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">禁 80 端口边缘节点</text>
+<text x="852.7" y="223.6" font-size="13" fill="#646A73">acme-tls/1 专用扩展</text>
+<line x1="822.7" y1="276" x2="1140" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="310" font-size="14" fill="#646A73">验证端口</text>
+<text x="1140" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">TCP 443 端口</text>
+<line x1="822.7" y1="324" x2="1140" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="348" font-size="14" fill="#646A73">通配符支持</text>
+<text x="1140" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">不支持 *.example.com</text>
+<line x1="822.7" y1="362" x2="1140" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="386" font-size="14" fill="#646A73">隔离网可用</text>
+<text x="1140" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">否（需公网 443 可达）</text>
+<line x1="822.7" y1="400" x2="1140" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="424" font-size="14" fill="#646A73">凭据爆炸面</text>
+<text x="1140" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">低（网关内存自签验证证）</text>
+<text x="822.7" y="461.7" font-size="12" fill="#646A73">需 L7 代理原生识别 acme-tls/1 协议标识</text>
+<text x="40" y="523" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 8555 §8 与 RFC 8737 规范整理</text>
+</svg>

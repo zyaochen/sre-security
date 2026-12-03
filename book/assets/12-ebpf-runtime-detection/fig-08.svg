@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">低基率下千分之一误报使告警精确率跌至 0.10%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">日均 10^8 次安全事件、真实攻击基率 p = 10^-6 下，单事件假阳性率 FPR 对告警精确率 PPV 的支配效应</text>
+<text x="40" y="140" font-size="12" fill="#646A73">阳性预测值 PPV (%)</text>
+<line x1="79.6" y1="452" x2="985.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="985.5" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="985.5" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="985.5" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="985.5" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="985.5" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">10^-3 (0.1%)</text>
+<text x="306.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">10^-4 (0.01%)</text>
+<text x="532.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">10^-5</text>
+<text x="759" y="474" font-size="12" fill="#646A73" text-anchor="middle">10^-6</text>
+<text x="985.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">10^-7</text>
+<text x="532.6" y="498" font-size="12" fill="#646A73" text-anchor="middle">单事件假阳性率 FPR（基率 p = 10^-6）</text>
+<polyline points="79.6,451.7 306.1,449.1 532.6,425 759,302.8 985.5,179.5" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="451.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="441.7" font-size="12" fill="#245BDB" font-weight="bold">0.1</text>
+<circle cx="306.1" cy="449.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="306.1" y="437.1" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">0.98</text>
+<circle cx="532.6" cy="425" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="532.6" y="447" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">9.01</text>
+<circle cx="759" cy="302.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="767" y="322.8" font-size="12" fill="#245BDB" font-weight="bold">49.75</text>
+<circle cx="985.5" cy="179.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="997.5" y="180.5" font-size="13" fill="#245BDB" font-weight="bold">告警精确率 PPV (%)</text>
+<text x="997.5" y="196.5" font-size="12" fill="#245BDB">90.83</text>
+<text x="751" y="292.8" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="end">叠加祖先树收敛后及格线</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Stefan Axelsson (RAID 1999) 与仓库 tools/arith.py base_rate 复算</text>
+</svg>

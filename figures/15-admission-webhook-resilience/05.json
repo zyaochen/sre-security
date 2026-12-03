@@ -1,0 +1,36 @@
+{
+  "type": "layers",
+  "title": "进程内 CEL 将准入求值从跨网毫秒级压至微秒级",
+  "subtitle": "ValidatingAdmissionPolicy 嵌入 API Server 内存执行，消除跨网调用与 CPU 无界回溯风险",
+  "source": "来源：Kubernetes KEP-3488 ValidatingAdmissionPolicy 与 CEL 预算规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "编译缓存层",
+      "note": "API 内存 · 静态推导",
+      "tone": "main",
+      "items": [
+        { "label": "AST 静态类型推导", "sub": "对照 OpenAPI Schema 拦语法错" },
+        { "label": "字节码驻留缓存", "sub": "写入时编译一次避免重复解析" }
+      ]
+    },
+    {
+      "name": "成本预算层",
+      "note": "线性上界 · 步数熔断",
+      "tone": "good",
+      "items": [
+        { "label": "单次 1,000,000 步上限", "sub": "禁无界循环与递归防慢表达式" },
+        { "label": "整请求 10,000,000 总预算", "sub": "15 μs–80 μs 求值 · 3 s 硬截止" }
+      ]
+    },
+    {
+      "name": "绑定执行层",
+      "note": "0 网络跳数 · 零自锁",
+      "tone": "base",
+      "items": [
+        { "label": "paramKind 本地缓存", "sub": "Informer 读参数 CRD 不走外网" },
+        { "label": "Deny / Warn / Audit", "sub": "按命名空间分层绑定灰度策略" }
+      ]
+    }
+  ]
+}

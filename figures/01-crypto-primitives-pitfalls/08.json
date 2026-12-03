@@ -1,0 +1,23 @@
+{
+  "type": "sequence",
+  "title": "混合 ClientHello 跨出单包 1460 B 后，老旧中间件丢包卡死握手",
+  "subtitle": "TLS 1.3 X25519MLKEM768 (0x11EC) 双重密钥协商与中间件分片不兼容排障路径",
+  "source": "来源：IETF draft-ietf-tls-ecdhe-mlkem 与 Cloudflare 2024 测量",
+  "actors": [
+    { "name": "客户端", "sub": "Chrome / BoringSSL", "tone": "main" },
+    { "name": "老旧中间件", "sub": "DPI / 状态防火墙", "tone": "risk" },
+    { "name": "边缘网关", "sub": "Nginx / Envoy 接入", "tone": "good" }
+  ],
+  "messages": [
+    { "from": "客户端", "to": "老旧中间件", "text": "ClientHello 携 1216 B 混合公钥（拆成 2 个 TCP 段）" },
+    { "from": "老旧中间件", "to": "老旧中间件", "text": "缓冲写死单包 1460 B，丢弃第 2 段或回 RST" },
+    { "from": "客户端", "to": "客户端", "text": "探测超时触发回退告警，定位并升级中间件" },
+    { "from": "客户端", "to": "边缘网关", "text": "放行后送达 X25519 (32 B) + ML-KEM-768 (1184 B)" },
+    { "from": "边缘网关", "to": "客户端", "text": "ServerHello 回传 32 B + 1088 B 密文（共 1120 B）", "reply": true },
+    { "from": "客户端", "to": "边缘网关", "text": "HKDF 拼接两段共享秘密，任一算法未破即保机密" }
+  ],
+  "sections": [
+    { "at": 0, "label": "异常路径：中间件假设 ClientHello 永不跨 TCP 段" },
+    { "at": 3, "label": "正常路径：经典与格密码共享秘密串联派生会话密钥" }
+  ]
+}

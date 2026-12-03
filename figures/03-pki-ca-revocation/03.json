@@ -1,0 +1,36 @@
+{
+  "type": "graph",
+  "title": "交叉签名双路径在旧版 OpenSSL 1.0.2 下因过期根短路报错",
+  "subtitle": "服务端下发兼容旧安卓的交叉签名证书链后，缺少 X509_V_FLAG_TRUSTED_FIRST 的客户端会一路追到已过期根而握手失败",
+  "source": "来源：Let's Encrypt DST Root CA X3 2021-09-30 过期复盘与 OpenSSL 验证器行为",
+  "stages": [
+    {
+      "name": "服务端证书链",
+      "nodes": [
+        { "id": "leaf", "title": "业务叶证书", "sub": "api.example.org" },
+        { "id": "r3", "title": "中间 CA R3", "sub": "ISRG Root X1 签发" }
+      ]
+    },
+    {
+      "name": "双候选锚路径",
+      "nodes": [
+        { "id": "self_x1", "title": "自签 ISRG X1", "sub": "本地信任库 · 2035 到期", "tone": "main" },
+        { "id": "cross_x1", "title": "交叉签 ISRG X1", "sub": "随链下发 · DST 签发", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "验证器结局",
+      "nodes": [
+        { "id": "modern_ok", "title": "现代验证器放行", "sub": "OpenSSL ≥ 1.1.0 短路成功", "tone": "good" },
+        { "id": "legacy_fail", "title": "DST Root CA X3", "sub": "2021-09-30 过期 · 1.0.2 报错", "tone": "risk", "emph": true }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "leaf", "to": "r3", "label": "AKI 指向 R3" },
+    { "from": "r3", "to": "self_x1", "label": "优先查信任库" },
+    { "from": "r3", "to": "cross_x1", "label": "沿链继续上溯" },
+    { "from": "self_x1", "to": "modern_ok", "label": "TRUSTED_FIRST" },
+    { "from": "cross_x1", "to": "legacy_fail", "label": "CERT_HAS_EXPIRED" }
+  ]
+}

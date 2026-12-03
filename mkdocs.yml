@@ -1,0 +1,87 @@
+# Online edition of book/, published to GitHub Pages by .github/workflows/pages.yml.
+# Local preview: pip install -r docs-site/requirements.txt && mkdocs serve
+site_name: SRE-Security
+site_url: https://zyaochen.github.io/sre-security/
+site_description: SRE 的安全与韧性工程体系：从工程密码学与全网 PKI/TLS、零信任工作负载身份与动态机密、Linux 内核权限与 eBPF 入侵检测、Kubernetes 准入防死锁与软件供应链签名，讲到 GPU 机密计算、模型权重防泄漏与 AI Agent 安全沙箱。22 篇，附安全排障清单与复算脚本。
+repo_url: https://github.com/zyaochen/sre-security
+repo_name: zyaochen/sre-security
+edit_uri: blob/main/book/
+docs_dir: book
+site_dir: site
+copyright: <a href="https://zyaochen.github.io/">zyaochen</a> · MIT
+
+theme:
+  name: material
+  custom_dir: docs-site/overrides
+  language: zh
+  features:
+    - navigation.instant
+    - navigation.instant.progress
+    - navigation.sections
+    - navigation.path
+    - navigation.footer
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - content.action.view
+    - content.code.copy
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-night, name: 切换到暗色 }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-sunny, name: 切换到亮色 }
+  font: false
+  icon:
+    repo: fontawesome/brands/github
+
+plugins:
+  - search:
+      # lunr.zh needs a server-side segmenter; split on every CJK character instead.
+      lang: en
+      separator: '[\s\u200b\-_,:!=\[\]()"`/]+|\.(?!\d)|&[lg]t;|(?!\b)(?=[A-Z][a-z])|(?<=[\u3400-\u9fff])|(?=[\u3400-\u9fff])'
+
+hooks:
+  - docs-site/hooks.py
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - md_in_html
+  - admonition
+  - footnotes
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify {kwds: {case: lower}}
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: math
+          class: arithmatex
+          format: !!python/object/apply:pymdownx.arithmatex.arithmatex_fenced_format {kwds: {mode: generic, tag: pre}}
+  - pymdownx.arithmatex:
+      generic: true
+      inline_syntax: [round]
+      block_syntax: [dollar, square]
+
+extra:
+  katex: true
+  repo_prefix: "book"
+  nav_stages:
+    密码与证书: 密码与证书层 · 工程密码学、TLS/mTLS、内部 PKI、自动轮换与 HSM 信封加密
+    身份与机密: 身份与机密层 · OIDC/FIDO2、SPIFFE 零信任身份、IAM/OPA 鉴权与动态机密
+    主机与内核: 主机与内核层 · Linux 最小特权、LSM/Seccomp 沙箱、eBPF 检测与跳板机审计
+    云原生与供应链: 云原生与供应链层 · K8s 控制面加固、准入防死锁、SLSA/Sigstore 与边缘 WAF
+    AI 安全与韧性: AI 安全与韧性层 · GPU 机密计算 TEE、模型供应链防毒与 Agent 执行护栏
+    索引: 索引 · 安全与韧性 Runbook 总表、公开安全故障库与安全工程算术速查
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/zyaochen

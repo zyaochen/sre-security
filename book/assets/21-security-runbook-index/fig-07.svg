@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
+<rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">十六年 18 起公开安全与控制面大故障的六个演进断代</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">串联 2008-2024 年密码熵源、证书吊销、供应链投毒与内核失控标志事件</text>
+<line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="133.3" y1="269" x2="133.3" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="40" y="128" width="282.5" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="133.3" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="56" y="156.6" font-size="13" fill="#646A73" font-weight="bold">2008-2018</text>
+<text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">弱熵源与早期云裸奔</text>
+<text x="56" y="205.6" font-size="13" fill="#646A73">Debian 熵池坍缩至 32,767</text>
+<text x="56" y="225.6" font-size="13" fill="#646A73">O2 3,200 万断网 · Tesla 控制台</text>
+<line x1="320" y1="285" x2="320" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="178.7" y="305" width="282.5" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="320" cy="277" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="194.7" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">2019-2020</text>
+<text x="194.7" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">正则打满与证书雪崩</text>
+<text x="194.7" y="382.6" font-size="13" fill="#646A73">Cloudflare WAF CPU 100% 停 27 min</text>
+<text x="194.7" y="402.6" font-size="13" fill="#646A73">Capital One · Spotify 断流 65 min</text>
+<line x1="506.7" y1="269" x2="506.7" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="365.4" y="128" width="282.5" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="506.7" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="381.4" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2020-2021</text>
+<text x="381.4" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">吊销拥塞与构建投毒</text>
+<text x="381.4" y="205.6" font-size="13" fill="#646A73">macOS ocspd · DST Root X3 过期</text>
+<text x="381.4" y="225.6" font-size="13" fill="#646A73">SolarWinds 18,000 家 · Codecov</text>
+<line x1="693.3" y1="285" x2="693.3" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="552.1" y="305" width="282.5" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="693.3" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="568.1" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2021-2022</text>
+<text x="568.1" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">零日风暴与准入死锁</text>
+<text x="568.1" y="382.6" font-size="13" fill="#646A73">Log4Shell CVE-2021-44228 席卷</text>
+<text x="568.1" y="402.6" font-size="13" fill="#646A73">K8s Fail Webhook 锁死系统空间</text>
+<line x1="880" y1="269" x2="880" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="738.7" y="128" width="282.5" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="880" cy="277" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="754.7" y="156.6" font-size="13" fill="#D46B08" font-weight="bold">2023</text>
+<text x="754.7" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">CI 轮换与签名密钥失窃</text>
+<text x="754.7" y="205.6" font-size="13" fill="#646A73">CircleCI 全平台客户机密大轮换</text>
+<text x="754.7" y="225.6" font-size="13" fill="#646A73">Storm-0558 签名密钥跨云伪造</text>
+<line x1="1066.7" y1="285" x2="1066.7" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="877.5" y="305" width="282.5" height="121" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="milestone"/>
+<circle cx="1066.7" cy="277" r="13" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1"/>
+<circle cx="1066.7" cy="277" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
+<text x="893.5" y="333.6" font-size="13" fill="#245BDB" font-weight="bold">2024</text>
+<text x="893.5" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">上游潜伏与内核蓝屏</text>
+<text x="893.5" y="382.6" font-size="13" fill="#646A73">xz 500 ms 后门 · ShadowRay 沦陷</text>
+<text x="893.5" y="402.6" font-size="13" fill="#646A73">CrowdStrike 850 万台主机死锁</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：本文第 5 章 18 起公开安全与可用性故障案例库</text>
+</svg>

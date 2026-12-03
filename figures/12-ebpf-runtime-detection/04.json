@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "LSM-BPF 在内核拷贝完成后同步阻断恶意执行",
+  "subtitle": "挂载于 security_bprm_check 与 security_file_open，直接核验不可变内核对象并内联裁决",
+  "source": "来源：Linux Kernel KRSI (LSM-BPF) 补丁集与 Cilium Tetragon 架构文档",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "拷入内核空间",
+      "lines": [
+        "getname_flags 锁入内核页",
+        "构造 linux_binprm 对象"
+      ],
+      "metric": "隔离用户页",
+      "tone": "base"
+    },
+    {
+      "title": "触发 LSM 钩子",
+      "lines": [
+        "security_bprm_check 拦截",
+        "提取真实 dentry 与 inode"
+      ],
+      "metric": "零竞态窗口",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "内核态选择器匹配",
+      "lines": [
+        "核对进程谱系与命名空间",
+        "无需往返用户态守护进程"
+      ],
+      "metric": "350 ns",
+      "tone": "main"
+    },
+    {
+      "title": "内联同步裁决",
+      "lines": [
+        "返回 -EPERM 拒止调用",
+        "或同步发 SIGKILL 终结"
+      ],
+      "metric": "0 指令逃逸",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "切断用户态二次改写",
+    "直读 struct file",
+    "上 CPU 前原地阻断"
+  ]
+}

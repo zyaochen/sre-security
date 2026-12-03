@@ -1,0 +1,54 @@
+{
+  "type": "compare",
+  "title": "ACME 三种挑战按网络暴露面与通配符需求分工选型",
+  "subtitle": "RFC 8555 与 RFC 8737 定义的域名控制权验证（DCV）机制对比",
+  "source": "来源：IETF RFC 8555 §8 与 RFC 8737 规范整理",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "HTTP-01 挑战",
+      "subtitle": "明文路径文件校验",
+      "tone": "base",
+      "verdict": "仅限公网单域名网关",
+      "rows": [
+        ["验证端口", "TCP 80 端口"],
+        ["通配符支持", "不支持 *.example.com"],
+        ["隔离网可用", "否（需公网回源可达）"],
+        ["凭据爆炸面", "低（仅改临时路由）"]
+      ],
+      "foot": "Anycast 多活需共享挑战存储或统一回源"
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "DNS-01（CNAME 委派）",
+      "subtitle": "TXT _acme-challenge",
+      "tone": "main",
+      "primary": true,
+      "verdict": "生产通配符与私网首选",
+      "rows": [
+        ["验证端口", "UDP/TCP 53 权威解析"],
+        ["通配符支持", "支持 *.example.com"],
+        ["隔离网可用", "是（工作负载零入站暴露）"],
+        ["凭据爆炸面", "CNAME 隔离至独立验证域"]
+      ],
+      "foot": "严禁给业务集群直接下发主域根 DNS 写令牌"
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "TLS-ALPN-01 挑战",
+      "subtitle": "acme-tls/1 专用扩展",
+      "tone": "base",
+      "verdict": "禁 80 端口边缘节点",
+      "rows": [
+        ["验证端口", "TCP 443 端口"],
+        ["通配符支持", "不支持 *.example.com"],
+        ["隔离网可用", "否（需公网 443 可达）"],
+        ["凭据爆炸面", "低（网关内存自签验证证）"]
+      ],
+      "foot": "需 L7 代理原生识别 acme-tls/1 协议标识"
+    }
+  ]
+}

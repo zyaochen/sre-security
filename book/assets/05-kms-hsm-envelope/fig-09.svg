@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">线上解密报错先看错误码分流限流退避与破窗切换</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">严禁对权限与密文校验错误盲目重试；遇到 429 限流立即拉长缓存软 TTL，区域断连在 15 s 内切副本密钥</text>
+<rect x="101.7" y="313.8" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="201.7" y="338.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">KMS 解密异常告警</text>
+<text x="201.7" y="358.4" font-size="12" fill="#646A73" text-anchor="middle">5 min 内定界止血</text>
+<polyline points="301.7,343.2 381.7,343.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="381.7,193 381.7,493.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="381.7,193 461.7,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="461.7" y="163.5" width="236.6" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="580" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Throttling / HTTP 429</text>
+<text x="580" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">触碰 1,500–50,000 QPS 配额</text>
+<polyline points="698.3,193 778.3,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.3,157.5 778.3,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.3,157.5 858.3,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.3" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="978.3" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">拉长 DEK 软过期窗口</text>
+<text x="978.3" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">300 s 临时扩至 3,600 s</text>
+<polyline points="778.3,228.5 858.3,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.3" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="978.3" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">全抖动退避 + 单飞合并</text>
+<text x="978.3" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">60 s 窗口压至 67 QPS</text>
+<polyline points="381.7,335 461.7,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="461.7" y="305.5" width="236.6" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="580" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">InvalidCiphertext 报错</text>
+<text x="580" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">AAD 不匹配或密文损坏</text>
+<polyline points="698.3,335 778.3,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.3,299.5 778.3,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.3,299.5 858.3,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.3" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="978.3" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">立即停止重试防打爆配额</text>
+<text x="978.3" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">核对 Encryption Context</text>
+<polyline points="778.3,370.5 858.3,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.3" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="978.3" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">校验 256-bit 密钥承诺</text>
+<text x="978.3" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">排查跨租户混淆或篡改</text>
+<polyline points="381.7,493.5 461.7,493.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="461.7" y="464" width="236.6" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="488.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">端点超时或黑启动锁死</text>
+<text x="580" y="508.7" font-size="12" fill="#646A73" text-anchor="middle">区域断网或循环依赖</text>
+<polyline points="698.3,493.5 778.3,493.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.3,452.5 778.3,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="778.3,452.5 858.3,452.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.3" y="412" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="978.3" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">切 Multi-Region 副本</text>
+<text x="978.3" y="458.9" font-size="14" fill="#1F2329" text-anchor="middle">密钥</text>
+<text x="978.3" y="478.7" font-size="12" fill="#646A73" text-anchor="middle">15 s 熔断切异地 KMS</text>
+<polyline points="778.3,534.5 858.3,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="858.3" y="505" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="978.3" y="529.9" font-size="14" fill="#1F2329" text-anchor="middle">启动 Shamir 离线破窗</text>
+<text x="978.3" y="549.7" font-size="12" fill="#646A73" text-anchor="middle">3-of-5 智能卡恢复 Tier-0</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：本书第 6 章 KMS 应急排障 Runbook</text>
+</svg>

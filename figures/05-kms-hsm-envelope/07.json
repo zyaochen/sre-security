@@ -1,0 +1,36 @@
+{
+  "type": "cycle",
+  "title": "KMS 与底座存储身份互锁会在机房冷启动时闭环死锁",
+  "subtitle": "日常热态各层靠内存缓存维持运转；一旦全机房掉电黑启动，五层控制面互等对方先就绪",
+  "source": "来源：数据中心全站黑启动（Black Start）循环依赖故障模型",
+  "center": "黑启动循环等待死锁",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "KMS 服务待启动",
+      "sub": "需读配置库并调 IAM 鉴权",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "IAM 与身份网关",
+      "sub": "需连元数据库拉取策略",
+      "tone": "base"
+    },
+    {
+      "title": "元数据库与 etcd",
+      "sub": "数据卷开启 KMS 静态加密",
+      "tone": "base"
+    },
+    {
+      "title": "分布式块存储控制面",
+      "sub": "挂载卷需调 KMS Decrypt",
+      "tone": "base"
+    },
+    {
+      "title": "核心网 SDN 与 DNS",
+      "sub": "控制器镜像盘依赖 KMS 解封",
+      "tone": "base"
+    }
+  ]
+}

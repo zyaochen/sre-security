@@ -1,0 +1,37 @@
+{
+  "type": "bars",
+  "title": "默认 10 s 超时在 50 QPS 下打穿 200 并发池上限",
+  "subtitle": "单下游 Webhook 黑洞挂死时 API Server 积压挂起请求数对比（50 QPS 准入写流量算例）",
+  "source": "来源：tools/arith.py webhook_avail 4 0.999 {10,5,3,2} 50 200 复算结果",
+  "unit": " 挂起请求",
+  "ref": {
+    "value": 200,
+    "label": "API Server 默认变更并发上限 200"
+  },
+  "rows": [
+    {
+      "label": "10 s 默认超时（50 QPS）",
+      "value": 500,
+      "tone": "risk",
+      "note": "占上限 250.0% · 4 s 触发全局 429"
+    },
+    {
+      "label": "5 s 半程超时（50 QPS）",
+      "value": 250,
+      "tone": "risk",
+      "note": "占上限 125.0% · 仍越过 200 红线"
+    },
+    {
+      "label": "3 s 生产上限（50 QPS）",
+      "value": 150,
+      "tone": "contrast",
+      "note": "占上限 75.0% · 留出 25.0% 余量"
+    },
+    {
+      "label": "2 s 严苛上限（50 QPS）",
+      "value": 100,
+      "tone": "good",
+      "note": "占上限 50.0% · 配合 APF 队列隔离"
+    }
+  ]
+}

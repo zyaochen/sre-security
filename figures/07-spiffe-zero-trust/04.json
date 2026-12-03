@@ -1,0 +1,74 @@
+{
+  "type": "sequence",
+  "title": "节点硬件证明与内核凭据反查消除零号机密落盘",
+  "subtitle": "SPIRE 两级证明链将硬件或云平台信任根延伸至容器进程，全程 0 个预置静态密钥",
+  "source": "来源：CNCF SPIRE 架构规范与 Linux unix(7) SO_PEERCRED 手册",
+  "actors": [
+    {
+      "name": "SPIRE Server",
+      "sub": "注册表与签发 CA",
+      "tone": "main"
+    },
+    {
+      "name": "SPIRE Agent",
+      "sub": "每节点守护进程",
+      "tone": "main"
+    },
+    {
+      "name": "内核与 Kubelet",
+      "sub": "SO_PEERCRED / Pod 信息",
+      "tone": "good"
+    },
+    "业务 Pod 进程"
+  ],
+  "messages": [
+    {
+      "from": "SPIRE Agent",
+      "to": "SPIRE Server",
+      "text": "提交 TPM 2.0 硬件签名或 K8s PSAT（600 s）"
+    },
+    {
+      "from": "SPIRE Server",
+      "to": "SPIRE Server",
+      "text": "向云 API / TokenReview 验真节点身份"
+    },
+    {
+      "from": "SPIRE Server",
+      "to": "SPIRE Agent",
+      "text": "签发节点 X.509-SVID 并同步本机注册条目",
+      "reply": true
+    },
+    {
+      "from": "业务 Pod 进程",
+      "to": "SPIRE Agent",
+      "text": "经本地 UDS 调 FetchX509SVID（0 预置凭证）"
+    },
+    {
+      "from": "SPIRE Agent",
+      "to": "内核与 Kubelet",
+      "text": "getsockopt 读取 PID/UID 并查 cgroup 与 Pod 标签"
+    },
+    {
+      "from": "内核与 Kubelet",
+      "to": "SPIRE Agent",
+      "text": "返回不可伪造的 ns / sa / 镜像摘要选择器",
+      "reply": true
+    },
+    {
+      "from": "SPIRE Agent",
+      "to": "业务 Pod 进程",
+      "text": "匹配条目流式推送 3600 s SVID 与 Trust Bundle",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "第一级：节点证明（Node Attestation）"
+    },
+    {
+      "at": 3,
+      "label": "第二级：工作负载证明（Workload Attestation）"
+    }
+  ]
+}

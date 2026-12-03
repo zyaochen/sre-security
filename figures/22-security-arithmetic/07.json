@@ -1,0 +1,46 @@
+{
+  "type": "bars",
+  "title": "30 字节恶意输入触发指数回溯，单次匹配退化至 5.3687 秒",
+  "subtitle": "RE2 线性自动机（8 ns/B）与回溯型 NFA（5 ns/step，O(2^n)）耗时对比（log10，单位 μs）",
+  "source": "来源：Cox 2007 与 tools/arith.py redos 复算输出",
+  "unit": " μs",
+  "log": true,
+  "rows": [
+    {
+      "label": "RE2 线性匹配 (n=30)",
+      "value": 0.24,
+      "tone": "good",
+      "note": "0.240 μs"
+    },
+    {
+      "label": "回溯 NFA (n=16)",
+      "value": 327.7,
+      "tone": "base",
+      "note": "0.0003 s (2,560x)"
+    },
+    {
+      "label": "回溯 NFA (n=20)",
+      "value": 5242.9,
+      "tone": "main",
+      "note": "0.0052 s (32,768x)"
+    },
+    {
+      "label": "回溯 NFA (n=24)",
+      "value": 83886.1,
+      "tone": "contrast",
+      "note": "0.0839 s (436,907x)"
+    },
+    {
+      "label": "回溯 NFA (n=28)",
+      "value": 1342177.3,
+      "tone": "risk",
+      "note": "1.3422 s"
+    },
+    {
+      "label": "回溯 NFA (n=30)",
+      "value": 5368709.1,
+      "tone": "risk",
+      "note": "5.3687 s (22,369,621x)"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "type": "line",
+  "title": "共享前缀缓存造成首字节时延差泄露跨租户提示词",
+  "subtitle": "128k 输入下未命中重算需 2,800 ms 而跨租户命中仅 78 ms，缓存键必须强绑租户 HMAC",
+  "source": "来源：PromptCache 时延侧信道公开研究（NDSS '25）与本文算例参数",
+  "x": {
+    "labels": ["4k", "16k", "32k", "64k", "128k"],
+    "title": "探测前缀长度（输入 Tokens）"
+  },
+  "y": {
+    "title": "首字节时延 TTFT",
+    "min": 0,
+    "max": 3000,
+    "unit": " ms"
+  },
+  "series": [
+    {
+      "name": "租户 HMAC 隔离（未命中重算）",
+      "values": [110, 380, 740, 1450, 2800],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "跨租户全局复用（命中泄露）",
+      "values": [28, 35, 42, 55, 78],
+      "tone": "risk",
+      "labels": true
+    }
+  ]
+}

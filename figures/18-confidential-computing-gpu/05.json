@@ -1,0 +1,36 @@
+{
+  "type": "graph",
+  "title": "H100 经明文弹跳缓冲加密搬运而 B200 实现线速直通",
+  "subtitle": "Hopper 依赖 CPU 软加密拷贝至共享缓冲再走 DMA；Blackwell 借 PCIe IDE 与 NVLink 加密消除拷贝墙",
+  "source": "来源：NVIDIA H100 & Blackwell Confidential Computing 架构白皮书",
+  "stages": [
+    {
+      "name": "CVM 内存域",
+      "nodes": [
+        { "id": "cvm_priv", "title": "CVM 私有内存", "sub": "权重分块与推理上下文", "tone": "main" },
+        { "id": "bounce", "title": "共享弹跳缓冲", "sub": "H100 经 CPU AES-GCM 拷贝", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "PCIe 互连链路",
+      "nodes": [
+        { "id": "h100_dma", "title": "H100 密文 DMA", "sub": "软加密受限于 14 GB/s", "tone": "risk", "emph": true },
+        { "id": "b200_ide", "title": "B200 TEE-I/O", "sub": "PCIe IDE 硬件直通 56 GB/s", "tone": "good" }
+      ]
+    },
+    {
+      "name": "GPU 受保护域",
+      "nodes": [
+        { "id": "h100_ce", "title": "H100 SEC2/CE", "sub": "SPDM 会话 + HBM3 防火墙", "tone": "base" },
+        { "id": "b200_nv", "title": "B200 8 卡机密域", "sub": "NVLink 线速加密 1.8 TB/s", "tone": "good" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "cvm_priv", "to": "bounce", "label": "H100 软加密" },
+    { "from": "bounce", "to": "h100_dma", "label": "共享页 DMA" },
+    { "from": "h100_dma", "to": "h100_ce", "label": "CE 验签解密" },
+    { "from": "cvm_priv", "to": "b200_ide", "label": "B200 零弹跳" },
+    { "from": "b200_ide", "to": "b200_nv", "label": "TDISP 硬件隔离" }
+  ]
+}

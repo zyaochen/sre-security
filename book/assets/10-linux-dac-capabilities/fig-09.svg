@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 647" width="1200" height="647">
+<rect x="0" y="0" width="1200" height="647" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">runc 两代经典逃逸均借 /proc 伪文件跨出容器根边界</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">CVE-2019-5736 覆写宿主机二进制，CVE-2024-21626 沿未关闭的 fd=7 攀爬宿主机根目录</text>
+<line x1="226.7" y1="186" x2="226.7" y2="583" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="126.7" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="226.7" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">恶意容器负载</text>
+<line x1="600" y1="186" x2="600" y2="583" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">宿主机 runc 进程</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">容器初始化与 exec</text>
+<line x1="973.3" y1="186" x2="973.3" y2="583" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="873.3" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
+<text x="973.3" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">宿主机 VFS 与 /proc</text>
+<text x="973.3" y="172" font-size="12" fill="#646A73" text-anchor="middle">二进制与目录句柄</text>
+<rect x="40" y="204" width="216.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="148.3" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">CVE-2019-5736 覆写宿主机 runc</text>
+<line x1="264.6" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="236.7" y="254.6" font-size="13" fill="#1F2329">篡改入口为 #!/proc/self/exe</text>
+<polyline points="226.7,263 252.7,263 252.7,281 240.7,281" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="240.7,275 230.7,281 240.7,287" fill="#8F959E"/>
+<text x="590" y="321.6" font-size="13" fill="#1F2329" text-anchor="end">runc exec 入命名空间重执行自身</text>
+<polyline points="600,330 238.7,330" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="238.7,324 228.7,330 238.7,336" fill="#8F959E"/>
+<text x="236.7" y="362.6" font-size="13" fill="#1F2329">只读占住句柄并覆写宿主机 /usr/bin/runc</text>
+<polyline points="226.7,371 961.3,371" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="961.3,365 971.3,371 961.3,377" fill="#8F959E"/>
+<text x="610" y="403.6" font-size="13" fill="#1F2329">修补：memfd_create 内存密封克隆自执行</text>
+<polyline points="600,412 961.3,412" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="961.3,406 971.3,412 961.3,418" fill="#8F959E"/>
+<rect x="40" y="428" width="268.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="174.2" y="444.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">CVE-2024-21626 Leaky Vessels 句柄逃逸</text>
+<line x1="316.5" y1="440" x2="1160" y2="440" stroke="#EFF0F1" stroke-width="1"/>
+<text x="610" y="478.6" font-size="13" fill="#1F2329">打开宿主机 cgroup 目录漏标 O_CLOEXEC (fd=7)</text>
+<polyline points="600,487 961.3,487" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="961.3,481 971.3,487 961.3,493" fill="#8F959E"/>
+<text x="236.7" y="519.5" font-size="13" fill="#1F2329">设 WORKDIR /proc/self/fd/7 并 ../../../../ 越界</text>
+<polyline points="226.7,528 961.3,528" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="961.3,522 971.3,528 961.3,534" fill="#8F959E"/>
+<text x="610" y="560.5" font-size="13" fill="#1F2329">修补：execve 前 close_range 强制清扫句柄</text>
+<polyline points="600,569 961.3,569" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="961.3,563 971.3,569 961.3,575" fill="#8F959E"/>
+<text x="40" y="623" font-size="12" fill="#646A73" data-role="source">来源：runc 安全公告 GHSA-29r3-m29f-6hfp（2019）与 GHSA-xr7r-f8xq-vfvv（2024）</text>
+</svg>

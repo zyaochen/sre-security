@@ -1,0 +1,41 @@
+{
+  "type": "flow",
+  "title": "把安全规则当生产代码历经五道门禁灰度放行与秒级熔断",
+  "subtitle": "废除控制台直改全网秒推：编译拦截回溯语法后，依次经流量回放、影子观察、1% 灰度与误杀预算熔断",
+  "source": "来源：OWASP ModSecurity CRS v4 与全球边缘 CDN 规则发布流水线规范",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "PR 静态门禁",
+      "lines": ["拒编译回溯型正则语法", "硬卡特征文件大小上限"],
+      "metric": "0 回溯",
+      "tone": "main"
+    },
+    {
+      "title": "回放基准压测",
+      "lines": ["回放百万条真实生产请求", "单规则 p99 <= 50 us"],
+      "metric": "<= 50 us",
+      "tone": "base"
+    },
+    {
+      "title": "Log-Only 影子",
+      "lines": ["只记命中日志不阻断流量", "监控 CPU 增量（仍全量跑）"],
+      "metric": "24 h 观察",
+      "tone": "contrast"
+    },
+    {
+      "title": "1% POP 灰度",
+      "lines": ["按 1%→10%→50%→100%", "每阶段烘烤 >= 15 min"],
+      "metric": "1% 起步",
+      "tone": "good"
+    },
+    {
+      "title": "误杀自动熔断",
+      "lines": ["403/5xx 跃升 > 0.2%", "或 CPU > 75% 秒退旧版"],
+      "metric": "< 5 s 回滚",
+      "tone": "risk",
+      "emph": true
+    }
+  ]
+}

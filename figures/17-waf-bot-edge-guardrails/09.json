@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "边缘网关延迟飙升或大面积误杀五分钟应急止血决策树",
+  "subtitle": "按网关 CPU 饱和、HTTP/2 流重置洪泛与正常业务 403/429 激增三类信号分流，优先恢复核心可用性",
+  "source": "来源：本书第 5 章应用边界防护与规则变更应急 Runbook",
+  "root": {
+    "label": "边缘网关 5xx 或 403/429 激增",
+    "sub": "5 min 内定界止血",
+    "tone": "main",
+    "children": [
+      {
+        "label": "网关 CPU 100% 伴随 502/504",
+        "sub": "新推 WAF 规则回溯或坏特征文件",
+        "tone": "risk",
+        "children": [
+          { "label": "5 s 内回退上一版规则与特征快照", "sub": "打开紧急 Bypass 跳过高耗规则", "tone": "good" },
+          { "label": "perf 采样定位热点 rule_id", "sub": "改写为 RE2 / Rust 线性语法重发" }
+        ]
+      },
+      {
+        "label": "连接数平稳但新建流与取消暴增",
+        "sub": "遭遇 HTTP/2 Rapid Reset 洪泛",
+        "tone": "contrast",
+        "children": [
+          { "label": "收紧单连接流上限与取消率阈值", "sub": "> 100 流且取消率 > 50% 回 GOAWAY", "tone": "good" },
+          { "label": "按异常 JA4 指纹收紧令牌桶", "sub": "对匿名接口叠加无感 PoW 质询" }
+        ]
+      },
+      {
+        "label": "转化率跌落且正常用户报 403/429",
+        "sub": "WAF 规则误杀或单 NAT IP 误封",
+        "tone": "risk",
+        "children": [
+          { "label": "将误杀 rule_id 切回 Log-Only", "sub": "用 SecRuleRemoveById 按路径豁免", "tone": "good" },
+          { "label": "限流键拆为租户 UID + JA4", "sub": "立即解封高校与移动 CGNAT 网段", "tone": "good" }
+        ]
+      }
+    ]
+  }
+}

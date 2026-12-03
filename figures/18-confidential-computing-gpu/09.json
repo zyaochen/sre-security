@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "证明拒签、带宽骤降与加密崩溃的分级排障决策树",
+  "subtitle": "机密计算将内存与转储默认加密后，排障必须兼顾防明文降级、防 KMS 自锁与脱敏遥测",
+  "source": "来源：本书第 5 章机密计算故障盲区治理与第 6 章应急 Runbook",
+  "root": {
+    "label": "机密计算线上异常",
+    "sub": "严守零明文降级红线",
+    "tone": "main",
+    "children": [
+      {
+        "label": "远程证明 403 拒发密钥",
+        "sub": "MRTD / RTMR 或微码 SVN 失配",
+        "tone": "risk",
+        "children": [
+          { "label": "双基准值灰度滚动微码", "sub": "Trustee 并行信任新旧黄金哈希", "tone": "good" },
+          { "label": "严禁旁路证明切回明文", "sub": "维持热备池防扩容冷启动雪崩" }
+        ]
+      },
+      {
+        "label": "GPU 吞吐断崖跌破预期",
+        "sub": "PCIe 带宽卡在 11.13 GB/s",
+        "tone": "contrast",
+        "children": [
+          { "label": "排查 SWIOTLB 64 MiB 耗尽", "sub": "扩容至 512 MiB 消除弹跳阻塞", "tone": "good" },
+          { "label": "核查 SPDM 会话与多卡拓扑", "sub": "多卡 TP 迁移 B200 NVLink 加密" }
+        ]
+      },
+      {
+        "label": "虚机崩溃且转储全为乱码",
+        "sub": "宿主机抓内存仅得 AES-XTS 密文",
+        "tone": "base",
+        "children": [
+          { "label": "虚机内配置受证明加密 kdump", "sub": "用离线托管公钥封装崩溃核心转储", "tone": "good" },
+          { "label": "生产镜像清零明文串口日志", "sub": "关闭早期 ttyS0 防侧信道外泄" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "type": "graph",
+  "title": "Batch Token 零落盘化解万级 Pod 登录风暴",
+  "subtitle": "Service Token 每次签发均写穿 Raft WAL，而 Batch Token 靠内存 AEAD 封装实现无状态验签",
+  "source": "来源：Vault Token 内部实现（Service Token hvs.* 与 Batch Token hvb.*）对比",
+  "stages": [
+    {
+      "name": "突发认证入口",
+      "nodes": [
+        {
+          "id": "boot",
+          "title": "10,000 Pod 启动",
+          "sub": "并发 K8s Auth 登录",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "令牌签发路径",
+      "nodes": [
+        {
+          "id": "svc",
+          "title": "Service Token",
+          "sub": "hvs.* · 逐条注册租约树",
+          "tone": "risk"
+        },
+        {
+          "id": "bat",
+          "title": "Batch Token",
+          "sub": "hvb.* · AEAD 加密载荷",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "Raft 存储开销",
+      "nodes": [
+        {
+          "id": "wal",
+          "title": "Raft WAL 写穿",
+          "sub": "多数派磁盘 fsync 排队",
+          "tone": "risk"
+        },
+        {
+          "id": "mem",
+          "title": "0 字节存储落盘",
+          "sub": "固定 TTL 免续期免清理",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "控制面延迟表现",
+      "nodes": [
+        {
+          "id": "lat_bad",
+          "title": "Leader I/O 饱和",
+          "sub": "p99 飙破 2,000 ms",
+          "tone": "risk"
+        },
+        {
+          "id": "lat_ok",
+          "title": "线性水平扩展",
+          "sub": "> 15,000 QPS · p99 < 5 ms",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "boot", "to": "svc" },
+    { "from": "boot", "to": "bat" },
+    { "from": "svc", "to": "wal" },
+    { "from": "bat", "to": "mem" },
+    { "from": "wal", "to": "lat_bad" },
+    { "from": "mem", "to": "lat_ok" }
+  ]
+}

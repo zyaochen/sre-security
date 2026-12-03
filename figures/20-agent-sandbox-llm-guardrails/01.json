@@ -1,0 +1,35 @@
+{
+  "type": "graph",
+  "title": "致命三要素同时具备必然打穿指令与数据隔离",
+  "subtitle": "不可信内容、私有数据读取与外部通信汇聚于单一上下文时，间接提示词注入必然导致外泄",
+  "source": "来源：Simon Willison Lethal Trifecta 模型与 OWASP LLM01:2025 规范",
+  "stages": [
+    {
+      "name": "三要素输入源",
+      "nodes": [
+        { "id": "untrusted", "title": "不可信外部内容", "sub": "网页 / 邮件 / Issue 文本", "tone": "risk", "emph": true },
+        { "id": "privdata", "title": "私有敏感数据", "sub": "RAG 知识库与用户凭据", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "共享上下文模型",
+      "nodes": [
+        { "id": "llm", "title": "自回归注意力层", "sub": "指令与数据共享 Token 流", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "外传与确定性闸门",
+      "nodes": [
+        { "id": "exfil", "title": "外部通信与工具", "sub": "调 API 或渲染外链图片", "tone": "risk" },
+        { "id": "gate", "title": "模型外策略网关", "sub": "拆断任一要素阻断外泄", "tone": "good" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "untrusted", "to": "llm", "label": "隐藏指令" },
+    { "from": "privdata", "to": "llm", "label": "同窗拼接" },
+    { "from": "llm", "to": "exfil", "label": "无护栏外泄", "dashed": true },
+    { "from": "llm", "to": "gate", "label": "结构化意图" },
+    { "from": "gate", "to": "exfil", "label": "白名单放行" }
+  ]
+}

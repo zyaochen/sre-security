@@ -1,0 +1,36 @@
+{
+  "type": "flow",
+  "title": "ECDSA 复用一次随机数 k，攻击者两次模逆即可算出私钥",
+  "subtitle": "Sony PS3 固件主密钥失守与多起区块链热钱包被盗共享同一条代数消元链",
+  "source": "来源：27C3 Console Hacking (2010) 与 FIPS 186-5",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "弱随机或快照克隆",
+      "lines": ["两次签名用同一 k", "r = (k·G).x 完全相等"],
+      "tone": "risk"
+    },
+    {
+      "title": "观测两条公开签名",
+      "lines": ["公开摘要 z1 ≠ z2", "同 r 签名 (r,s1) 与 (r,s2)"],
+      "metric": "r 相同"
+    },
+    {
+      "title": "相减消去私钥 d",
+      "lines": ["s1-s2 = k^-1(z1-z2)", "算出 k = (z1-z2)/(s1-s2)"],
+      "tone": "contrast"
+    },
+    {
+      "title": "回代提取私钥 d",
+      "lines": ["d = (s1·k - z1)·r^-1 mod n", "零暴力穷举瞬间破解"],
+      "metric": "< 1 ms",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "工程根治动作",
+      "lines": ["改用 Ed25519 或 RFC 6979", "线上扫描重复 r 告警"],
+      "tone": "good"
+    }
+  ]
+}

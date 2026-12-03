@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Pickle 反序列化本质是栈式字节码虚拟机直接调系统调用</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">torch.load 默认 weights_only=False 解包 data.pkl，未读完张量已执行任意系统命令</text>
+<rect x="40" y="147.2" width="238" height="180" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="254" cy="173.2" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="254" y="177.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">ZIP 容器解包</text>
+<text x="60" y="224.3" font-size="26" fill="#646A73" font-weight="bold">0 签名校验</text>
+<text x="60" y="257.1" font-size="14" fill="#646A73">读取 archive/data.pkl</text>
+<text x="60" y="279.1" font-size="14" fill="#646A73">混装权重索引与控制流</text>
+<rect x="334" y="147.2" width="238" height="180" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="548" cy="173.2" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="548" y="177.7" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">2</text>
+<text x="354" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">GLOBAL 压栈</text>
+<text x="354" y="224.3" font-size="26" fill="#D46B08" font-weight="bold">任意导入</text>
+<text x="354" y="257.1" font-size="14" fill="#646A73">操作码 0x63 导入模块</text>
+<text x="354" y="279.1" font-size="14" fill="#646A73">加载 os.system 或</text>
+<text x="354" y="301.1" font-size="14" fill="#646A73">subprocess</text>
+<rect x="628" y="147.2" width="238" height="180" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="842" cy="173.2" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="842" y="177.7" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="648" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">REDUCE 触发</text>
+<text x="648" y="224.3" font-size="26" fill="#D83931" font-weight="bold">RCE 爆发点</text>
+<text x="648" y="257.1" font-size="14" fill="#646A73">操作码 0x52 弹出参数元组</text>
+<text x="648" y="279.1" font-size="14" fill="#646A73">调用 __reduce__ 钩子函数</text>
+<rect x="922" y="147.2" width="238" height="180" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="173.2" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="1136" y="177.7" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="942" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">宿主进程沦陷</text>
+<text x="942" y="224.3" font-size="26" fill="#D83931" font-weight="bold">100% 继承权限</text>
+<text x="942" y="257.1" font-size="14" fill="#646A73">fork+execve 反弹 Shell</text>
+<text x="942" y="279.1" font-size="14" fill="#646A73">窃取 GPU 节点凭据与权重</text>
+<polyline points="284,237.2 318,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,231.2 328,237.2 318,243.2" fill="#8F959E"/>
+<polyline points="578,237.2 612,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,231.2 622,237.2 612,243.2" fill="#8F959E"/>
+<polyline points="872,237.2 906,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,231.2 916,237.2 906,243.2" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：CPython pickle.py 栈式虚拟机规范与 PyTorch 序列化架构</text>
+</svg>

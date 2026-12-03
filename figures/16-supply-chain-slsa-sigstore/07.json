@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "Sigstore 用 10 min 短期证书与透明日志消灭长效私钥",
+  "subtitle": "Cosign 生成内存临时密钥对，Fulcio 校验 OIDC 签发短期证书，Rekor 锚定不可篡改签名时间戳",
+  "source": "来源：CNCF Sigstore (Cosign / Fulcio / Rekor) 无密钥签名规范",
+  "actors": [
+    { "name": "CI 一次性构建", "sub": "Cosign 临时密钥", "tone": "main" },
+    { "name": "OIDC 身份平台", "sub": "签发工作流令牌" },
+    { "name": "Fulcio CA", "sub": "10 min 短期证书", "tone": "main" },
+    { "name": "Rekor 透明日志", "sub": "Merkle 树时间戳", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "构建期无密钥签名（内存私钥签完即毁，磁盘 0 残留）" },
+    { "at": 4, "label": "透明日志固证（证书 10 min 过期后数年仍可离线验签）" }
+  ],
+  "messages": [
+    { "from": "CI 一次性构建", "to": "OIDC 身份平台", "text": "申请绑定仓库与构建工作流的 OIDC JWT" },
+    { "from": "OIDC 身份平台", "to": "CI 一次性构建", "text": "返回含 iss/sub/job_workflow_ref 短令牌", "reply": true },
+    { "from": "CI 一次性构建", "to": "Fulcio CA", "text": "提交内存 ECDSA 公钥持有证明 + OIDC 令牌" },
+    { "from": "Fulcio CA", "to": "CI 一次性构建", "text": "核验通过签发 10 min X.509 代码签名证书", "reply": true },
+    { "from": "CI 一次性构建", "to": "Rekor 透明日志", "text": "上传镜像 @sha256 签名与证书后销毁内存私钥" },
+    { "from": "Rekor 透明日志", "to": "CI 一次性构建", "text": "追加 Merkle 节点并返回 SET 签名时间戳 Bundle", "reply": true }
+  ]
+}

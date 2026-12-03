@@ -1,0 +1,52 @@
+{
+  "type": "table",
+  "title": "LLM 解码因小载荷计算密集把 TEE 损耗压在 5% 内",
+  "subtitle": "对比五类典型 AI 负载在 H100 弹跳缓冲模式与 B200 TEE-I/O 模式下的吞吐保留率与根因",
+  "source": "来源：NVIDIA Confidential Computing 基准测试白皮书与 tools/arith.py tee_io 复算",
+  "columns": [
+    "AI 生产工作负载",
+    "单次 PCIe 载荷",
+    "H100 保留率",
+    "B200 保留率",
+    "核心性能边界归因"
+  ],
+  "rows": [
+    [
+      "70B LLM 自回归解码",
+      "4 KiB–64 KiB Token",
+      { "text": "95%–98%（损耗 <5%）", "tone": "good", "bold": true },
+      { "text": ">99%（线速）", "tone": "good", "bold": true },
+      "受限于 HBM 显存带宽，PCIe 占比极小"
+    ],
+    [
+      "长上下文 Prefill 流",
+      "16 MiB–64 MiB Prompt",
+      { "text": "72%–85%", "tone": "contrast" },
+      { "text": "96%–98%", "tone": "good", "bold": true },
+      "64 MiB 弹跳加密放大 5.03x I/O 延迟"
+    ],
+    [
+      "高帧率图像/视频推理",
+      "64 MiB–256 MiB 帧批",
+      { "text": "45%–65%", "tone": "risk" },
+      { "text": "95%–97%", "tone": "good", "bold": true },
+      "高频大图触碰 11.13 GB/s 软加密上限"
+    ],
+    [
+      "8 卡张量并行大模型",
+      "高频 AllReduce 张量",
+      { "text": "35%–55%（禁明文 NVLink）", "tone": "risk" },
+      { "text": "94%–97%", "tone": "good", "bold": true },
+      "B200 开启 1.8 TB/s NVLink 硬件加密"
+    ],
+    [
+      "140 GB 权重冷加载",
+      "140 GB 密文分块流",
+      { "text": "约 12.6 s（11.13 GB/s）", "tone": "contrast" },
+      { "text": "约 2.7 s（52.51 GB/s）", "tone": "good", "bold": true },
+      "H100 卡在单流 CPU AES-GCM 解密拷贝"
+    ]
+  ],
+  "highlight_col": 3,
+  "tone": "good"
+}

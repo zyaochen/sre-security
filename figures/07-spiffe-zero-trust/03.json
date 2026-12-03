@@ -1,0 +1,45 @@
+{
+  "type": "table",
+  "title": "X.509-SVID 与 JWT-SVID 按传输层是否透传分场景选型",
+  "subtitle": "SPIFFE 标准三类核心密码学构件对比；绿色高亮行为东西向连接级推荐默认件",
+  "source": "来源：CNCF SPIFFE X.509-SVID、JWT-SVID 与 Trust Domain 规范",
+  "columns": [
+    "SPIFFE 构件",
+    "身份编码位置",
+    "推荐生命周期",
+    "防重放机制",
+    "最佳工程场景"
+  ],
+  "rows": [
+    [
+      "X.509-SVID",
+      "唯一 1 条 URI SAN",
+      "3600 s (1 h)",
+      {
+        "text": "TLS 1.3 握手私钥签名防重放",
+        "tone": "good",
+        "bold": true
+      },
+      "微服务直连与网格双向 mTLS"
+    ],
+    [
+      "JWT-SVID",
+      "sub 声明 + 必填 aud",
+      "300 s (5 min)",
+      {
+        "text": "无传输绑定 · 靠短 TTL 与 aud 限域",
+        "tone": "contrast"
+      },
+      "跨七层负载均衡、消息队列或云 IAM"
+    ],
+    [
+      "Trust Bundle",
+      "X.509 CA 根 + JWKS 公钥集",
+      "24–168 h 刷新",
+      "仅含公开验签根（无私钥泄露面）",
+      "同域验签锚点与跨集群信任联邦"
+    ]
+  ],
+  "highlight_row": 0,
+  "tone": "good"
+}

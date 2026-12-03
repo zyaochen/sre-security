@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 444" width="1200" height="444">
+<rect x="0" y="0" width="1200" height="444" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">两端时钟偏置会让刚签发的新证书触发未生效拒连</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">新证秒级下发时，验证端时钟慢于 CA 签发时钟会导致 T_now ＜ notBefore 握手失败</text>
+<rect x="40" y="128" width="179.2" height="252" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="195.2" cy="154" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="195.2" y="158.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">CA 零回拨</text>
+<text x="60" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">签发</text>
+<text x="60" y="233.1" font-size="26" fill="#646A73" font-weight="bold">0 s</text>
+<text x="60" y="265.9" font-size="14" fill="#646A73">12:00:00 UTC 出证</text>
+<text x="60" y="287.9" font-size="14" fill="#646A73">notBefore =</text>
+<text x="60" y="309.9" font-size="14" fill="#646A73">12:00:00</text>
+<rect x="275.2" y="128" width="179.2" height="252" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="430.4" cy="154" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="430.4" y="158.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="295.2" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">SDS 秒级</text>
+<text x="295.2" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">热推</text>
+<text x="295.2" y="233.1" font-size="26" fill="#245BDB" font-weight="bold">+2 s</text>
+<text x="295.2" y="265.9" font-size="14" fill="#646A73">2 s 内推至网关内存</text>
+<text x="295.2" y="287.9" font-size="14" fill="#646A73">立即承接生产握手</text>
+<rect x="510.4" y="128" width="179.2" height="252" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
+<circle cx="665.6" cy="154" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="665.6" y="158.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="530.4" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">客户端时</text>
+<text x="530.4" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">钟偏慢</text>
+<text x="530.4" y="233.1" font-size="26" fill="#D83931" font-weight="bold">-180 s</text>
+<text x="530.4" y="265.9" font-size="14" fill="#646A73">NTP 失步慢 180 s</text>
+<text x="530.4" y="287.9" font-size="14" fill="#646A73">本地时间 11:57:02</text>
+<rect x="745.6" y="128" width="179.2" height="252" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="900.8" cy="154" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="900.8" y="158.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
+<text x="765.6" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">有效期左</text>
+<text x="765.6" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">界失败</text>
+<text x="765.6" y="233.1" font-size="26" fill="#D83931" font-weight="bold">拒连</text>
+<text x="765.6" y="265.9" font-size="14" fill="#646A73">11:57:02 ＜</text>
+<text x="765.6" y="287.9" font-size="14" fill="#646A73">12:00:00</text>
+<text x="765.6" y="309.9" font-size="14" fill="#646A73">报</text>
+<text x="765.6" y="331.9" font-size="14" fill="#646A73">CERT_NOT_YET_V</text>
+<text x="765.6" y="353.9" font-size="14" fill="#646A73">ALID</text>
+<rect x="980.8" y="128" width="179.2" height="252" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="step"/>
+<circle cx="1136" cy="154" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="158.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
+<text x="1000.8" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">回拨 5</text>
+<text x="1000.8" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">min 防护</text>
+<text x="1000.8" y="233.1" font-size="26" fill="#2EA121" font-weight="bold">-5 min</text>
+<text x="1000.8" y="265.9" font-size="14" fill="#646A73">CA 设 notBefore</text>
+<text x="1000.8" y="287.9" font-size="14" fill="#646A73">-300 s</text>
+<text x="1000.8" y="309.9" font-size="14" fill="#646A73">叠加 chrony ＜</text>
+<text x="1000.8" y="331.9" font-size="14" fill="#646A73">50 ms</text>
+<polyline points="225.2,254 259.2,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="259.2,248 269.2,254 259.2,260" fill="#8F959E"/>
+<polyline points="460.4,254 494.4,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="494.4,248 504.4,254 494.4,260" fill="#8F959E"/>
+<polyline points="695.6,254 729.6,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="729.6,248 739.6,254 729.6,260" fill="#8F959E"/>
+<polyline points="930.8,254 964.8,254" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="964.8,248 974.8,254 964.8,260" fill="#8F959E"/>
+<text x="40" y="420" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 5280 §4.1.2.5 与 Let's Encrypt / step-ca 回拨签发实践</text>
+</svg>

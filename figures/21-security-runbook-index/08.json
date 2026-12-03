@@ -1,0 +1,56 @@
+{
+  "type": "matrix",
+  "title": "按爆炸半径与恢复难度四象限归档 18 起公开安全故障",
+  "subtitle": "右上象限兼具全网同步冲击与带外自锁特征，须靠离线根、灰度与熔断破局",
+  "source": "来源：本文第 5.5 节 18 起公开安全故障四象限分类统计",
+  "x": {
+    "label": "单次触发的故障与失守爆炸半径",
+    "low": "单集群 / 单租户边界级",
+    "high": "全网客户 / 全球终端同步级"
+  },
+  "y": {
+    "label": "应急轮换与现场恢复自愈难度",
+    "low": "小时级热回滚或自动续期",
+    "high": "信任根重构或带外人工解锁"
+  },
+  "quadrants": [
+    {
+      "title": "深层凭据与集群沦陷（4 起）",
+      "items": [
+        "⑮ Capital One SSRF 穿透 IMDSv1",
+        "⑰ Storm-0558 签名密钥跨云伪造",
+        "⑧ K8s 准入自锁 / ⑱ ShadowRay 沦陷"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "全局自锁与供应链污染（5 起）",
+      "items": [
+        "⑦ CrowdStrike 850 万台启动死锁",
+        "① Debian 32,767 弱钥 / ⑨ SolarWinds",
+        "⑪ Log4Shell / ⑬ xz 500 ms 潜伏后门"
+      ],
+      "tone": "risk",
+      "highlight": true
+    },
+    {
+      "title": "单边界配置失守与逃逸（5 起）",
+      "items": [
+        "⑭ Tesla 未鉴权 K8s 控制台暴露",
+        "⑯ runc 与 Leaky Vessels 容器逃逸",
+        "⑩ Codecov 脚本篡改 / ⑫ CircleCI 轮换",
+        "⑤ DST Root CA X3 旧客户端验链失败"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "全网同步过期与规则打满（4 起）",
+      "items": [
+        "⑥ Cloudflare WAF 回溯停服 27 min",
+        "② O2 3,200 万断网 / ③ Spotify 65 min",
+        "④ Apple ocspd 吊销查询冻结 15-30 s"
+      ],
+      "tone": "main"
+    }
+  ]
+}

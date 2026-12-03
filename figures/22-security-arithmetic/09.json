@@ -1,0 +1,68 @@
+{
+  "type": "tree",
+  "title": "安全评审先算四维硬边界，杜绝控制面限流与准入自锁",
+  "subtitle": "将全书四维安全与韧性防线逐一映射至 tools/arith.py 20 个复算子命令",
+  "source": "来源：本书四维主线与 tools/arith.py 脚本映射",
+  "root": {
+    "label": "安全工程核算",
+    "sub": "20 项复算子命令",
+    "tone": "main",
+    "children": [
+      {
+        "label": "信任根与身份",
+        "children": [
+          {
+            "label": "原语碰撞与后量子",
+            "sub": "birthday / entropy / pqc_size"
+          },
+          {
+            "label": "证书与短周期令牌",
+            "sub": "tls_cpu / cert_window / jwt / spiffe"
+          }
+        ]
+      },
+      {
+        "label": "最小权限与隔离",
+        "children": [
+          {
+            "label": "机密计算 I/O 折损",
+            "sub": "tee_io (11.13 GB/s, 5.03x)"
+          },
+          {
+            "label": "多租户算力护栏",
+            "sub": "llm_quota (524.1 槽, 204.7%)"
+          }
+        ]
+      },
+      {
+        "label": "供应链与变更可信",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "修复与权重防泄",
+            "sub": "vuln_mttr / weight_exfil"
+          },
+          {
+            "label": "WAF 正则与令牌桶",
+            "sub": "redos (5.3687 s) / token_bucket"
+          }
+        ]
+      },
+      {
+        "label": "检测响应与防自锁",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "吊销、KMS 与租约",
+            "sub": "ocsp_storm / kms_envelope / vault_lease"
+          },
+          {
+            "label": "误报、内核与准入",
+            "sub": "base_rate / ebpf / audit / webhook"
+          }
+        ]
+      }
+    ]
+  }
+}

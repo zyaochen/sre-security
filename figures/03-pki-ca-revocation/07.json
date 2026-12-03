@@ -1,0 +1,41 @@
+{
+  "type": "flow",
+  "title": "终端布隆过滤推送与 ≤7 d 短周期证书终结握手期在线查询",
+  "subtitle": "浏览器用 CRLite 后台差分同步替代实时 OCSP，服务端用 RFC 9608 短命免吊销证书彻底砍掉吊销基础设施耦合",
+  "source": "来源：Larisch et al. IEEE S&P 2017 (CRLite)、RFC 9608 与 Let's Encrypt 2025 路线",
+  "numbered": true,
+  "per_row": 3,
+  "steps": [
+    {
+      "title": "CT 全集收敛",
+      "lines": ["汇总全网未过期证书", "提取发行者与序列号"],
+      "metric": "3–4 亿张",
+      "tone": "base"
+    },
+    {
+      "title": "分片 CRL 对齐",
+      "lines": ["后台拉取各 CA 吊销表", "切分已吊销 R 与正常 S"],
+      "metric": "6–24 h 聚合",
+      "tone": "base"
+    },
+    {
+      "title": "CRLite 编码",
+      "lines": ["级联布隆过滤消假阳性", "数学保证零漏报零误杀"],
+      "metric": "1–10 MiB",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "终端差分查表",
+      "lines": ["客户端异步拉差分补丁", "握手期内存 O(1) 判定"],
+      "metric": "300–600 KiB",
+      "tone": "base"
+    },
+    {
+      "title": "短命免吊销证",
+      "lines": ["签入 noRevAvail 扩展", "失守靠停续期自然淘汰"],
+      "metric": "TTL ≤ 7 d",
+      "tone": "good"
+    }
+  ]
+}

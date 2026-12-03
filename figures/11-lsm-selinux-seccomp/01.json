@@ -1,0 +1,35 @@
+{
+  "type": "flow",
+  "title": "LSM 钩子在 DAC 通过后执行不可绕过的内核裁决",
+  "subtitle": "x86_64 约 350+ 系统调用先过传统 DAC 校验，再串行遍历 220+ 个 LSM 钩子挂载点，任一模块拒绝即返回 -13",
+  "source": "来源：Linux Kernel Documentation/security/lsm.rst 与 SELinux AVC 实现",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "系统调用入口",
+      "lines": ["进程发起 openat 等", "覆盖 350+ 内核入口"],
+      "metric": "350+ 调用",
+      "tone": "base"
+    },
+    {
+      "title": "传统 DAC 预检",
+      "lines": ["核验 UID/GID 位", "检查 Capabilities"],
+      "metric": "第 1 关",
+      "tone": "base"
+    },
+    {
+      "title": "LSM 钩子链裁决",
+      "lines": ["220+ 处内核对象钩子", "AVC 缓存命中 < 50 ns"],
+      "metric": "< 50 ns",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "放行或一票否决",
+      "lines": ["全票通过才操纵对象", "任一拒绝返 -13"],
+      "metric": "-13 拒绝",
+      "tone": "good"
+    }
+  ]
+}

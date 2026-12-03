@@ -1,0 +1,48 @@
+{
+  "type": "compare",
+  "title": "字段级准入迁入原生 CEL 仅外调验签保留外置钩子",
+  "subtitle": "对比 Kubernetes 原生 CEL 策略、Kyverno 与 OPA Gatekeeper 的延迟、自锁风险与能力边界",
+  "source": "来源：Kubernetes v1.30+ CEL 规范与 CNCF Kyverno / Gatekeeper 架构文档",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✓",
+      "title": "原生 CEL 准入策略",
+      "tone": "main",
+      "primary": true,
+      "verdict": "80% 字段级护栏首选底座",
+      "rows": [
+        ["求值延迟", "进程内 15 μs–80 μs"],
+        ["自锁风险", "0 外部 Pod · 免疫死锁"],
+        ["外网调用", "禁止外呼远端镜像仓"],
+        ["算力护栏", "单次 1,000,000 步上限"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "Kyverno 策略引擎",
+      "tone": "base",
+      "verdict": "镜像签名验签与资源生成",
+      "rows": [
+        ["求值延迟", "HTTPS p99 8 ms–35 ms"],
+        ["自锁风险", "需 3 副本 + 系统豁免"],
+        ["外网调用", "原生支持 Cosign 验签"],
+        ["算力护栏", "支持导出原生 VAP CEL"]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "OPA Gatekeeper",
+      "tone": "base",
+      "verdict": "跨平台 Rego 图谱策略",
+      "rows": [
+        ["求值延迟", "HTTPS p99 5 ms–25 ms"],
+        ["自锁风险", "需豁免系统空间 + 3 副本"],
+        ["外网调用", "External Data 扩展外呼"],
+        ["算力护栏", "支持双引擎下推 CEL"]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "控制面凭据或节点失陷十分钟分级止血决策树",
+  "subtitle": "按泄露载体区分 Pod 令牌、工作节点 Kubelet、超级组证书与 etcd 快照四类爆炸半径精准处置",
+  "source": "来源：本书第 6 章 Kubernetes 控制面应急响应 Runbook",
+  "root": {
+    "label": "K8s 控制面失陷告警",
+    "sub": "10 min 内定界止血",
+    "tone": "main",
+    "children": [
+      {
+        "label": "Pod SA 令牌或 SSRF 外泄",
+        "sub": "影响单 Namespace 或节点 IAM",
+        "tone": "contrast",
+        "children": [
+          { "label": "重建失陷 Pod 废止绑定令牌", "sub": "3,600 s 令牌随 UID 立即失效" },
+          { "label": "封禁 169.254.169.254/32", "sub": "切 IMDSv2 设 Hop Limit = 1" }
+        ]
+      },
+      {
+        "label": "工作节点 Kubelet 被控",
+        "sub": "影响本机调度 Pod Secret",
+        "tone": "risk",
+        "children": [
+          { "label": "Cordon 隔离并吊销节点身份", "sub": "删 Node 对象阻断 Node 鉴权图" },
+          { "label": "轮换曾调度本机的全部 Secret", "sub": "清查宿主 /var/lib/kubelet" }
+        ]
+      },
+      {
+        "label": "system:masters 或快照被盗",
+        "sub": "集群全域控制面最高风险",
+        "tone": "risk",
+        "children": [
+          { "label": "轮换集群 Root CA 重签组件", "sub": "唯一能废止超管客户端证书手段", "tone": "good" },
+          { "label": "轮换 KMS v2 KEK 重刷存储", "sub": "全量重写 Secret 使快照报废", "tone": "good" }
+        ]
+      }
+    ]
+  }
+}

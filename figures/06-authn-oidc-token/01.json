@@ -1,0 +1,73 @@
+{
+  "type": "sequence",
+  "title": "PKCE S256 与受众隔离阻断授权码截获和令牌混用",
+  "subtitle": "OAuth 2.1 授权码绑定 256-bit 挑战值；OIDC ID Token 与 Access Token 按 aud 严格分流",
+  "source": "来源：IETF OAuth 2.1 草案、RFC 7636 与 RFC 9068",
+  "actors": [
+    "浏览器与客户端",
+    {
+      "name": "认证控制面 IdP",
+      "sub": "签发授权码与双令牌",
+      "tone": "main"
+    },
+    {
+      "name": "资源服务 API",
+      "sub": "仅认 aud=api 服务",
+      "tone": "good"
+    }
+  ],
+  "messages": [
+    {
+      "from": "浏览器与客户端",
+      "to": "认证控制面 IdP",
+      "text": "GET /authorize + code_challenge(S256)"
+    },
+    {
+      "from": "认证控制面 IdP",
+      "to": "浏览器与客户端",
+      "text": "302 回调单次 code（TTL 60 s）",
+      "reply": true
+    },
+    {
+      "from": "浏览器与客户端",
+      "to": "认证控制面 IdP",
+      "text": "POST /token 提交 code + code_verifier"
+    },
+    {
+      "from": "认证控制面 IdP",
+      "to": "认证控制面 IdP",
+      "text": "校验 SHA-256 摘要并签发双令牌"
+    },
+    {
+      "from": "认证控制面 IdP",
+      "to": "浏览器与客户端",
+      "text": "返回 id_token 与 access_token（300 s）",
+      "reply": true
+    },
+    {
+      "from": "浏览器与客户端",
+      "to": "浏览器与客户端",
+      "text": "本地验 id_token（aud=client_id）"
+    },
+    {
+      "from": "浏览器与客户端",
+      "to": "资源服务 API",
+      "text": "Bearer access_token（aud=api）放行"
+    },
+    {
+      "from": "浏览器与客户端",
+      "to": "资源服务 API",
+      "text": "误传 id_token 触发 aud 失配拒止 401"
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "PKCE S256 授权码交换"
+    },
+    {
+      "at": 5,
+      "label": "受众 aud 边界校验"
+    }
+  ]
+}

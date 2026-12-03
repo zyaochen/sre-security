@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 716" width="1200" height="716">
+<rect x="0" y="0" width="1200" height="716" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">控制面凭据或节点失陷十分钟分级止血决策树</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">按泄露载体区分 Pod 令牌、工作节点 Kubelet、超级组证书与 etcd 快照四类爆炸半径精准处置</text>
+<rect x="100" y="352.2" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="200" y="377.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">K8s 控制面失陷告警</text>
+<text x="200" y="396.9" font-size="12" fill="#646A73" text-anchor="middle">10 min 内定界止血</text>
+<polyline points="300,381.8 380,381.8" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="380,198.5 380,565" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="380,198.5 460,198.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="460" y="169" width="240" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="580" y="193.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Pod SA 令牌或 SSRF 外泄</text>
+<text x="580" y="213.7" font-size="12" fill="#646A73" text-anchor="middle">影响单 Namespace 或节点 IAM</text>
+<polyline points="700,198.5 780,198.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 780,239.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,157.5 860,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">重建失陷 Pod 废止绑定令牌</text>
+<text x="980" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">3,600 s 令牌随 UID 立即失效</text>
+<polyline points="780,239.5 860,239.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="199" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">封禁</text>
+<text x="980" y="245.9" font-size="14" fill="#1F2329" text-anchor="middle">169.254.169.254/32</text>
+<text x="980" y="265.7" font-size="12" fill="#646A73" text-anchor="middle">切 IMDSv2 设 Hop Limit = 1</text>
+<polyline points="380,379 460,379" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="460" y="349.5" width="240" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="580" y="374.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">工作节点 Kubelet 被控</text>
+<text x="580" y="394.2" font-size="12" fill="#646A73" text-anchor="middle">影响本机调度 Pod Secret</text>
+<polyline points="700,379 780,379" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,332.5 780,425.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,332.5 860,332.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="292" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="316.9" font-size="14" fill="#1F2329" text-anchor="middle">Cordon 隔离并吊销节点</text>
+<text x="980" y="338.9" font-size="14" fill="#1F2329" text-anchor="middle">身份</text>
+<text x="980" y="358.7" font-size="12" fill="#646A73" text-anchor="middle">删 Node 对象阻断 Node 鉴权图</text>
+<polyline points="780,425.5 860,425.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="385" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="980" y="409.9" font-size="14" fill="#1F2329" text-anchor="middle">轮换曾调度本机的全部</text>
+<text x="980" y="431.9" font-size="14" fill="#1F2329" text-anchor="middle">Secret</text>
+<text x="980" y="451.7" font-size="12" fill="#646A73" text-anchor="middle">清查宿主 /var/lib/kubelet</text>
+<polyline points="380,565 460,565" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="460" y="524.5" width="240" height="81" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="580" y="549.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">system:masters 或快照</text>
+<text x="580" y="571.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">被盗</text>
+<text x="580" y="591.2" font-size="12" fill="#646A73" text-anchor="middle">集群全域控制面最高风险</text>
+<polyline points="700,565 780,565" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,518.5 780,611.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="780,518.5 860,518.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="478" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="502.9" font-size="14" fill="#1F2329" text-anchor="middle">轮换集群 Root CA 重签</text>
+<text x="980" y="524.9" font-size="14" fill="#1F2329" text-anchor="middle">组件</text>
+<text x="980" y="544.7" font-size="12" fill="#646A73" text-anchor="middle">唯一能废止超管客户端证书手段</text>
+<polyline points="780,611.5 860,611.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="860" y="571" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="980" y="595.9" font-size="14" fill="#1F2329" text-anchor="middle">轮换 KMS v2 KEK 重刷</text>
+<text x="980" y="617.9" font-size="14" fill="#1F2329" text-anchor="middle">存储</text>
+<text x="980" y="637.7" font-size="12" fill="#646A73" text-anchor="middle">全量重写 Secret 使快照报废</text>
+<text x="40" y="692" font-size="12" fill="#646A73" data-role="source">来源：本书第 6 章 Kubernetes 控制面应急响应 Runbook</text>
+</svg>

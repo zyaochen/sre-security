@@ -1,0 +1,42 @@
+{
+  "type": "timeline",
+  "title": "三槽位 STEK 滑动轮换在 3 小时内彻底擦除历史会话前向密钥",
+  "subtitle": "每 1 小时推进一次主签发密钥，单张 Session Ticket 有效期 2 小时，网关内存同时保留当前与前两代共 3 把密钥",
+  "source": "来源：RFC 5077 / RFC 8446 会话恢复机制与多网关分布式 STEK 轮换模型",
+  "axis": {
+    "min": 0,
+    "max": 4,
+    "ticks": [0, 1, 2, 3, 4],
+    "unit": "h"
+  },
+  "lanes": [
+    {
+      "label": "槽位 K1",
+      "spans": [
+        { "start": 0, "end": 1, "text": "签发加密 + 解密 (0–1 h)", "tone": "main", "emph": true },
+        { "start": 1, "end": 3, "text": "仅解密存量票据 (1–3 h)", "tone": "contrast" }
+      ]
+    },
+    {
+      "label": "槽位 K2",
+      "spans": [
+        { "start": 1, "end": 2, "text": "签发加密 + 解密 (1–2 h)", "tone": "main", "emph": true },
+        { "start": 2, "end": 4, "text": "仅解密存量票据 (2–4 h)", "tone": "contrast" }
+      ]
+    },
+    {
+      "label": "槽位 K3",
+      "spans": [
+        { "start": 2, "end": 3, "text": "签发加密 + 解密 (2–3 h)", "tone": "main", "emph": true },
+        { "start": 3, "end": 4, "text": "仅解密存量票据 (3–4 h)", "tone": "contrast" }
+      ]
+    }
+  ],
+  "markers": [
+    { "at": 3, "label": "3 h 零化销毁 K1", "tone": "risk" }
+  ],
+  "legend": [
+    { "label": "当前活跃加密槽位（1 h）", "tone": "main", "style": "solid" },
+    { "label": "历史票据只读解密窗口（2 h）", "tone": "contrast", "style": "solid" }
+  ]
+}

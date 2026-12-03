@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 825" width="1200" height="825">
+<rect x="0" y="0" width="1200" height="825" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">cert-manager 联动 ARI 在三分之二寿命处自动续期</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">常规 2/3 水线或 RFC 9773 ARI 吊销预警触发的无中断续签时序</text>
+<line x1="180" y1="186" x2="180" y2="761" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">cert-manager</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">控制器</text>
+<line x1="460" y1="186" x2="460" y2="761" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">ACME / ARI</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">公信或私有 CA</text>
+<line x1="740" y1="186" x2="740" y2="761" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">DNS / 网关</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">挑战应答面</text>
+<line x1="1020" y1="186" x2="1020" y2="761" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">K8s Secret</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">tls.crt / tls.key</text>
+<rect x="40" y="204" width="212.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="146.4" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 1：续期水线或 ARI 提前唤醒</text>
+<line x1="260.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">GET /ari/renewalInfo 轮询建议窗口</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="450" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">返回 suggestedWindow 或满 2/3 寿命</text>
+<polyline points="460,304 192,304" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,298 182,304 192,310" fill="#8F959E"/>
+<text x="190" y="336.6" font-size="13" fill="#1F2329">POST newOrder（附 replaces 旧证标</text>
+<text x="190" y="356.6" font-size="13" fill="#1F2329">识）</text>
+<polyline points="180,365 448,365" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,359 458,365 448,371" fill="#8F959E"/>
+<rect x="40" y="381" width="223.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="151.8" y="397.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段 2：多视角域名验证与平滑落盘</text>
+<line x1="271.6" y1="393" x2="1160" y2="393" stroke="#EFF0F1" stroke-width="1"/>
+<text x="450" y="431.6" font-size="13" fill="#1F2329" text-anchor="end">下发挑战令牌与待验证 URI</text>
+<polyline points="460,440 192,440" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,434 182,440 192,446" fill="#8F959E"/>
+<text x="190" y="472.6" font-size="13" fill="#1F2329">写入委托域 TXT 记录并自检传播</text>
+<polyline points="180,481 728,481" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,475 738,481 728,487" fill="#8F959E"/>
+<text x="190" y="513.5" font-size="13" fill="#1F2329">POST challenge 触发验证</text>
+<polyline points="180,522 448,522" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,516 458,522 448,528" fill="#8F959E"/>
+<text x="470" y="554.5" font-size="13" fill="#1F2329">多地域视角并发查询</text>
+<text x="470" y="574.5" font-size="13" fill="#1F2329">（Multi-Perspective）</text>
+<polyline points="460,583 728,583" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,577 738,583 728,589" fill="#8F959E"/>
+<text x="730" y="615.5" font-size="13" fill="#1F2329" text-anchor="end">返回一致 Key Authorization 摘要</text>
+<polyline points="740,624 472,624" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,618 462,624 472,630" fill="#8F959E"/>
+<text x="190" y="656.5" font-size="13" fill="#1F2329">POST finalize 提交新私钥 CSR</text>
+<polyline points="180,665 448,665" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,659 458,665 448,671" fill="#8F959E"/>
+<text x="450" y="697.5" font-size="13" fill="#1F2329" text-anchor="end">签发回拨 5 min 的新证书链</text>
+<polyline points="460,706 192,706" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,700 182,706 192,712" fill="#8F959E"/>
+<text x="190" y="738.5" font-size="13" fill="#1F2329">原子更新 Secret 并清理 TXT 记录</text>
+<polyline points="180,747 1008,747" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,741 1018,747 1008,753" fill="#8F959E"/>
+<text x="40" y="801" font-size="12" fill="#646A73" data-role="source">来源：RFC 8555、RFC 9773（ACME ARI）与 cert-manager 控制器机制</text>
+</svg>

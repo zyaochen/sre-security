@@ -1,0 +1,42 @@
+{
+  "type": "graph",
+  "title": "零外部依赖引导层与 Shamir 3-of-5 分片斩断自锁环",
+  "subtitle": "Tier-0 底座只认本地 TPM 2.0 与离线智能卡门限解封，绝不反向调用云上 KMS、IAM 或外部 DNS",
+  "source": "来源：Shamir (1979) 门限方案与分层黑启动架构实践",
+  "stages": [
+    {
+      "name": "Tier-0 零依赖底座",
+      "nodes": [
+        { "id": "tpm", "title": "本地 TPM 2.0", "sub": "PCR 直解系统盘拉起宿主机", "tone": "good" },
+        { "id": "shamir", "title": "Shamir 3-of-5 卡", "sub": "异地保管人凑齐 3 份解封", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "Tier-1 硬件解封",
+      "nodes": [
+        { "id": "hsm", "title": "本地 HSM 集群", "sub": "重构 256-bit HMK 就绪", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "控制面双路供给",
+      "nodes": [
+        { "id": "kms1", "title": "主区 KMS 节点", "sub": "主路解密 · 60 s 抖动放行", "tone": "main" },
+        { "id": "kms2", "title": "Multi-Region 副本", "sub": "15 s 熔断异地同密钥兜底", "tone": "good" }
+      ]
+    },
+    {
+      "name": "Tier-2 业务工作负载",
+      "nodes": [
+        { "id": "app", "title": "4,000 Pod 集群", "sub": "单飞回源填充 DEK 缓存", "tone": "base" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "tpm", "to": "hsm" },
+    { "from": "shamir", "to": "hsm" },
+    { "from": "hsm", "to": "kms1", "label": "挂载 KEK" },
+    { "from": "hsm", "to": "kms2", "label": "安全复制", "dashed": true },
+    { "from": "kms1", "to": "app" },
+    { "from": "kms2", "to": "app", "dashed": true }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "东西向 mTLS 按四阶段灰度收紧，零断流清退明文调用方",
+  "subtitle": "切忌在存量集群直接打开全局 Strict 模式；必须靠双栈观测把明文长尾清零后再收口",
+  "source": "来源：Istio PeerAuthentication / Envoy 双向认证渐进迁移规程",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "Permissive",
+      "metric": "双受期",
+      "lines": [
+        "同时监听明文与密文",
+        "采集连接安全策略指标",
+        "盘点全部未加密调用源"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "客户端发证",
+      "metric": "≥99.9%",
+      "lines": [
+        "挂载信任根与短期证书",
+        "补齐遗漏代理的批任务",
+        "健康探针改用独立端口"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "title": "影子审计",
+      "metric": "0% 误拦",
+      "lines": [
+        "提取 X.509 SAN URI",
+        "开启 RBAC Dry-Run",
+        "核对命名空间调用白名单"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "Strict 收口",
+      "metric": "100%",
+      "lines": [
+        "单服务向全局逐级推进",
+        "拒绝无证与明文套接字",
+        "保留分钟级降级熔断阀"
+      ],
+      "tone": "good",
+      "emph": true
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 680" width="1200" height="680">
+<rect x="0" y="0" width="1200" height="680" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Sigstore 用 10 min 短期证书与透明日志消灭长效私钥</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Cosign 生成内存临时密钥对，Fulcio 校验 OIDC 签发短期证书，Rekor 锚定不可篡改签名时间戳</text>
+<line x1="180" y1="186" x2="180" y2="616" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">CI 一次性构建</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">Cosign 临时密钥</text>
+<line x1="460" y1="186" x2="460" y2="616" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OIDC 身份平台</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">签发工作流令牌</text>
+<line x1="740" y1="186" x2="740" y2="616" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Fulcio CA</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">10 min 短期证书</text>
+<line x1="1020" y1="186" x2="1020" y2="616" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">Rekor 透明日志</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">Merkle 树时间戳</text>
+<rect x="40" y="204" width="329" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="204.5" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">构建期无密钥签名（内存私钥签完即毁，磁盘 0 残留）</text>
+<line x1="377" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">申请绑定仓库与构建工作流的 OIDC JWT</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="450" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">返回含 iss/sub/job_workflow_ref 短</text>
+<text x="450" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">令牌</text>
+<polyline points="460,324 192,324" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,318 182,324 192,330" fill="#8F959E"/>
+<text x="190" y="356.6" font-size="13" fill="#1F2329">提交内存 ECDSA 公钥持有证明 + OIDC</text>
+<text x="190" y="376.6" font-size="13" fill="#1F2329">令牌</text>
+<polyline points="180,385 728,385" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,379 738,385 728,391" fill="#8F959E"/>
+<text x="730" y="417.6" font-size="13" fill="#1F2329" text-anchor="end">核验通过签发 10 min X.509 代码签名</text>
+<text x="730" y="437.6" font-size="13" fill="#1F2329" text-anchor="end">证书</text>
+<polyline points="740,446 192,446" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,440 182,446 192,452" fill="#8F959E"/>
+<rect x="40" y="462" width="336.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="208.4" y="478.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">透明日志固证（证书 10 min 过期后数年仍可离线验签）</text>
+<line x1="384.8" y1="474" x2="1160" y2="474" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="512.5" font-size="13" fill="#1F2329">上传镜像 @sha256 签名与证书后销毁内</text>
+<text x="190" y="532.5" font-size="13" fill="#1F2329">存私钥</text>
+<polyline points="180,541 1008,541" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,535 1018,541 1008,547" fill="#8F959E"/>
+<text x="1010" y="573.5" font-size="13" fill="#1F2329" text-anchor="end">追加 Merkle 节点并返回 SET 签名时间</text>
+<text x="1010" y="593.5" font-size="13" fill="#1F2329" text-anchor="end">戳 Bundle</text>
+<polyline points="1020,602 192,602" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,596 182,602 192,608" fill="#8F959E"/>
+<text x="40" y="656" font-size="12" fill="#646A73" data-role="source">来源：CNCF Sigstore (Cosign / Fulcio / Rekor) 无密钥签名规范</text>
+</svg>

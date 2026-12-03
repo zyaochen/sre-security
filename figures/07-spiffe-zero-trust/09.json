@@ -1,0 +1,54 @@
+{
+  "type": "milestones",
+  "title": "五起公开边界失守与网格中断事故确立零信任韧性铁律",
+  "subtitle": "2014–2026 从取消办公网特权、封堵云元数据跳板到防范网格 CA 根轮换断流",
+  "source": "来源：Google BeyondCorp、AWS IMDSv2、CISA 及公开事故复盘报告",
+  "items": [
+    {
+      "when": "2014–2019",
+      "title": "BeyondCorp 公开落地",
+      "lines": [
+        "废除办公网 VPN 隐式信任",
+        "按受管设备与身份逐跳准入"
+      ],
+      "tone": "main"
+    },
+    {
+      "when": "2019.07",
+      "title": "Capital One 元数据跳板",
+      "lines": [
+        "WAF SSRF 窃取 169.254 凭据",
+        "催生 AWS IMDSv2 会话绑定"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2020.12",
+      "title": "SolarWinds 黄金 SAML",
+      "lines": [
+        "窃取本地 AD FS 签名根私钥",
+        "伪造任意云身份潜伏逾 9 个月"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2023.02",
+      "title": "网格内部 PKI 过期断流",
+      "lines": [
+        "根或中间 CA 未重叠轮换",
+        "致东西向 mTLS 全集群拒连"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2024–2026",
+      "title": "SPIRE 与无代理网格普及",
+      "lines": [
+        "TPM 证明消灭零号机密落盘",
+        "1/2 TTL 续期配双根平滑过渡"
+      ],
+      "tone": "good",
+      "now": true
+    }
+  ]
+}

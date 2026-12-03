@@ -1,0 +1,62 @@
+{
+  "type": "tree",
+  "title": "四类隐式提权边让低权限主体跃迁为云与集群管理员",
+  "subtitle": "云 IAM 角色传递、跨账号混淆代理与 Kubernetes RBAC 等价管理员动词的收敛防线",
+  "source": "来源：AWS IAM Security Best Practices 与 Kubernetes SIG-Auth RBAC Good Practices",
+  "root": {
+    "label": "隐式提权路径收敛",
+    "sub": "阻断非管理员自我升格",
+    "tone": "main",
+    "children": [
+      {
+        "label": "云 PassRole 借壳",
+        "sub": "PassRole + RunInstances",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "锁死目标 Role ARN",
+            "sub": "禁 Resource=* 叠加 PassedToService",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "label": "跨账号混淆代理",
+        "sub": "AssumeRole 漏检租户上下文",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "校验 ExternalId",
+            "sub": "叠加 aws:SourceArn 源绑定",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "label": "K8s RBAC 自放大",
+        "sub": "escalate / bind / impersonate",
+        "tone": "risk",
+        "children": [
+          {
+            "label": "准入策略零容忍拦截",
+            "sub": "业务角色严禁三大特权动词",
+            "tone": "good"
+          }
+        ]
+      },
+      {
+        "label": "工作负载横向窃取",
+        "sub": "pods/exec 与集群 secrets list",
+        "tone": "contrast",
+        "emph": true,
+        "children": [
+          {
+            "label": "按命名空间拆分只读",
+            "sub": "禁集群级 list/watch Secret",
+            "tone": "good"
+          }
+        ]
+      }
+    ]
+  }
+}

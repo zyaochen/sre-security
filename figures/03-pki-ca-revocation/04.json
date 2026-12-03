@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "RFC 6962 预证书与多源 SCT 把错误签发暴露在公开 Merkle 树下",
+  "subtitle": "浏览器强制要求至少 2 家独立运营方的签名证书时间戳（SCT），任何绕过公开日志的暗签证书都会在握手期直接拒绝",
+  "source": "来源：IETF RFC 6962 与 Chrome / Apple CT Policy",
+  "actors": [
+    { "name": "域名与监控", "sub": "ACME / CT Monitor" },
+    { "name": "签发 CA", "sub": "CAA 校验与签名" },
+    { "name": "独立 CT 日志", "sub": "≥2 家 Merkle 树", "tone": "main" },
+    { "name": "TLS 客户端", "sub": "SCT 策略强校验" }
+  ],
+  "messages": [
+    { "from": "域名与监控", "to": "签发 CA", "text": "发起 ACME 域名验证并通过 DNS CAA 检查" },
+    { "from": "签发 CA", "to": "独立 CT 日志", "text": "提交含关键毒丸扩展的 Precertificate" },
+    { "from": "独立 CT 日志", "to": "签发 CA", "text": "签发 SCT（承诺 ≤ 24 h MMD 并入树头）", "reply": true },
+    { "from": "签发 CA", "to": "域名与监控", "text": "剥离毒丸、内嵌 ≥2 枚 SCT 签出叶证书", "reply": true },
+    { "from": "域名与监控", "to": "TLS 客户端", "text": "TLS 握手下发携带 X.509v3 SCT 扩展的证书" },
+    { "from": "独立 CT 日志", "to": "域名与监控", "text": "公开追加树叶，CT 监控器秒级比对异常签发" }
+  ],
+  "sections": [
+    { "at": 0, "label": "签发前公开留痕" },
+    { "at": 4, "label": "握手强验与异步侦测" }
+  ]
+}

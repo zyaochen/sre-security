@@ -1,0 +1,38 @@
+{
+  "type": "bars",
+  "title": "无池化短租约把 Vault 续期推高至 2,500 QPS",
+  "subtitle": "对数坐标；按连接池收敛与合理 TTL 阶梯治理后，Raft 续期写流量下降 50,000 倍",
+  "source": "来源：tools/arith.py vault_lease 四组生产参数复算结果",
+  "log": true,
+  "unit": " QPS",
+  "ref": {
+    "value": 300,
+    "label": "常规 Raft 租约写安全水位 300 QPS"
+  },
+  "rows": [
+    {
+      "label": "10,000 Pod 无池 × 10 租约（TTL 60 s）",
+      "value": 2500,
+      "tone": "risk",
+      "note": "100,000 租约 · DDL 666.67/s"
+    },
+    {
+      "label": "10,000 Pod 连接池 × 2 租约（TTL 60 s）",
+      "value": 500,
+      "tone": "contrast",
+      "note": "20,000 租约 · DDL 133.33/s"
+    },
+    {
+      "label": "6,000 Pod 连接池 × 2 租约（TTL 900 s）",
+      "value": 20,
+      "tone": "main",
+      "note": "12,000 租约 · DDL 6.67/s"
+    },
+    {
+      "label": "60 代理池收敛 × 2 租约（TTL 3,600 s）",
+      "value": 0.05,
+      "tone": "good",
+      "note": "120 租约 · DDL < 0.01/s"
+    }
+  ]
+}

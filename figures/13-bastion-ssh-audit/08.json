@@ -1,0 +1,76 @@
+{
+  "type": "layers",
+  "title": "前向安全哈希链叠加跨账号 S3 Object Lock 阻断 root 毁证",
+  "subtitle": "从主机纪元密钥单向演化到独立安全云账号 Compliance 硬件级不可删锁定的四层防擦除纵深",
+  "source": "来源：Schneier & Kelsey 前向安全日志论文、systemd FSS 与 AWS S3 Object Lock 规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "主机采集签名",
+      "tone": "base",
+      "items": [
+        {
+          "label": "eBPF + kauditd 采集",
+          "sub": "统一绑定 loginuid 初始身份"
+        },
+        {
+          "label": "1 s 纪元密钥单向演化",
+          "sub": "SHA-256 迭代后立即擦除旧钥",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "单向流式归集",
+      "tone": "main",
+      "items": [
+        {
+          "label": "mTLS 只写推送通道",
+          "sub": "节点凭据仅授 PutObject 权限"
+        },
+        {
+          "label": "zstd 5x 微批封包",
+          "sub": "每 5 s 或 64 MiB 生成哈希链锚"
+        }
+      ]
+    },
+    {
+      "name": "独立安全账号",
+      "tone": "good",
+      "items": [
+        {
+          "label": "跨云账号物理隔离",
+          "sub": "SCP 拒绝一切 DeleteObject*"
+        },
+        {
+          "label": "独立 KMS 客户主密钥",
+          "sub": "生产 root 无权停用或销毁密钥",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "WORM 硬件锁",
+      "tone": "good",
+      "items": [
+        {
+          "label": "Object Lock 合规模式",
+          "sub": "180 d 留存期内含云根账号禁删"
+        },
+        {
+          "label": "异地跨区复制锁定",
+          "sub": "防单可用区灾难与账号级勒索"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "入侵取证底线",
+    "items": [
+      "夺取主机 root 无法伪造过往记录",
+      "夺取生产云管无法清空日志桶",
+      "篡改任意单行即致哈希链断裂"
+    ],
+    "tone": "main"
+  }
+}

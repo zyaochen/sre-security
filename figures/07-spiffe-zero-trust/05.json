@@ -1,0 +1,53 @@
+{
+  "type": "line",
+  "title": "五万工作负载一小时 SVID 稳态仅需 27.78 次每秒签发",
+  "subtitle": "50,000 实例按 1/2 TTL 续期时的稳态签发速率与容灾宽限窗（30 s 冷启动无抖动峰值 1666.7 sign/s）",
+  "source": "来源：仓库 tools/arith.py spiffe_renew 复算结果",
+  "x": {
+    "labels": [
+      "300 s",
+      "900 s",
+      "1800 s",
+      "3600 s",
+      "7200 s"
+    ],
+    "title": "X.509-SVID 证书生命周期 TTL"
+  },
+  "y": {
+    "title": "签发率 (sign/s) / 容灾窗口 (min)",
+    "min": 0
+  },
+  "series": [
+    {
+      "name": "稳态签发速率 (sign/s)",
+      "values": [
+        333.33,
+        111.11,
+        55.56,
+        27.78,
+        13.89
+      ],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "控制面容灾窗口 (min)",
+      "values": [
+        2.5,
+        7.5,
+        15.0,
+        30.0,
+        60.0
+      ],
+      "tone": "good",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 3,
+      "text": "工程甜点 1 h TTL"
+    }
+  ]
+}

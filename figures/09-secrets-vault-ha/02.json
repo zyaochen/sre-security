@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "OIDC 工作负载联邦用 5 min 令牌替代长效密钥",
+  "subtitle": "全链路零持久化私钥落盘；云 IAM 强校验 aud 与 sub 主体声明后签发最长 3,600 s 的受限 STS 凭据",
+  "source": "来源：OpenID Connect Core 1.0 与 Kubernetes Bound ServiceAccount Token 流程",
+  "actors": [
+    { "name": "CI / K8s Pod", "sub": "零静态 AK/SK" },
+    { "name": "OIDC 签发端", "sub": "Actions / K8s", "tone": "main" },
+    { "name": "云 IAM 验签层", "sub": "JWKS 公钥缓存" },
+    { "name": "云 STS 服务", "sub": "临时会话签发", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "阶段一：平台按需签发短期身份断言（TTL = 300 s）" },
+    { "at": 2, "label": "阶段二：公钥验签与细粒度声明匹配（零共享密钥）" }
+  ],
+  "messages": [
+    { "from": "CI / K8s Pod", "to": "OIDC 签发端", "text": "请求绑定 aud 的短期身份令牌" },
+    { "from": "OIDC 签发端", "to": "CI / K8s Pod", "text": "返回签名 JWT（TTL = 300 s）", "reply": true },
+    { "from": "CI / K8s Pod", "to": "云 STS 服务", "text": "AssumeRoleWithWebIdentity 换票" },
+    { "from": "云 STS 服务", "to": "云 IAM 验签层", "text": "JWKS 验签并校验 sub 与 aud" },
+    { "from": "云 IAM 验签层", "to": "云 STS 服务", "text": "确认仓库分支命中信任策略", "reply": true },
+    { "from": "云 STS 服务", "to": "CI / K8s Pod", "text": "下发临时凭据（TTL = 3,600 s）", "reply": true }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "type": "tree",
+  "title": "算法白名单与令牌族追踪封死伪造验签和刷新重放",
+  "subtitle": "验签器四道硬门禁叠加 Refresh Token 单次轮换重用检测（RFC 8725 / RFC 9700）",
+  "source": "来源：RFC 8725（JWT BCP）与 RFC 9700（OAuth 安全最佳实践）",
+  "root": {
+    "label": "令牌安全防线",
+    "sub": "无状态验签 + 有状态刷新",
+    "tone": "main",
+    "children": [
+      {
+        "label": "锁定非对称算法",
+        "sub": "仅允 RS256 / ES256 / EdDSA",
+        "tone": "good",
+        "children": [
+          {
+            "label": "拒止 alg: none",
+            "sub": "防空签名伪造",
+            "tone": "risk"
+          },
+          {
+            "label": "禁公钥转 HS256",
+            "sub": "防算法混淆攻击",
+            "tone": "risk"
+          }
+        ]
+      },
+      {
+        "label": "钉死密钥获取源",
+        "sub": "白名单 JWKS 域名",
+        "tone": "good",
+        "children": [
+          {
+            "label": "忽略头部 jku / x5u",
+            "sub": "阻断任意 URL SSRF",
+            "tone": "risk"
+          },
+          {
+            "label": "禁自携 jwk 字段",
+            "sub": "防自带密钥自签",
+            "tone": "risk"
+          }
+        ]
+      },
+      {
+        "label": "严验声明边界",
+        "sub": "typ + iss + aud + exp",
+        "tone": "base",
+        "children": [
+          {
+            "label": "时钟容忍 ≤ 30 s",
+            "sub": "限制过期宽限窗口"
+          }
+        ]
+      },
+      {
+        "label": "刷新族重用熔断",
+        "sub": "family_id 单向链",
+        "tone": "contrast",
+        "emph": true,
+        "children": [
+          {
+            "label": "旧令牌重放 1 次",
+            "sub": "立刻整族吊销会话",
+            "tone": "risk"
+          }
+        ]
+      }
+    ]
+  }
+}

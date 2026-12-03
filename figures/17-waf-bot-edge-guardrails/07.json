@@ -1,0 +1,43 @@
+{
+  "type": "graph",
+  "title": "组合 TLS 指纹与租户身份限流避免封杀校园与运营商 NAT",
+  "subtitle": "抛弃单源 IP 粗暴拉黑：按已认证租户 UID、JA4 指纹与 /24 子网组合键精准剥离同出口恶意流量",
+  "source": "来源：FoxIO JA4+ 网络指纹规范与多租户边缘网关限流实践",
+  "stages": [
+    {
+      "name": "共享出口终端",
+      "nodes": [
+        { "id": "users", "title": "万名正常师生", "sub": "现代浏览器标准 TLS 栈", "tone": "good" },
+        { "id": "bots", "title": "局域网失陷肉鸡", "sub": "Python/Go 自动化刷单栈", "tone": "risk", "emph": true }
+      ]
+    },
+    {
+      "name": "运营商 CGNAT",
+      "nodes": [
+        { "id": "nat", "title": "共享出口 IP", "sub": "单 IP 承载 10,000+ 终端", "tone": "contrast" }
+      ]
+    },
+    {
+      "name": "边缘复合键提取",
+      "nodes": [
+        { "id": "key_ok", "title": "正常指纹会话", "sub": "标准 h2 JA4 + 已验签 UID", "tone": "main" },
+        { "id": "key_bad", "title": "异常机器指纹", "sub": "畸形扩展 JA4 + 匿名态", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "差异化限流处置",
+      "nodes": [
+        { "id": "allow", "title": "零误杀放行", "sub": "按独立 UID 配额桶畅通", "tone": "good", "emph": true },
+        { "id": "limit", "title": "精准 429 拦截", "sub": "仅卡死机器指纹与坏令牌", "tone": "main", "emph": true }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "users", "to": "nat" },
+    { "from": "bots", "to": "nat" },
+    { "from": "nat", "to": "key_ok" },
+    { "from": "nat", "to": "key_bad", "dashed": true },
+    { "from": "key_ok", "to": "allow" },
+    { "from": "key_bad", "to": "limit", "dashed": true }
+  ]
+}

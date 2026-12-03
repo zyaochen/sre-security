@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 529" width="1200" height="529">
+<rect x="0" y="0" width="1200" height="529" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SBOM 索引与 VEX 定界砍掉 80% 无效漏洞修补单</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">构建期生成全量传递依赖 SBOM 入库，新爆 CVE 时 15 min 圈定资产并用 OpenVEX 剔除不可达误报</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">构建期清单入库</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">15 min 定界与降噪</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">分级修复闭环</text>
+<polyline points="294,190.5 387,190.5 387,251 476,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,245 486,251 476,257" fill="#8F959E"/>
+<polyline points="294,311.5 387,311.5 387,251 476,251" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,245 486,251 476,257" fill="#8F959E"/>
+<polyline points="714,372 807,372 807,311.5 896,311.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="896,305.5 906,311.5 896,317.5" fill="#8F959E"/>
+<polyline points="714,372 807,372 807,432.5 896,432.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,426.5 906,432.5 896,438.5" fill="#8F959E"/>
+<polyline points="600,287.5 600,325.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="594,325.5 600,335.5 606,325.5" fill="#8F959E"/>
+<rect x="70" y="158" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="180" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">CycloneDX / SPDX</text>
+<text x="180" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">提取 100% 传递依赖 PURL</text>
+<rect x="70" y="279" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">突发高危漏洞情报</text>
+<text x="180" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">如 CVE-2021-44228 通告</text>
+<rect x="490" y="218.5" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="600" y="246.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SBOM 图谱索引库</text>
+<text x="600" y="266.2" font-size="12" fill="#646A73" text-anchor="middle">15 min 精准反查线上镜像</text>
+<rect x="490" y="339.5" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="600" y="367.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OpenVEX 可达性裁剪</text>
+<text x="600" y="387.2" font-size="12" fill="#646A73" text-anchor="middle">压降 80% 未加载代码噪音</text>
+<rect x="910" y="279" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">归档免修机器声明</text>
+<text x="1020" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">not_affected 审计留痕</text>
+<rect x="910" y="400" width="220" height="65" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="node"/>
+<text x="1020" y="427.9" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">自动重编金丝雀滚更</text>
+<text x="1020" y="447.7" font-size="12" fill="#646A73" text-anchor="middle">聚焦 20% 真实受影响实例</text>
+<text x="340.5" y="181.5" font-size="12" fill="#646A73" text-anchor="middle">随构建入库</text>
+<text x="340.5" y="302.5" font-size="12" fill="#646A73" text-anchor="middle">检索包版本</text>
+<text x="608" y="310.5" font-size="12" fill="#646A73">初筛命中集</text>
+<text x="851.5" y="302.5" font-size="12" fill="#646A73" text-anchor="middle">未编译或不可达</text>
+<text x="760.5" y="363" font-size="12" fill="#646A73" text-anchor="middle">确认可利用</text>
+<text x="40" y="505" font-size="12" fill="#646A73" data-role="source">来源：CycloneDX v1.6、SPDX v2.3 与 CISA VEX 实践指南</text>
+</svg>

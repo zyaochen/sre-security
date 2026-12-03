@@ -1,0 +1,35 @@
+{
+  "type": "flow",
+  "title": "动态准入两阶段串联让最慢钩子卡死整条写路径",
+  "subtitle": "Mutating 按序打补丁且支持二次重入，Schema 校验后 Validating 并发求值但受限于最慢响应",
+  "source": "来源：Kubernetes Dynamic Admission Control 流水线规范",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "变更准入链",
+      "lines": ["Mutating 按序打 JSONPatch", "IfNeeded 最多触发 2 轮调用"],
+      "metric": "串行改写",
+      "tone": "contrast"
+    },
+    {
+      "title": "Schema 校验",
+      "lines": ["内存核验补丁后对象结构", "非法字段当场返回 400"],
+      "metric": "同步校验",
+      "tone": "base"
+    },
+    {
+      "title": "验证准入链",
+      "lines": ["Validating 并发扇出 HTTPS", "任一挂死拖满 10 s 默认超时"],
+      "metric": "AND 木桶",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "etcd 落盘",
+      "lines": ["全部放行后经 KMS v2 落盘", "异步投递 WORM 审计事件"],
+      "metric": "事务提交",
+      "tone": "good"
+    }
+  ]
+}

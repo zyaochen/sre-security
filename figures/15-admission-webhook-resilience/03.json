@@ -1,0 +1,31 @@
+{
+  "type": "cycle",
+  "title": "全命名空间 Fail 钩子在 Pod 重建时触发死锁闭环",
+  "subtitle": "failurePolicy: Fail 叠加空 namespaceSelector 拦截自身命名空间，节点重启即陷入永久互锁",
+  "source": "来源：Kubernetes Extensible Admission Controllers 自锁机理分析",
+  "center": "控制面冷启动自锁",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "Webhook 副本归零",
+      "sub": "节点重启或证书过期致 0 存活端点",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "ReplicaSet 补建 Pod",
+      "sub": "向 API Server 提交 CREATE Pod",
+      "tone": "base"
+    },
+    {
+      "title": "API Server 拦截外呼",
+      "sub": "空选择器匹配 Webhook 自身空间",
+      "tone": "contrast"
+    },
+    {
+      "title": "超时触发 Fail 拒单",
+      "sub": "新 Pod 创建被拒 · 永远无法恢复",
+      "tone": "risk"
+    }
+  ]
+}

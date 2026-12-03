@@ -1,0 +1,36 @@
+{
+  "type": "graph",
+  "title": "双向 mTLS 靠 SAN URI 绑定工作负载身份，与源 IP 解耦",
+  "subtitle": "容器扩缩容频繁漂移 Pod IP，接收方仅凭可信 CA 签发的 SAN URI 与 ALPN 完成零信任鉴权与协议分发",
+  "source": "来源：RFC 8446 §4.4.2、RFC 5280 SAN 规范与 SPIFFE X.509-SVID 标准",
+  "stages": [
+    {
+      "name": "调用方工作负载",
+      "nodes": [
+        { "id": "caller", "title": "订单服务实例", "sub": "Pod IP 随时漂移", "tone": "base" },
+        { "id": "c_cert", "title": "客户端短期证书", "sub": "SAN: spiffe://prod/ns/order/sa/api", "tone": "main" }
+      ]
+    },
+    {
+      "name": "TLS 1.3 双向校验",
+      "nodes": [
+        { "id": "s_hello", "title": "CertificateRequest", "sub": "服务端指定可信内部 CA", "tone": "base" },
+        { "id": "c_verify", "title": "CertificateVerify", "sub": "客户端私钥签名握手转录", "tone": "main", "emph": true }
+      ]
+    },
+    {
+      "name": "接收方网关准入",
+      "nodes": [
+        { "id": "san_acl", "title": "SAN URI 授权表", "sub": "忽略 CN 与源 IP，仅验 URI", "tone": "good" },
+        { "id": "alpn", "title": "ALPN 协议分流", "sub": "h2 走 gRPC / http/1.1 走 REST", "tone": "contrast" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "caller", "to": "s_hello", "label": "ClientHello + ALPN" },
+    { "from": "c_cert", "to": "c_verify", "label": "呈递加密证书链" },
+    { "from": "s_hello", "to": "c_verify", "label": "索取对端证明" },
+    { "from": "c_verify", "to": "san_acl", "label": "验签通过提取 SAN" },
+    { "from": "c_verify", "to": "alpn", "label": "协商选定上层协议" }
+  ]
+}

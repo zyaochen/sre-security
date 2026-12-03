@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "Istio Ambient ztunnel 在节点四层透明建立 HBONE 双向隧道",
+  "subtitle": "剥离每 Pod 伴生 Sidecar 容器，由节点级 Rust 代理按网络命名空间代管身份与四层加密",
+  "source": "来源：Istio Ambient Mesh 与 HBONE 架构规范",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "命名空间透明劫持",
+      "lines": [
+        "CNI 在 Pod netns 配规则",
+        "业务容器零侵入改造"
+      ],
+      "metric": "0 Sidecar",
+      "tone": "base"
+    },
+    {
+      "title": "节点级代领 SVID",
+      "lines": [
+        "ztunnel 传调用方 Pod UID",
+        "内存开销下降 > 70%"
+      ],
+      "metric": "Pod 级私钥",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "HBONE 隧道封装",
+      "lines": [
+        "15008 端口 CONNECT 隧道",
+        "强制 TLS 1.3 双向握手"
+      ],
+      "metric": "TLS 1.3",
+      "tone": "main"
+    },
+    {
+      "title": "SAN 精确策略放行",
+      "lines": [
+        "核验对端 spiffe:// 身份",
+        "执行四层与七层白名单"
+      ],
+      "metric": "403 拒止",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "同机套接字",
+    "双向 mTLS",
+    "解密还原"
+  ]
+}

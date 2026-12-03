@@ -1,0 +1,35 @@
+{
+  "type": "flow",
+  "title": "Pickle 反序列化本质是栈式字节码虚拟机直接调系统调用",
+  "subtitle": "torch.load 默认 weights_only=False 解包 data.pkl，未读完张量已执行任意系统命令",
+  "source": "来源：CPython pickle.py 栈式虚拟机规范与 PyTorch 序列化架构",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "ZIP 容器解包",
+      "lines": ["读取 archive/data.pkl", "混装权重索引与控制流"],
+      "metric": "0 签名校验",
+      "tone": "base"
+    },
+    {
+      "title": "GLOBAL 压栈",
+      "lines": ["操作码 0x63 导入模块", "加载 os.system 或 subprocess"],
+      "metric": "任意导入",
+      "tone": "contrast"
+    },
+    {
+      "title": "REDUCE 触发",
+      "lines": ["操作码 0x52 弹出参数元组", "调用 __reduce__ 钩子函数"],
+      "metric": "RCE 爆发点",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "宿主进程沦陷",
+      "lines": ["fork+execve 反弹 Shell", "窃取 GPU 节点凭据与权重"],
+      "metric": "100% 继承权限",
+      "tone": "risk"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 660" width="1200" height="660">
+<rect x="0" y="0" width="1200" height="660" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">RATS 远程证明确保仅合规 TEE 获得 KMS 解密密钥</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">遵循 IETF RFC 9334 Passport/Background-Check 模型：先验硬件签名与基准值，再按策略释放 KEK</text>
+<line x1="180" y1="186" x2="180" y2="596" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">证明方 Attester</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">CVM + GPU TEE</text>
+<line x1="460" y1="186" x2="460" y2="596" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">验证方 Verifier</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">Trustee 验证服务</text>
+<line x1="740" y1="186" x2="740" y2="596" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">硬件背书源</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">AMD KDS / Intel PCS</text>
+<line x1="1020" y1="186" x2="1020" y2="596" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">依赖方 KMS</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">条件释放 KEK/DEK</text>
+<rect x="40" y="204" width="342.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="211.2" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">挑战随机数协商与硬件签名证据（Quote / Report）采集</text>
+<line x1="390.4" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">发起证明请求，协商会话上下文</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="450" y="295.6" font-size="13" fill="#1F2329" text-anchor="end">下发 64 B 随机挑战 Nonce（TTL ＜=</text>
+<text x="450" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">60 s）</text>
+<polyline points="460,324 192,324" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,318 182,324 192,330" fill="#8F959E"/>
+<text x="190" y="356.6" font-size="13" fill="#1F2329">呈交硬件签名 Quote(MRTD, Nonce, 临时</text>
+<text x="190" y="376.6" font-size="13" fill="#1F2329">公钥哈希)</text>
+<polyline points="180,385 448,385" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,379 458,385 448,391" fill="#8F959E"/>
+<rect x="40" y="401" width="301.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="190.9" y="417.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">证书链校验、黄金基准值比对与绑定公钥加密发钥</text>
+<line x1="349.8" y1="413" x2="1160" y2="413" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="451.6" font-size="13" fill="#1F2329">校验证书吊销列表与最低微码补丁号</text>
+<text x="470" y="471.6" font-size="13" fill="#1F2329">TCB SVN</text>
+<polyline points="460,480 728,480" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,474 738,480 728,486" fill="#8F959E"/>
+<text x="450" y="512.5" font-size="13" fill="#1F2329" text-anchor="end">签发 EAR 证明结果令牌（TTL = 300 s）</text>
+<polyline points="460,521 192,521" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,515 182,521 192,527" fill="#8F959E"/>
+<text x="190" y="553.5" font-size="13" fill="#1F2329">凭 EAR 令牌用临时公钥封装拉取模型解</text>
+<text x="190" y="573.5" font-size="13" fill="#1F2329">密密钥</text>
+<polyline points="180,582 1008,582" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,576 1018,582 1008,588" fill="#8F959E"/>
+<text x="40" y="636" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 9334 (RATS) 架构与 CNCF Trustee 密钥释放协议</text>
+</svg>

@@ -1,0 +1,98 @@
+{
+  "type": "graph",
+  "title": "单飞合并与未知 kid 冷却把 IdP 峰值锁在 3.33 QPS",
+  "subtitle": "200 个验签节点遭遇 5,000 QPS 随机伪造 kid 洪泛时的三级防击穿保护环",
+  "source": "来源：本文第 3 章 JWKS 缓存防击穿算例",
+  "stages": [
+    {
+      "name": "入口流量",
+      "nodes": [
+        {
+          "id": "good_req",
+          "title": "已知 kid 请求",
+          "sub": "150,000 QPS",
+          "tone": "base"
+        },
+        {
+          "id": "bad_req",
+          "title": "随机 kid 洪泛",
+          "sub": "5,000 QPS 攻击",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "本地缓存与冷却",
+      "nodes": [
+        {
+          "id": "mem_hit",
+          "title": "内存公钥命中",
+          "sub": "耗时 < 50 μs",
+          "tone": "good"
+        },
+        {
+          "id": "cooldown",
+          "title": "未知 kid 冷却窗",
+          "sub": "单机 ≤ 1 次 / 60 s · 余者 401",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "合并与容灾兜底",
+      "nodes": [
+        {
+          "id": "sf",
+          "title": "Singleflight",
+          "sub": "600 s 刷新与并发合并",
+          "tone": "main"
+        },
+        {
+          "id": "stale",
+          "title": "stale-if-error",
+          "sub": "宽限 24 h 防断流",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "认证控制面",
+      "nodes": [
+        {
+          "id": "idp",
+          "title": "IdP JWKS 端点",
+          "sub": "全集群峰值 ≤ 3.33 QPS",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "good_req",
+      "to": "mem_hit"
+    },
+    {
+      "from": "good_req",
+      "to": "sf"
+    },
+    {
+      "from": "bad_req",
+      "to": "cooldown"
+    },
+    {
+      "from": "cooldown",
+      "to": "sf"
+    },
+    {
+      "from": "sf",
+      "to": "idp"
+    },
+    {
+      "from": "sf",
+      "to": "stale",
+      "dashed": true
+    }
+  ]
+}

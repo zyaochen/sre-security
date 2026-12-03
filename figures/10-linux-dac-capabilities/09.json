@@ -1,0 +1,68 @@
+{
+  "type": "sequence",
+  "title": "runc 两代经典逃逸均借 /proc 伪文件跨出容器根边界",
+  "subtitle": "CVE-2019-5736 覆写宿主机二进制，CVE-2024-21626 沿未关闭的 fd=7 攀爬宿主机根目录",
+  "source": "来源：runc 安全公告 GHSA-29r3-m29f-6hfp（2019）与 GHSA-xr7r-f8xq-vfvv（2024）",
+  "actors": [
+    "恶意容器负载",
+    {
+      "name": "宿主机 runc 进程",
+      "sub": "容器初始化与 exec",
+      "tone": "main"
+    },
+    {
+      "name": "宿主机 VFS 与 /proc",
+      "sub": "二进制与目录句柄",
+      "tone": "risk"
+    }
+  ],
+  "messages": [
+    {
+      "from": "恶意容器负载",
+      "to": "恶意容器负载",
+      "text": "篡改入口为 #!/proc/self/exe"
+    },
+    {
+      "from": "宿主机 runc 进程",
+      "to": "恶意容器负载",
+      "text": "runc exec 入命名空间重执行自身"
+    },
+    {
+      "from": "恶意容器负载",
+      "to": "宿主机 VFS 与 /proc",
+      "text": "只读占住句柄并覆写宿主机 /usr/bin/runc"
+    },
+    {
+      "from": "宿主机 runc 进程",
+      "to": "宿主机 VFS 与 /proc",
+      "text": "修补：memfd_create 内存密封克隆自执行",
+      "reply": true
+    },
+    {
+      "from": "宿主机 runc 进程",
+      "to": "宿主机 VFS 与 /proc",
+      "text": "打开宿主机 cgroup 目录漏标 O_CLOEXEC (fd=7)"
+    },
+    {
+      "from": "恶意容器负载",
+      "to": "宿主机 VFS 与 /proc",
+      "text": "设 WORKDIR /proc/self/fd/7 并 ../../../../ 越界"
+    },
+    {
+      "from": "宿主机 runc 进程",
+      "to": "宿主机 VFS 与 /proc",
+      "text": "修补：execve 前 close_range 强制清扫句柄",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "CVE-2019-5736 覆写宿主机 runc"
+    },
+    {
+      "at": 4,
+      "label": "CVE-2024-21626 Leaky Vessels 句柄逃逸"
+    }
+  ]
+}

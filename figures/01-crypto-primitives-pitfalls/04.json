@@ -1,0 +1,46 @@
+{
+  "type": "graph",
+  "title": "早启动熵饥饿与虚拟机快照克隆是随机源失守的两条主路径",
+  "subtitle": "从硬件噪声到内核 CSPRNG，靠 getrandom(0) 阻塞等待与 vmgenid 重混守住唯一性",
+  "source": "来源：Linux drivers/char/random.c 与 VM-Generation-ID 规范",
+  "stages": [
+    {
+      "name": "噪声与虚拟化源",
+      "nodes": [
+        { "id": "hw", "title": "硬件中断与指令", "sub": "RDRAND / 时钟抖动" },
+        { "id": "snap", "title": "VM 快照批量克隆", "sub": "内存熵池状态被原样复制", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "内核 CSPRNG",
+      "nodes": [
+        { "id": "crng", "title": "Linux ChaCha20 池", "sub": "攒够 256-bit 置 crng_init=2" },
+        { "id": "vmg", "title": "ACPI vmgenid 注入", "sub": "16 B ID 变更即重混池", "tone": "good" }
+      ]
+    },
+    {
+      "name": "读取接口分流",
+      "nodes": [
+        { "id": "getr", "title": "getrandom(0)", "sub": "未满 256-bit 默认阻塞", "tone": "main", "emph": true },
+        { "id": "uran", "title": "早启动裸读 urandom", "sub": "旧内核未就绪仍吐弱随机", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "密码学后果",
+      "nodes": [
+        { "id": "ok", "title": "高熵密钥与唯一 Nonce", "sub": "132-bit 令牌防穷举" },
+        { "id": "bad", "title": "弱公私钥与重复 Nonce", "sub": "跨实例碰撞直接泄密", "tone": "risk" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "hw", "to": "crng", "label": "熵源" },
+    { "from": "snap", "to": "vmg", "label": "克隆" },
+    { "from": "vmg", "to": "crng", "label": "重混" },
+    { "from": "crng", "to": "getr", "label": "就绪" },
+    { "from": "crng", "to": "uran", "dashed": true },
+    { "from": "snap", "to": "uran", "dashed": true },
+    { "from": "getr", "to": "ok" },
+    { "from": "uran", "to": "bad" }
+  ]
+}

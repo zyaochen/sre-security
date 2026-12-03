@@ -1,0 +1,74 @@
+{
+  "type": "layers",
+  "title": "校验器静态证明有界执行从根源杜绝内核态崩溃",
+  "subtitle": "对比 LKM 裸指针风险（2024.07 致 850 万台主机蓝屏），eBPF 在加载期用静态形式化验证锁死爆炸半径",
+  "source": "来源：Linux Kernel Documentation/bpf/verifier.rst 与 BTF 规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "编译重定位层",
+      "note": "用户态构建",
+      "items": [
+        {
+          "label": "受限 C 探针源码",
+          "sub": "LLVM 编译为 ELF BPF 字节码"
+        },
+        {
+          "label": "BTF 与 CO-RE 重定位",
+          "sub": "加载期自动修正内核结构体偏移"
+        }
+      ]
+    },
+    {
+      "name": "静态校验器",
+      "note": "加载期硬门禁",
+      "tone": "main",
+      "items": [
+        {
+          "label": "控制流与复杂度上限",
+          "sub": "有界循环且验证步数 ≤ 1,000,000",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "label": "指针范围与空值追踪",
+          "sub": "禁裸解引用 · 调用栈 ≤ 512 B",
+          "tone": "good"
+        },
+        {
+          "label": "辅助函数白名单",
+          "sub": "仅允许受控 Helper 与 kfunc"
+        }
+      ]
+    },
+    {
+      "name": "JIT 执行层",
+      "note": "纳秒级原生运行",
+      "items": [
+        {
+          "label": "原生机器码直译",
+          "sub": "x86_64 / arm64 单次 200–500 ns"
+        },
+        {
+          "label": "异常表与尾调用上限",
+          "sub": "缺页安全返回 0 · 尾调用 ≤ 33 层"
+        }
+      ]
+    },
+    {
+      "name": "内核挂载平面",
+      "note": "观测与阻断分离",
+      "items": [
+        {
+          "label": "tracepoint / kprobe",
+          "sub": "系统调用入口出口异步遥测"
+        },
+        {
+          "label": "LSM-BPF 强制钩子",
+          "sub": "内核对象级同步审计与阻断",
+          "tone": "good"
+        }
+      ]
+    }
+  ]
+}

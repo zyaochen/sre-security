@@ -1,0 +1,48 @@
+{
+  "type": "compare",
+  "title": "微虚机硬件边界阻断代码解释器容器内核逃逸",
+  "subtitle": "对比普通容器、gVisor 用户态内核与 Firecracker 微虚机执行不可信生成代码的隔离强度",
+  "source": "来源：AWS Firecracker NSDI '20 论文与 Google gVisor 架构规范",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "runc 普通容器",
+      "tone": "base",
+      "verdict": "严禁跑不可信生成代码",
+      "rows": [
+        ["内核隔离边界", "共享宿主机 Linux 内核"],
+        ["宿主暴露面", "直通 > 300 个系统调用"],
+        ["冷启动耗时", "约 50 ms"],
+        ["单沙箱内存底噪", "约 2 MiB"]
+      ]
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "gVisor 用户态内核",
+      "tone": "base",
+      "verdict": "轻量无状态工具备选",
+      "rows": [
+        ["内核隔离边界", "Sentry 拦截并模拟调用"],
+        ["宿主暴露面", "收敛至约 68 个宿主调用"],
+        ["冷启动耗时", "约 80 ms"],
+        ["单沙箱内存底噪", "约 15 MiB"]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "Firecracker 微虚机",
+      "tone": "main",
+      "primary": true,
+      "verdict": "代码解释器生产首选",
+      "rows": [
+        ["内核隔离边界", "KVM 硬件虚拟化独立内核"],
+        ["宿主暴露面", "Jailer 裁剪 + 极简设备"],
+        ["冷启动耗时", "<= 125 ms"],
+        ["单沙箱内存底噪", "<= 5 MiB"]
+      ]
+    }
+  ]
+}

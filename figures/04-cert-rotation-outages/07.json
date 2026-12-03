@@ -1,0 +1,42 @@
+{
+  "type": "flow",
+  "title": "两端时钟偏置会让刚签发的新证书触发未生效拒连",
+  "subtitle": "新证秒级下发时，验证端时钟慢于 CA 签发时钟会导致 T_now < notBefore 握手失败",
+  "source": "来源：IETF RFC 5280 §4.1.2.5 与 Let's Encrypt / step-ca 回拨签发实践",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "CA 零回拨签发",
+      "lines": ["12:00:00 UTC 出证", "notBefore = 12:00:00"],
+      "metric": "0 s",
+      "tone": "base"
+    },
+    {
+      "title": "SDS 秒级热推",
+      "lines": ["2 s 内推至网关内存", "立即承接生产握手"],
+      "metric": "+2 s",
+      "tone": "main"
+    },
+    {
+      "title": "客户端时钟偏慢",
+      "lines": ["NTP 失步慢 180 s", "本地时间 11:57:02"],
+      "metric": "-180 s",
+      "tone": "risk"
+    },
+    {
+      "title": "有效期左界失败",
+      "lines": ["11:57:02 < 12:00:00", "报 CERT_NOT_YET_VALID"],
+      "metric": "拒连",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "回拨 5 min 防护",
+      "lines": ["CA 设 notBefore -300 s", "叠加 chrony < 50 ms"],
+      "metric": "-5 min",
+      "tone": "good",
+      "emph": true
+    }
+  ]
+}

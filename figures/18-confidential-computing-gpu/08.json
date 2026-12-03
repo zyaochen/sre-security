@@ -1,0 +1,15 @@
+{
+  "type": "cycle",
+  "title": "CoCo 把镜像解密与运维入口锁进虚机内部策略环",
+  "subtitle": "CNCF Confidential Containers 架构：宿主机 kubelet 零明文可见，证明通过后方可在 CVM 内解封镜像",
+  "source": "来源：CNCF Confidential Containers (CoCo) 架构规范与 Kata Containers v3",
+  "center": "宿主机零明文可见",
+  "numbered": true,
+  "steps": [
+    { "title": "Kata 创设 CVM", "sub": "按 Pod 启动独立 TDX/SNP 微虚机", "tone": "main" },
+    { "title": "Guest 硬件证明", "sub": "AA 代理向 Trustee 呈交硬件 Quote", "tone": "main" },
+    { "title": "虚机内拉取解密", "sub": "image-rs 在加密内存解封镜像层", "tone": "good" },
+    { "title": "Rego 锁死 exec", "sub": "kata-agent 拒止宿主机恶意注入", "tone": "risk", "emph": true },
+    { "title": "瞬态密钥销毁", "sub": "Pod 终止即擦除每虚机内存密钥", "tone": "good" }
+  ]
+}

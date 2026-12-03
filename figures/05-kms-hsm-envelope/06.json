@@ -1,0 +1,35 @@
+{
+  "type": "flow",
+  "title": "密码学擦除销毁租户 KEK 后秒级报废跨介质残留密文",
+  "subtitle": "SSD 磨损均衡与异地冷备无法逐扇区覆写，销毁唯一 KEK 即可实现 NIST SP 800-88 密码学擦除（CE）",
+  "source": "来源：NIST SP 800-88 Rev. 1 介质清理规范与云 KMS 销毁流程",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "按租户隔离 KEK",
+      "lines": ["每租户独立 CMK", "AAD 强绑 TenantId"],
+      "metric": "1 租户",
+      "tone": "base"
+    },
+    {
+      "title": "禁用并进冷静期",
+      "lines": ["DisableKey 拒签", "7–30 d 防误删观察"],
+      "metric": "0 误调用",
+      "tone": "main"
+    },
+    {
+      "title": "HSM 物理擦零",
+      "lines": ["倒计时届满擦除", "清零 256-bit 槽位"],
+      "metric": "2^128",
+      "tone": "good",
+      "emph": true
+    },
+    {
+      "title": "全域密文报废",
+      "lines": ["NVMe 块免擦写", "冷备与磁带失效"],
+      "metric": "CE 达标",
+      "tone": "good"
+    }
+  ]
+}

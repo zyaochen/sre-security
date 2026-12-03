@@ -1,0 +1,45 @@
+{
+  "type": "table",
+  "title": "FIPS 140-3 三级防篡改擦零封死根密钥明文导出",
+  "subtitle": "生产主密钥必须锚定在 Level 3 及以上硬件边界内，软件内存与普通 TPM 仅适合会话密钥或本机引导",
+  "source": "来源：NIST FIPS 140-3（ISO/IEC 19790）安全等级要求整理",
+  "columns": [
+    "安全等级",
+    "物理防篡改与擦零",
+    "私钥明文出边界",
+    "操作员鉴权",
+    "典型生产载体"
+  ],
+  "rows": [
+    [
+      "Level 1",
+      "无专门物理防护",
+      { "text": "允许驻留进程内存", "tone": "risk" },
+      "常规系统账号",
+      "OpenSSL / BoringSSL"
+    ],
+    [
+      "Level 2",
+      "防拆封涂层留痕",
+      "受控配置可导出",
+      "基于角色 RBAC",
+      "主板 TPM 2.0 芯片"
+    ],
+    [
+      { "text": "Level 3", "bold": true },
+      { "text": "开盖探针触发 1 ms 内擦零", "tone": "good", "bold": true },
+      { "text": "严禁明文离开 HSM", "tone": "good", "bold": true },
+      { "text": "基于身份硬件 MFA", "tone": "main" },
+      "云 KMS 后端 / PCIe HSM"
+    ],
+    [
+      "Level 4",
+      "全包覆温压越界即擦零",
+      "严禁明文出物理包络",
+      "多因素双人分权仲裁",
+      "离线根 CA 机柜 HSM"
+    ]
+  ],
+  "highlight_row": 2,
+  "tone": "good"
+}

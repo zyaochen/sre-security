@@ -1,0 +1,82 @@
+{
+  "type": "graph",
+  "title": "execve 按五集合位运算重算特权，Bounding 锁死天花板",
+  "subtitle": "Linux 6.x 共 41 项 Capability（编号 0..40）；非 root 进程跨 execve 传递特权唯一合法通道是 Ambient 集",
+  "source": "来源：Linux man-pages capabilities(7) 与 kernel/cred.c:cap_bprm_creds_from_file",
+  "stages": [
+    {
+      "name": "父进程凭据集",
+      "nodes": [
+        {
+          "id": "pi",
+          "title": "可继承集 pI",
+          "sub": "CapInh · 需与 fI 求交",
+          "tone": "base"
+        },
+        {
+          "id": "pb",
+          "title": "边界掩码 pB",
+          "sub": "CapBnd · 单向剔除天花板",
+          "tone": "contrast",
+          "emph": true
+        },
+        {
+          "id": "pa",
+          "title": "环境集 pA",
+          "sub": "CapAmb · 遇 SUID/fP 清零",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "文件 xattr 交集",
+      "nodes": [
+        {
+          "id": "f_inh",
+          "title": "继承交集 pI & fI",
+          "sub": "单独置 pI 不生效",
+          "tone": "base"
+        },
+        {
+          "id": "f_perm",
+          "title": "文件赋权 fP & pB",
+          "sub": "security.capability 受限",
+          "tone": "contrast"
+        },
+        {
+          "id": "fe",
+          "title": "有效位开关 fE",
+          "sub": "1 位布尔决定自动激活",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "子进程新凭据集",
+      "nodes": [
+        {
+          "id": "pp_new",
+          "title": "新允许集 pP'",
+          "sub": "(pI&fI) | (fP&pB) | pA'",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "pe_new",
+          "title": "新有效集 pE'",
+          "sub": "fE ? pP' : pA' · 鉴权依据",
+          "tone": "good"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "pi", "to": "f_inh" },
+    { "from": "pb", "to": "f_perm" },
+    { "from": "f_inh", "to": "pp_new" },
+    { "from": "f_perm", "to": "pp_new" },
+    { "from": "pa", "to": "pp_new" },
+    { "from": "pp_new", "to": "pe_new" },
+    { "from": "fe", "to": "pe_new", "dashed": true }
+  ]
+}

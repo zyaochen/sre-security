@@ -1,0 +1,52 @@
+{
+  "type": "table",
+  "title": "Pod 安全标准三级基线封堵容器逃逸宿主通道",
+  "subtitle": "内置 Pod Security Admission 零外部 Webhook 延迟拦截危险字段，生产业务空间强制 Restricted",
+  "source": "来源：Kubernetes Pod Security Standards (PSS) v1.25+ GA 规范",
+  "columns": [
+    "逃逸向量字段",
+    "Privileged 级",
+    "Baseline 级",
+    "Restricted 级",
+    "未拦截宿主后果"
+  ],
+  "rows": [
+    [
+      "privileged / ALL 权能",
+      { "text": "放行", "tone": "risk" },
+      "禁止",
+      { "text": "禁止 + Drop ALL", "tone": "good", "bold": true },
+      "直接读写宿主机块设备"
+    ],
+    [
+      "hostNetwork / hostPID",
+      { "text": "放行", "tone": "risk" },
+      "禁止",
+      { "text": "禁止", "tone": "good", "bold": true },
+      "嗅探节点流量与注入进程"
+    ],
+    [
+      "hostPath 宿主机卷挂载",
+      { "text": "放行", "tone": "risk" },
+      "禁止",
+      { "text": "仅允许 CSI / 投射卷", "tone": "good", "bold": true },
+      "偷读 /etc/kubernetes 私钥"
+    ],
+    [
+      "runAsNonRoot / 提权锁",
+      "不限制",
+      "不强制",
+      { "text": "强制非 root + 禁提权", "tone": "good", "bold": true },
+      "容器 root 撞内核漏洞提权"
+    ],
+    [
+      "Seccomp 系统调用过滤",
+      "不限制",
+      "允许默认或未设",
+      { "text": "强制 RuntimeDefault", "tone": "good", "bold": true },
+      "暴露高危内核态系统调用"
+    ]
+  ],
+  "highlight_col": 3,
+  "tone": "good"
+}

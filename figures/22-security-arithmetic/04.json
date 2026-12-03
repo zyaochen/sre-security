@@ -1,0 +1,44 @@
+{
+  "type": "table",
+  "title": "短周期凭据压缩暴露面，同步重启与硬上限触发控制面尖峰",
+  "subtitle": "OIDC JWT、SPIFFE SVID 与 Vault 动态数据库租约的稳态及峰值算例对比",
+  "source": "来源：tools/arith.py jwt_window / spiffe_renew / vault_lease 复算输出",
+  "columns": [
+    "凭据体系",
+    "规模与 TTL 口径",
+    "稳态控制面负载",
+    "突发或衍生开销",
+    "工程缓冲手段"
+  ],
+  "rows": [
+    [
+      "OIDC JWT",
+      "300k 用户 / 300 s",
+      "1000.33 QPS (降 150.0x)",
+      "均值暴露 150.0 s",
+      "JWKS 600 s 缓存"
+    ],
+    [
+      {
+        "text": "SPIFFE SVID",
+        "bold": true
+      },
+      "50k Pod / 3600 s",
+      "27.78 sign/s (1800 s 续)",
+      {
+        "text": "30 s 齐发 1666.7 sign/s",
+        "bold": true
+      },
+      "续期随机抖动"
+    ],
+    [
+      "Vault 动态租约",
+      "6000 Pod × 2 / 900 s",
+      "20.00 QPS (12,000 租约)",
+      "3600 s 上限 6.67 DDL/s",
+      "错峰 max_ttl"
+    ]
+  ],
+  "highlight_row": 1,
+  "tone": "main"
+}

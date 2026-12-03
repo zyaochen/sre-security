@@ -1,0 +1,38 @@
+{
+  "type": "layers",
+  "title": "三级信封加密把 PB 级数据压缩成 32 B 密钥密文",
+  "subtitle": "从上往下依次是进程态高速 AEAD、云 KMS 包装鉴权与 FIPS 140-3 Level 3 硬件信任根",
+  "source": "来源：NIST SP 800-57 与 AWS Encryption SDK 信封加密规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "数据加密层",
+      "note": "业务内存 · < 2 μs",
+      "tone": "main",
+      "items": [
+        { "label": "256-bit DEK 明文", "sub": "AES-256-GCM 本地吞吐" },
+        { "label": "PB 级业务密文", "sub": "12 B Nonce + 16 B Tag" },
+        { "label": "EncryptedDEK 密文", "sub": "32 B 密文随对象头落盘" }
+      ]
+    },
+    {
+      "name": "密钥包装层",
+      "note": "云 KMS · 5–15 ms",
+      "tone": "base",
+      "items": [
+        { "label": "KEK / CMK 主密钥", "sub": "GenerateDataKey 与 Decrypt" },
+        { "label": "Encryption Context", "sub": "AAD 绑定租户与资源 ID" },
+        { "label": "IAM 与 Key Policy", "sub": "最小权限与审计日志" }
+      ]
+    },
+    {
+      "name": "硬件信任根",
+      "note": "FIPS Level 3 HSM",
+      "tone": "good",
+      "items": [
+        { "label": "HSM 域根密钥 HMK", "sub": "永不离开防篡改边界" },
+        { "label": "M-of-N 仲裁门限", "sub": "固件签名与域成员准入" }
+      ]
+    }
+  ]
+}

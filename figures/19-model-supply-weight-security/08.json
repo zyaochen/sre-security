@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "KMS 内存流式解密直灌显存实现宿主机 NVMe 零明文",
+  "subtitle": "推理容器凭硬件证明或短时 SVID 换取 DEK，密文分片在锁页内存解密后直传 HBM 并当场擦零",
+  "source": "来源：NVIDIA Confidential Computing 与云原生加密权重流式加载架构",
+  "actors": [
+    { "name": "对象存储桶", "sub": "AES-256-GCM 密文" },
+    { "name": "推理加载器", "sub": "mlock 锁页缓冲", "tone": "main" },
+    { "name": "KMS 密钥服务", "sub": "校验身份放行 DEK", "tone": "good" },
+    { "name": "GPU HBM 显存", "sub": "PCIe DMA 接收", "tone": "main" }
+  ],
+  "sections": [
+    { "at": 0, "label": "身份核验与分片密钥获取（禁止落盘任何本地临时文件）" },
+    { "at": 3, "label": "64 MiB 滑动窗口流式解密、显存直灌与内存清零" }
+  ],
+  "messages": [
+    { "from": "推理加载器", "to": "KMS 密钥服务", "text": "提交 SPIFFE SVID 与 TEE 远程证明请求 Decrypt" },
+    { "from": "KMS 密钥服务", "to": "推理加载器", "text": "核验模型测量哈希，返回 256-bit 明文 DEK", "reply": true },
+    { "from": "推理加载器", "to": "对象存储桶", "text": "并发拉取 safetensors.enc 密文块（禁写 NVMe）" },
+    { "from": "对象存储桶", "to": "推理加载器", "text": "流式返回 64 MiB 密文块与 16 B GCM 认证标签", "reply": true },
+    { "from": "推理加载器", "to": "GPU HBM 显存", "text": "AEAD 验真解密至 Pinned RAM，异步 DMA 拷入显存" },
+    { "from": "GPU HBM 显存", "to": "推理加载器", "text": "传输完成即调 explicit_bzero 擦净 DEK 与缓冲", "reply": true }
+  ]
+}

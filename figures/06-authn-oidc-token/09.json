@@ -1,0 +1,54 @@
+{
+  "type": "milestones",
+  "title": "四起公开身份失守事故倒逼防钓鱼鉴权与签名密钥隔离",
+  "subtitle": "2022–2026 典型身份控制面失陷链条与行业工程基线演进",
+  "source": "来源：Twilio、Uber、CircleCI、Microsoft CSRC 公开复盘报告与 NIST SP 800-63B",
+  "items": [
+    {
+      "when": "2022.08",
+      "title": "Twilio 短信钓鱼失陷",
+      "lines": [
+        "AiTM 实时窃取动态码",
+        "波及 163 家下游客户"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2022.09",
+      "title": "Uber 推送疲劳破防",
+      "lines": [
+        "持续 > 1 h 高频弹窗轰炸",
+        "诱导误批后接管 PAM 库"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2023.01",
+      "title": "CircleCI 会话窃取",
+      "lines": [
+        "恶意软件盗走已认证 Cookie",
+        "绕过 2FA 导出客户生产密钥"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2023.07",
+      "title": "Storm-0558 伪造令牌",
+      "lines": [
+        "MSA 签名密钥外泄跨云越界",
+        "伪签令牌潜入 25 家机构邮箱"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2024–2026",
+      "title": "FIDO2 与硬件锁钥基线",
+      "lines": [
+        "特权账号强制 FIDO2 AAL3",
+        "签名密钥驻留 HSM 按域硬隔离"
+      ],
+      "tone": "good",
+      "now": true
+    }
+  ]
+}

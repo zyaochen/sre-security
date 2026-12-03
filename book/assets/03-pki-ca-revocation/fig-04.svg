@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 660" width="1200" height="660">
+<rect x="0" y="0" width="1200" height="660" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">RFC 6962 预证书与多源 SCT 把错误签发暴露在公开 Merkle 树下</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">浏览器强制要求至少 2 家独立运营方的签名证书时间戳（SCT），任何绕过公开日志的暗签证书都会在握手期直接拒绝</text>
+<line x1="180" y1="186" x2="180" y2="596" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">域名与监控</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">ACME / CT Monitor</text>
+<line x1="460" y1="186" x2="460" y2="596" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">签发 CA</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">CAA 校验与签名</text>
+<line x1="740" y1="186" x2="740" y2="596" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">独立 CT 日志</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">≥2 家 Merkle 树</text>
+<line x1="1020" y1="186" x2="1020" y2="596" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">TLS 客户端</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">SCT 策略强校验</text>
+<rect x="40" y="204" width="111" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="95.5" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">签发前公开留痕</text>
+<line x1="159" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">发起 ACME 域名验证并通过 DNS CAA</text>
+<text x="190" y="274.6" font-size="13" fill="#1F2329">检查</text>
+<polyline points="180,283 448,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,277 458,283 448,289" fill="#8F959E"/>
+<text x="470" y="315.6" font-size="13" fill="#1F2329">提交含关键毒丸扩展的 Precertificate</text>
+<polyline points="460,324 728,324" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,318 738,324 728,330" fill="#8F959E"/>
+<text x="730" y="356.6" font-size="13" fill="#1F2329" text-anchor="end">签发 SCT（承诺 ≤ 24 h MMD 并入树</text>
+<text x="730" y="376.6" font-size="13" fill="#1F2329" text-anchor="end">头）</text>
+<polyline points="740,385 472,385" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,379 462,385 472,391" fill="#8F959E"/>
+<text x="450" y="417.6" font-size="13" fill="#1F2329" text-anchor="end">剥离毒丸、内嵌 ≥2 枚 SCT 签出叶证书</text>
+<polyline points="460,426 192,426" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,420 182,426 192,432" fill="#8F959E"/>
+<rect x="40" y="442" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="108.2" y="458.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">握手强验与异步侦测</text>
+<line x1="184.5" y1="454" x2="1160" y2="454" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="492.6" font-size="13" fill="#1F2329">TLS 握手下发携带 X.509v3 SCT 扩展的</text>
+<text x="190" y="512.5" font-size="13" fill="#1F2329">证书</text>
+<polyline points="180,521 1008,521" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,515 1018,521 1008,527" fill="#8F959E"/>
+<text x="730" y="553.5" font-size="13" fill="#1F2329" text-anchor="end">公开追加树叶，CT 监控器秒级比对异常</text>
+<text x="730" y="573.5" font-size="13" fill="#1F2329" text-anchor="end">签发</text>
+<polyline points="740,582 192,582" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,576 182,582 192,588" fill="#8F959E"/>
+<text x="40" y="636" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 6962 与 Chrome / Apple CT Policy</text>
+</svg>

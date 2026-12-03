@@ -1,0 +1,109 @@
+{
+  "type": "compare",
+  "title": "源绑定 FIDO2 硬件签名从协议层阻断实时反向代理钓鱼",
+  "subtitle": "三种多因素认证在 AiTM 实时代理与推送轰炸下的表现；✓ 为 NIST AAL3 推荐方案",
+  "source": "来源：NIST SP 800-63B、RFC 6238 与 W3C WebAuthn Level 3",
+  "cards": [
+    {
+      "title": "短信与 TOTP 动态码",
+      "subtitle": "RFC 6238 · 6 位数字",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "易被实时中继",
+      "rows": [
+        [
+          "来源域名绑定",
+          {
+            "v": "无（纯人工肉眼核对）",
+            "tone": "risk"
+          }
+        ],
+        [
+          "抗 AiTM 反向代理",
+          {
+            "v": "30 s 窗口内秒级透传",
+            "tone": "risk"
+          }
+        ],
+        [
+          "抗疲劳轰炸",
+          "无推送轰炸面"
+        ],
+        [
+          "NIST 保证等级",
+          "AAL1 / AAL2"
+        ]
+      ]
+    },
+    {
+      "title": "移动端 Push 确认",
+      "subtitle": "App 弹窗一键点选",
+      "id": "②",
+      "icon": "✗",
+      "verdict": "怕疲劳轰炸",
+      "rows": [
+        [
+          "来源域名绑定",
+          {
+            "v": "无（与浏览器会话脱节）",
+            "tone": "risk"
+          }
+        ],
+        [
+          "抗 AiTM 反向代理",
+          {
+            "v": "中继窃取认证后 Cookie",
+            "tone": "risk"
+          }
+        ],
+        [
+          "抗疲劳轰炸",
+          {
+            "v": "高频弹窗易诱导误批",
+            "tone": "risk"
+          }
+        ],
+        [
+          "NIST 保证等级",
+          "AAL2（需数字匹配加固）"
+        ]
+      ]
+    },
+    {
+      "title": "FIDO2 / WebAuthn",
+      "subtitle": "硬件密钥与 Passkeys",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "推荐防钓鱼底座",
+      "rows": [
+        [
+          "来源域名绑定",
+          {
+            "v": "浏览器强制签入 origin",
+            "tone": "good"
+          }
+        ],
+        [
+          "抗 AiTM 反向代理",
+          {
+            "v": "RP ID 失配使中继必败",
+            "tone": "good"
+          }
+        ],
+        [
+          "抗疲劳轰炸",
+          {
+            "v": "需本机物理触摸或生物核验",
+            "tone": "good"
+          }
+        ],
+        [
+          "NIST 保证等级",
+          "硬件绑定达最高级 AAL3"
+        ]
+      ]
+    }
+  ]
+}

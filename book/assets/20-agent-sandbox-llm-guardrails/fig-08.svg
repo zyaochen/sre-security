@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">共享前缀缓存造成首字节时延差泄露跨租户提示词</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">128k 输入下未命中重算需 2,800 ms 而跨租户命中仅 78 ms，缓存键必须强绑租户 HMAC</text>
+<text x="40" y="140" font-size="12" fill="#646A73">首字节时延 TTFT（ms）</text>
+<line x1="90.6" y1="452" x2="902.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="352" x2="902.5" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="356" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<line x1="90.6" y1="252" x2="902.5" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="256" font-size="12" fill="#646A73" text-anchor="end">2,000</text>
+<line x1="90.6" y1="152" x2="902.5" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">3,000</text>
+<text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">4k</text>
+<text x="293.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">16k</text>
+<text x="496.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">32k</text>
+<text x="699.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">64k</text>
+<text x="902.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">128k</text>
+<text x="496.6" y="498" font-size="12" fill="#646A73" text-anchor="middle">探测前缀长度（输入 Tokens）</text>
+<polyline points="90.6,441 293.6,414 496.6,378 699.5,307 902.5,172" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="90.6" cy="441" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="293.6" cy="414" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="293.6" y="402" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">380ms</text>
+<circle cx="496.6" cy="378" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="496.6" y="400" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">740ms</text>
+<circle cx="699.5" cy="307" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="707.5" y="327" font-size="12" fill="#245BDB" font-weight="bold">1,450ms</text>
+<circle cx="902.5" cy="172" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,449.2 293.6,448.5 496.6,447.8 699.5,446.5 902.5,444.2" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="449.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="293.6" cy="448.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="293.6" y="436.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">35ms</text>
+<circle cx="496.6" cy="447.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="496.6" y="435.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">42ms</text>
+<circle cx="699.5" cy="446.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="699.5" y="434.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">55ms</text>
+<circle cx="902.5" cy="444.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="914.5" y="173" font-size="13" fill="#245BDB" font-weight="bold">租户 HMAC 隔离（未命中重算）</text>
+<text x="914.5" y="189" font-size="12" fill="#245BDB">2,800ms</text>
+<text x="914.5" y="445.2" font-size="13" fill="#D83931" font-weight="bold">跨租户全局复用（命中泄露）</text>
+<text x="914.5" y="461.2" font-size="12" fill="#D83931">78ms</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：PromptCache 时延侧信道公开研究（NDSS '25）与本文算例参数</text>
+</svg>

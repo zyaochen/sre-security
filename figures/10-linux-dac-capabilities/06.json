@@ -1,0 +1,72 @@
+{
+  "type": "tree",
+  "title": "生产工作负载零特权收敛必须同时锁死四道独立开关",
+  "subtitle": "单配 runAsNonRoot 防不住 SUID 回跳，单配 drop ALL 防不住 root 改写文件，四项缺一不可",
+  "source": "来源：Kubernetes Pod Security Standards（Restricted 级别）基线整理",
+  "root": {
+    "label": "最小特权 Pod 契约",
+    "sub": "PSS Restricted 四件套",
+    "tone": "main",
+    "children": [
+      {
+        "label": "非零运行身份",
+        "sub": "runAsNonRoot: true",
+        "tone": "good",
+        "children": [
+          {
+            "label": "固定 UID 65532",
+            "sub": "杜绝镜像默认 UID 0"
+          },
+          {
+            "label": "显式设 runAsGroup",
+            "sub": "防 GID 0 附属组残留"
+          }
+        ]
+      },
+      {
+        "label": "清空特权位集",
+        "sub": "drop: [\"ALL\"]",
+        "tone": "good",
+        "children": [
+          {
+            "label": "CapEff = 0x0",
+            "sub": "剥离默认 14 项特权"
+          },
+          {
+            "label": "监听 ≥ 8080 端口",
+            "sub": "免除 NET_BIND_SERVICE"
+          }
+        ]
+      },
+      {
+        "label": "封死跨执行提权",
+        "sub": "allowPrivilegeEscalation",
+        "tone": "contrast",
+        "emph": true,
+        "children": [
+          {
+            "label": "设为 false",
+            "sub": "内核置 NoNewPrivs: 1",
+            "tone": "good"
+          },
+          {
+            "label": "废止 SUID / fP",
+            "sub": "阻断 CVE-2021-4034 类跳板",
+            "tone": "risk"
+          }
+        ]
+      },
+      {
+        "label": "只读根文件系统",
+        "sub": "readOnlyRootFilesystem",
+        "tone": "base",
+        "children": [
+          {
+            "label": "可写挂 emptyDir",
+            "sub": "/tmp 限制 sizeLimit: 64Mi"
+          }
+        ]
+      }
+    ]
+  }
+}

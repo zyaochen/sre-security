@@ -1,0 +1,91 @@
+{
+  "type": "layers",
+  "title": "BeyondCorp 与 NIST SP 800-207 按逐次请求动态评估信任",
+  "subtitle": "剥离办公网与生产 VPC 的隐式特权，由策略判定点与执行点协同完成每次会话准入",
+  "source": "来源：Google BeyondCorp 架构论文与 NIST SP 800-207 §2.1",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "持续信源层",
+      "note": "多维遥测输入",
+      "tone": "base",
+      "items": [
+        {
+          "label": "人员身份 IdP",
+          "sub": "OIDC + FIDO2 AAL3"
+        },
+        {
+          "label": "设备健康清单",
+          "sub": "TPM 2.0 证书与补丁基线"
+        },
+        {
+          "label": "上下文与威胁流",
+          "sub": "时区行为、CVE 与异常评分"
+        }
+      ]
+    },
+    {
+      "name": "策略判定 PDP",
+      "note": "控制面计算",
+      "tone": "main",
+      "items": [
+        {
+          "label": "策略引擎 PE",
+          "sub": "综合信任分与最小权限规则",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "label": "策略管理器 PA",
+          "sub": "签发短周期会话令牌或断连指令",
+          "tone": "main"
+        }
+      ]
+    },
+    {
+      "name": "策略执行 PEP",
+      "note": "数据面关口",
+      "tone": "good",
+      "items": [
+        {
+          "label": "身份感知代理 IAP",
+          "sub": "南北向无 VPN 逐请求鉴权",
+          "tone": "good"
+        },
+        {
+          "label": "Envoy / ztunnel",
+          "sub": "东西向双向 mTLS 与 SAN 校验",
+          "tone": "good"
+        }
+      ]
+    },
+    {
+      "name": "受保护资源",
+      "note": "零隐式信任区",
+      "tone": "base",
+      "items": [
+        {
+          "label": "运维控制平面",
+          "sub": "K8s API 与发布系统"
+        },
+        {
+          "label": "生产微服务网格",
+          "sub": "spiffe:// 强身份绑定"
+        },
+        {
+          "label": "核心数据底座",
+          "sub": "KMS、Vault 与存储集群"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "持续闭环",
+    "items": [
+      "逐请求重验",
+      "设备失陷秒断",
+      "全链路审计"
+    ],
+    "tone": "contrast"
+  }
+}

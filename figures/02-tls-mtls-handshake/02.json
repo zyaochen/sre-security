@@ -1,0 +1,55 @@
+{
+  "type": "flow",
+  "title": "HKDF 三阶密钥树隔离各期流量，kTLS 将记录层下沉内核",
+  "subtitle": "从左至右为 RFC 8446 §7.1 三阶 HKDF-Extract/Expand 派生链，末级对称密钥移交 Linux kTLS 数据面",
+  "source": "来源：IETF RFC 8446 §7.1 与 Linux Kernel Documentation/networking/tls.rst",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "Early Secret",
+      "metric": "0-RTT",
+      "lines": [
+        "PSK 或全 0 种子提取",
+        "产出早发流量密钥",
+        "绑定 ClientHello 转录"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "Handshake",
+      "metric": "ECDHE",
+      "lines": [
+        "混入 X25519 共享秘密",
+        "加密证书与 Verify 报文",
+        "提供单连接前向安全性"
+      ],
+      "tone": "main"
+    },
+    {
+      "title": "Master Secret",
+      "metric": "1-RTT",
+      "lines": [
+        "派生双向 AEAD 流量密钥",
+        "握手后派生恢复 PSK",
+        "支持 KeyUpdate 换钥"
+      ],
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "内核 kTLS",
+      "metric": "SOL_TLS",
+      "lines": [
+        "注入 128/256-bit 密钥",
+        "sendfile 零拷贝发送",
+        "TLS_SW 或网卡硬卸载"
+      ],
+      "tone": "good"
+    }
+  ],
+  "callout": {
+    "text": "用户态密码库仅承担首包冷路径握手，长连接大吞吐记录层交由内核或智能网卡线速处理",
+    "tone": "main"
+  }
+}

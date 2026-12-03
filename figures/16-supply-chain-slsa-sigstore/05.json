@@ -1,0 +1,36 @@
+{
+  "type": "graph",
+  "title": "SBOM 索引与 VEX 定界砍掉 80% 无效漏洞修补单",
+  "subtitle": "构建期生成全量传递依赖 SBOM 入库，新爆 CVE 时 15 min 圈定资产并用 OpenVEX 剔除不可达误报",
+  "source": "来源：CycloneDX v1.6、SPDX v2.3 与 CISA VEX 实践指南",
+  "stages": [
+    {
+      "name": "构建期清单入库",
+      "nodes": [
+        { "id": "sbom", "title": "CycloneDX / SPDX", "sub": "提取 100% 传递依赖 PURL", "tone": "main" },
+        { "id": "cve", "title": "突发高危漏洞情报", "sub": "如 CVE-2021-44228 通告", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "15 min 定界与降噪",
+      "nodes": [
+        { "id": "idx", "title": "SBOM 图谱索引库", "sub": "15 min 精准反查线上镜像", "tone": "main" },
+        { "id": "vex", "title": "OpenVEX 可达性裁剪", "sub": "压降 80% 未加载代码噪音", "tone": "good" }
+      ]
+    },
+    {
+      "name": "分级修复闭环",
+      "nodes": [
+        { "id": "mute", "title": "归档免修机器声明", "sub": "not_affected 审计留痕", "tone": "base" },
+        { "id": "fix", "title": "自动重编金丝雀滚更", "sub": "聚焦 20% 真实受影响实例", "tone": "contrast", "emph": true }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "sbom", "to": "idx", "label": "随构建入库" },
+    { "from": "cve", "to": "idx", "label": "检索包版本" },
+    { "from": "idx", "to": "vex", "label": "初筛命中集" },
+    { "from": "vex", "to": "mute", "label": "未编译或不可达", "dashed": true },
+    { "from": "vex", "to": "fix", "label": "确认可利用" }
+  ]
+}

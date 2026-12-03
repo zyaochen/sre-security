@@ -1,0 +1,54 @@
+{
+  "type": "layers",
+  "title": "应用边界五层安全关卡失配会直接放大为全网雪崩",
+  "subtitle": "TLS 终止后请求串行穿过五道内联关卡；越靠前拦截成本越低，越靠后一旦阻塞即耗尽全站连接池",
+  "source": "来源：Envoy / Nginx / Cloudflare 现代七层边缘网关防护流水线架构",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "TLS 指纹层",
+      "tone": "base",
+      "items": [
+        { "label": "JA3 / JA4 指纹提取", "sub": "ClientHello 套件与扩展序" },
+        { "label": "ALPN 协议协商", "sub": "区分 h2 / http/1.1 栈" },
+        { "label": "客户端证书与声誉", "sub": "mTLS 机器身份校验" }
+      ]
+    },
+    {
+      "name": "H2 流状态机",
+      "tone": "main",
+      "items": [
+        { "label": "活跃流上限 100", "sub": "SETTINGS_MAX_CONCURRENT" },
+        { "label": "Rapid Reset 监控", "sub": "统计单连接累计新建流" },
+        { "label": "取消率 > 50% 熔断", "sub": "下发 GOAWAY 强拆连接", "emph": true }
+      ]
+    },
+    {
+      "name": "多维限流层",
+      "tone": "good",
+      "items": [
+        { "label": "UID + JA4 + /24 键", "sub": "禁按单 NAT IP 一刀切" },
+        { "label": "令牌桶 1,000 RPS", "sub": "500 突发桶平滑毛刺" },
+        { "label": "429 + Retry-After", "sub": "引导合规客户端退避" }
+      ]
+    },
+    {
+      "name": "Bot 特征层",
+      "tone": "contrast",
+      "items": [
+        { "label": "行为评分与无感质询", "sub": "WebAuthn / PoW 挑战" },
+        { "label": "特征文件大小校验", "sub": "读取侧硬卡体积与条目上限", "emph": true },
+        { "label": "坏文件秒退旧快照", "sub": "防上游重复导出炸穿全局" }
+      ]
+    },
+    {
+      "name": "线性 WAF 层",
+      "tone": "main",
+      "items": [
+        { "label": "RE2 / Rust 线性引擎", "sub": "O(n) 自动机零指数回溯" },
+        { "label": "匹配预算 <= 500 us", "sub": "超预算触发单规则熔断" },
+        { "label": "1% POP 灰度放行", "sub": "误杀超阈值 5 s 自动回滚" }
+      ]
+    }
+  ]
+}

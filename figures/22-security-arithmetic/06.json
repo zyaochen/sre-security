@@ -1,0 +1,56 @@
+{
+  "type": "layers",
+  "title": "4 个串联 Fail 准入挂死 10 秒积压 500 请求打爆队列",
+  "subtitle": "单 Webhook 99.9% 可用性、50 QPS 准入流量与 200 并发上限下的控制面自锁分层",
+  "source": "来源：tools/arith.py webhook_avail 4 0.999 10 50 与 vuln_mttr 复算输出",
+  "layers": [
+    {
+      "name": "API 并发槽位",
+      "note": "上限 200 inflight",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "10 s 超时阻塞积压",
+          "sub": "50 QPS × 10 s = 500 请求",
+          "tone": "risk",
+          "emph": true
+        },
+        {
+          "label": "队列饱和度 250.0%",
+          "sub": "连坐阻断自愈 Pod 重建"
+        }
+      ]
+    },
+    {
+      "name": "串联 Webhook",
+      "note": "可用性 99.6006%",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "4 跳 99.9% 串联折损",
+          "sub": "0.999^4 放大不可用窗口"
+        },
+        {
+          "label": "压短超时至 2–3 s",
+          "sub": "豁免 kube-system 命名空间"
+        }
+      ]
+    },
+    {
+      "name": "进程内与重发",
+      "note": "全量 MTTR 6.00 h",
+      "tone": "good",
+      "items": [
+        {
+          "label": "CEL 原生准入策略",
+          "sub": "微秒级执行免除跨网 RPC",
+          "tone": "good"
+        },
+        {
+          "label": "4000 实例滚动修复",
+          "sub": "构建 1.5 h + 灰度发布 4.50 h"
+        }
+      ]
+    }
+  ]
+}

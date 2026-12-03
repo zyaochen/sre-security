@@ -1,0 +1,38 @@
+{
+  "type": "layers",
+  "title": "隔离一次性构建器与 in-toto 溯源切断密钥窃取",
+  "subtitle": "SLSA Build L3 物理拆分不受信任的编译沙箱与受信任的溯源签名控制面，构建完立即销毁环境",
+  "source": "来源：SLSA v1.0 Build L3 与 in-toto Attestation Framework v1.0",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "短暂构建沙箱",
+      "note": "不可信用户代码 · 用完即毁",
+      "tone": "contrast",
+      "items": [
+        { "label": "40 位 SHA 源码挂载", "sub": "只读拉取指定提交快照" },
+        { "label": "一次性隔离微虚机", "sub": "0 签名私钥 · 禁跨任务残留" },
+        { "label": "输出制品 SHA-256", "sub": "仅上交编译产物不自签溯源" }
+      ]
+    },
+    {
+      "name": "可信控制平面",
+      "note": "SLSA Build L3 编排核心",
+      "tone": "main",
+      "items": [
+        { "label": "外部独立采集入参", "sub": "记录仓库、触发事件与构建器" },
+        { "label": "封装 in-toto v1 断言", "sub": "slsa.dev/provenance/v1 载荷" },
+        { "label": "DSSE 信封隔离签名", "sub": "硬件或短证书在沙箱外签发" }
+      ]
+    },
+    {
+      "name": "制品与验证层",
+      "note": "OCI 仓库与上线门禁",
+      "tone": "good",
+      "items": [
+        { "label": "OCI 镜像与溯源附件", "sub": "subject 摘要强绑二进制产物" },
+        { "label": "slsa-verifier 校验", "sub": "强制核对源码 URI 与分支策略" }
+      ]
+    }
+  ]
+}

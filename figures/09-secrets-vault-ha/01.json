@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "推送阻断与 OIDC 联邦从源头清零静态密钥",
+  "subtitle": "提交前拦截高熵凭据，运行时用 300 s OIDC 断言换取 3,600 s 临时令牌，持久化 AK/SK 归 0",
+  "source": "来源：GitHub Secret Scanning 规范与 AWS IAM OIDC 联邦架构整理",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "推送前同步阻断",
+      "lines": [
+        "gitleaks 与 Push Protection",
+        "正则与熵值双检拒入库"
+      ],
+      "metric": "< 100 ms",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "全历史存活深扫",
+      "lines": [
+        "trufflehog 扫全部分支",
+        "调目标 API 验活定级"
+      ],
+      "metric": "< 60 s",
+      "tone": "base"
+    },
+    {
+      "title": "CI 签发短期断言",
+      "lines": [
+        "按构建任务签发 OIDC",
+        "焊死仓库与分支声明"
+      ],
+      "metric": "300 s",
+      "tone": "main"
+    },
+    {
+      "title": "换取云临时凭据",
+      "lines": [
+        "STS 验签下发会话票据",
+        "静态 AK/SK 存量归 0"
+      ],
+      "metric": "3,600 s",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "阻断入库",
+    "消除盲区",
+    "STS 换票"
+  ]
+}

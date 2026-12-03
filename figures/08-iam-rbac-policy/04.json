@@ -1,0 +1,37 @@
+{
+  "type": "bars",
+  "title": "Zookie 按需新鲜度兼顾零越权漏放与低尾延迟",
+  "subtitle": "8 层嵌套群组鉴权方案的 p95 延迟对比（示意基准与 ATC 2019 生产指标）；盲缓存虽快却暴露 5,000 ms 越权窗",
+  "source": "来源：Google Zanzibar (USENIX ATC 2019) 生产延迟数据与本文第 2 章算例",
+  "unit": " ms",
+  "ref": {
+    "value": 10,
+    "label": "在线鉴权 p95 预算 10 ms"
+  },
+  "rows": [
+    {
+      "label": "全量跨区线性化强一致事务",
+      "value": 135.0,
+      "tone": "risk",
+      "note": "跨洲共识往返拖垮在线吞吐"
+    },
+    {
+      "label": "无索引 8 层群组递归查库",
+      "value": 42.0,
+      "tone": "contrast",
+      "note": "多跳 SQL 连接放大尾延迟"
+    },
+    {
+      "label": "Zanzibar + Zookie 按需快照",
+      "value": 9.5,
+      "tone": "good",
+      "note": "p95 < 10 ms 且根除新敌人漏放"
+    },
+    {
+      "label": "本地盲缓存（TTL = 5,000 ms）",
+      "value": 0.8,
+      "tone": "risk",
+      "note": "遗留 5,000 ms 新敌人越权窗口"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 672" width="1200" height="672">
+<rect x="0" y="0" width="1200" height="672" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">六大安全与可用性异常按信号二分，两步锁定根因专章</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从线上握手报错、鉴权雪崩与控制面挂死表征切入，直达对应排障清单</text>
+<rect x="112.2" y="338.5" width="200" height="59" rx="8" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2" data-role="node"/>
+<text x="212.2" y="363.4" font-size="14" fill="#646A73" font-weight="bold" text-anchor="middle">安全与可用性告警</text>
+<text x="212.2" y="383.2" font-size="12" fill="#646A73" text-anchor="middle">60 s 只读初筛</text>
+<polyline points="312.2,368 392.2,368" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="392.2,198.5 392.2,537.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="392.2,198.5 472.2,198.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="472.2" y="178.5" width="215.6" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="203.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">握手断流与鉴权雪崩</text>
+<polyline points="687.8,198.5 767.8,198.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="767.8,157.5 767.8,239.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="767.8,157.5 847.8,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="847.8" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="967.8" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">TLS 断连或握手 CPU 冲顶</text>
+<text x="967.8" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">过期 / 缺中间证 / OCSP</text>
+<polyline points="767.8,239.5 847.8,239.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="847.8" y="199" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="967.8" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">全站 401/403 或 KMS</text>
+<text x="967.8" y="245.9" font-size="14" fill="#1F2329" text-anchor="middle">限流</text>
+<text x="967.8" y="265.7" font-size="12" fill="#646A73" text-anchor="middle">JWKS 击穿 / 冷启打爆配额</text>
+<polyline points="392.2,362.5 472.2,362.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="472.2" y="342.5" width="215.6" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="367.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">控制面自锁与边缘打满</text>
+<polyline points="687.8,362.5 767.8,362.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="767.8,321.5 767.8,403.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="767.8,321.5 847.8,321.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="847.8" y="292" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.8" y="316.9" font-size="14" fill="#1F2329" text-anchor="middle">K8s 拒建 Pod 或扩容卡死</text>
+<text x="967.8" y="336.7" font-size="12" fill="#646A73" text-anchor="middle">Webhook 死锁 / PSA 拦截</text>
+<polyline points="767.8,403.5 847.8,403.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="847.8" y="363" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.8" y="387.9" font-size="14" fill="#1F2329" text-anchor="middle">边缘 WAF CPU 100% 返</text>
+<text x="967.8" y="409.9" font-size="14" fill="#1F2329" text-anchor="middle">502</text>
+<text x="967.8" y="429.7" font-size="12" fill="#646A73" text-anchor="middle">PCRE 回溯 / 坏特征直推</text>
+<polyline points="392.2,537.5 472.2,537.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="472.2" y="517.5" width="215.6" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="542.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">内核误报风暴与 AI 越界</text>
+<polyline points="687.8,537.5 767.8,537.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="767.8,496.5 767.8,578.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="767.8,496.5 847.8,496.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="847.8" y="456" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="967.8" y="480.9" font-size="14" fill="#1F2329" text-anchor="middle">eBPF 刷屏或容器报</text>
+<text x="967.8" y="502.9" font-size="14" fill="#1F2329" text-anchor="middle">EPERM</text>
+<text x="967.8" y="522.7" font-size="12" fill="#646A73" text-anchor="middle">基率谬误 / Seccomp 错拦</text>
+<polyline points="767.8,578.5 847.8,578.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="847.8" y="549" width="240" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="967.8" y="573.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">模型外泄或推理算力被刷爆</text>
+<text x="967.8" y="593.7" font-size="12" fill="#646A73" text-anchor="middle">提示词注入 / 缺 TPM 限额</text>
+<text x="40" y="648" font-size="12" fill="#646A73" data-role="source">来源：本文第 3 章六大安全与可用性症状反向定界树</text>
+</svg>

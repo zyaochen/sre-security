@@ -1,0 +1,38 @@
+{
+  "type": "graph",
+  "title": "SELinux MCS 双范畴标签将逃逸进程锁死在同容器卷",
+  "subtitle": "从 1,024 个范畴池抽取两个组合成 523,776 种唯一容器标签对；特权 spc_t 会彻底跳过类型强制隔离",
+  "source": "来源：container-selinux 策略规范与 Red Hat MCS 容器隔离机制",
+  "stages": [
+    {
+      "name": "容器工作负载域",
+      "nodes": [
+        { "id": "ca", "title": "容器 A 进程", "sub": "container_t · s0:c123,c456", "tone": "main", "emph": true },
+        { "id": "cb", "title": "容器 B 进程", "sub": "container_t · s0:c789,c012", "tone": "base" },
+        { "id": "spc", "title": "特权容器进程", "sub": "spc_t · --privileged 豁免", "tone": "risk" }
+      ]
+    },
+    {
+      "name": "SELinux 裁决引擎",
+      "nodes": [
+        { "id": "te", "title": "TE + MCS 校验", "sub": "1,024 范畴产 523,776 组合", "tone": "main" }
+      ]
+    },
+    {
+      "name": "宿主机与卷客体",
+      "nodes": [
+        { "id": "va", "title": "容器 A 专属卷", "sub": "s0:c123,c456 范畴匹配放行", "tone": "good" },
+        { "id": "vb", "title": "容器 B 专属卷", "sub": "s0:c789,c012 范畴不符拒绝", "tone": "base" },
+        { "id": "etc", "title": "宿主 /etc/shadow", "sub": "shadow_t · s0 类型不符拒绝", "tone": "risk" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "ca", "to": "te", "label": "发起访问" },
+    { "from": "cb", "to": "te" },
+    { "from": "te", "to": "va", "label": "放行" },
+    { "from": "te", "to": "vb", "dashed": true },
+    { "from": "te", "to": "etc", "dashed": true },
+    { "from": "spc", "to": "etc", "label": "直穿宿主", "dashed": true }
+  ]
+}

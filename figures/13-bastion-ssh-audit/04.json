@@ -1,0 +1,73 @@
+{
+  "type": "sequence",
+  "title": "SSO 联动硬件 FIDO2 签发 8 小时 SSH 证书并完成双向验签",
+  "subtitle": "结合 OIDC AAL3 核身、HSM 托管 User CA 与 OpenSSH ed25519-sk 在场物理触摸确认",
+  "source": "来源：OpenSSH 8.2+ FIDO/U2F 规范、step-ca 与 Teleport 证书签发流程",
+  "actors": [
+    "SRE 终端 (ed25519-sk)",
+    {
+      "name": "OIDC IdP",
+      "sub": "WebAuthn AAL3 核身",
+      "tone": "base"
+    },
+    {
+      "name": "SSH CA 签发器",
+      "sub": "HSM 托管 CA 私钥",
+      "tone": "main"
+    },
+    {
+      "name": "生产主机 sshd",
+      "sub": "仅认 TrustedUserCAKeys",
+      "tone": "good"
+    }
+  ],
+  "messages": [
+    {
+      "from": "SRE 终端 (ed25519-sk)",
+      "to": "OIDC IdP",
+      "text": "发起 OIDC PKCE 登录并触摸 FIDO2 密钥"
+    },
+    {
+      "from": "OIDC IdP",
+      "to": "SSH CA 签发器",
+      "text": "验证断言并返回用户身份与值班组声明"
+    },
+    {
+      "from": "SRE 终端 (ed25519-sk)",
+      "to": "SSH CA 签发器",
+      "text": "提交临时或硬件 ed25519-sk 公钥求签"
+    },
+    {
+      "from": "SSH CA 签发器",
+      "to": "SRE 终端 (ed25519-sk)",
+      "text": "下发 *-cert.pub（TTL 8 h，含源 IP 约束）",
+      "reply": true
+    },
+    {
+      "from": "SRE 终端 (ed25519-sk)",
+      "to": "生产主机 sshd",
+      "text": "建立连接并按 @cert-authority 验 Host 证书"
+    },
+    {
+      "from": "生产主机 sshd",
+      "to": "生产主机 sshd",
+      "text": "离线验 User CA 签名、TTL ≤ 8 h 与 KRL"
+    },
+    {
+      "from": "生产主机 sshd",
+      "to": "SRE 终端 (ed25519-sk)",
+      "text": "verify-required 触发物理触摸后放行会话",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "SSO + FIDO2 核身签发（TTL 8 h）"
+    },
+    {
+      "at": 4,
+      "label": "双向 CA 离线验签与在场确认"
+    }
+  ]
+}

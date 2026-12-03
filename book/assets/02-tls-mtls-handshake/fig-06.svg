@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">开启 0-RTT 须叠加幂等分流、10 秒时间窗与单次消费缓存</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">三道防线缺一不可：语义层拦住写接口，协议层压缩重放时间窗，存储层拦截同机房重复票据</text>
+<rect x="120" y="313.8" width="200.1" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="220" y="338.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">0-RTT 早发准入护栏</text>
+<text x="220" y="358.4" font-size="12" fill="#646A73" text-anchor="middle">严禁对全量接口无差别裸开</text>
+<polyline points="320,343.2 400,343.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,193 400,493.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,193 480,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="163.5" width="200" height="59" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="580" y="188.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">HTTP 语义门禁</text>
+<text x="580" y="208.2" font-size="12" fill="#646A73" text-anchor="middle">RFC 8470 路由级过滤</text>
+<polyline points="680,193 760,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,157.5 760,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,157.5 840,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="960" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">无副作用 GET / HEAD</text>
+<text x="960" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">校验无写状态后可放行</text>
+<polyline points="760,228.5 840,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="960" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">POST / PUT / DELETE</text>
+<text x="960" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">一律返回 425 退回 1-RTT</text>
+<polyline points="400,335 480,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="305.5" width="200" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="580" y="330.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">票据年龄时间窗</text>
+<text x="580" y="350.2" font-size="12" fill="#646A73" text-anchor="middle">ticket_age_add 掩码校准</text>
+<polyline points="680,335 760,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,299.5 760,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,299.5 840,299.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="270" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">客户端年龄偏差 ≤ 10 s</text>
+<text x="960" y="314.7" font-size="12" fill="#646A73" text-anchor="middle">吸收正常 RTT 与轻微时钟差</text>
+<polyline points="760,370.5 840,370.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="341" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="960" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">超窗早发静默丢弃</text>
+<text x="960" y="385.7" font-size="12" fill="#646A73" text-anchor="middle">不中断连接，自动降为 1-RTT</text>
+<polyline points="400,493.5 480,493.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="464" width="200" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="580" y="488.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">单次票据去重缓存</text>
+<text x="580" y="508.7" font-size="12" fill="#646A73" text-anchor="middle">时间窗内防并发重放</text>
+<polyline points="680,493.5 760,493.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,452.5 760,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="760,452.5 840,452.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="412" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="436.9" font-size="14" fill="#1F2329" text-anchor="middle">NewSessionTicket 单</text>
+<text x="960" y="458.9" font-size="14" fill="#1F2329" text-anchor="middle">次化</text>
+<text x="960" y="478.7" font-size="12" fill="#646A73" text-anchor="middle">每次恢复后签发新随机票据</text>
+<polyline points="760,534.5 840,534.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="840" y="505" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="960" y="529.9" font-size="14" fill="#1F2329" text-anchor="middle">时间分片布隆过滤器</text>
+<text x="960" y="549.7" font-size="12" fill="#646A73" text-anchor="middle">记录 10 s 窗内已见 ClientHello</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：RFC 8446 §8.1–8.3 与 RFC 8470 防重放工程规范</text>
+</svg>

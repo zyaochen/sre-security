@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 557.5" width="1200" height="557.5">
+<rect x="0" y="0" width="1200" height="557.5" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SELinux MCS 双范畴标签将逃逸进程锁死在同容器卷</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从 1,024 个范畴池抽取两个组合成 523,776 种唯一容器标签对；特权 spc_t 会彻底跳过类型强制隔离</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">容器工作负载域</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">SELinux 裁决引擎</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">宿主机与卷客体</text>
+<polyline points="294,291 387,291 387,333.5 476,333.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,327.5 486,333.5 476,339.5" fill="#8F959E"/>
+<polyline points="294,376 387,376 387,333.5 476,333.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,327.5 486,333.5 476,339.5" fill="#8F959E"/>
+<polyline points="714,333.5 807,333.5 807,248.5 896,248.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,242.5 906,248.5 896,254.5" fill="#8F959E"/>
+<polyline points="714,333.5 896,333.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="896,327.5 906,333.5 896,339.5" fill="#8F959E"/>
+<polyline points="714,333.5 807,333.5 807,418.5 896,418.5" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="896,412.5 906,418.5 896,424.5" fill="#8F959E"/>
+<polyline points="219.6,424.5 219.6,190 980.4,190 980.4,372" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="974.4,372 980.4,382 986.4,372" fill="#8F959E"/>
+<rect x="70" y="258.5" width="220" height="65" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="180" y="286.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">容器 A 进程</text>
+<text x="180" y="306.2" font-size="12" fill="#646A73" text-anchor="middle">container_t · s0:c123,c456</text>
+<rect x="70" y="343.5" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="180" y="371.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">容器 B 进程</text>
+<text x="180" y="391.2" font-size="12" fill="#646A73" text-anchor="middle">container_t · s0:c789,c012</text>
+<rect x="70" y="428.5" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="180" y="456.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">特权容器进程</text>
+<text x="180" y="476.2" font-size="12" fill="#646A73" text-anchor="middle">spc_t · --privileged 豁免</text>
+<rect x="490" y="301" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="600" y="328.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">TE + MCS 校验</text>
+<text x="600" y="348.7" font-size="12" fill="#646A73" text-anchor="middle">1,024 范畴产 523,776 组合</text>
+<rect x="910" y="216" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="243.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">容器 A 专属卷</text>
+<text x="1020" y="263.7" font-size="12" fill="#646A73" text-anchor="middle">s0:c123,c456 范畴匹配放行</text>
+<rect x="910" y="301" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="328.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">容器 B 专属卷</text>
+<text x="1020" y="348.7" font-size="12" fill="#646A73" text-anchor="middle">s0:c789,c012 范畴不符拒绝</text>
+<rect x="910" y="386" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="413.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">宿主 /etc/shadow</text>
+<text x="1020" y="433.7" font-size="12" fill="#646A73" text-anchor="middle">shadow_t · s0 类型不符拒绝</text>
+<text x="340.5" y="282" font-size="12" fill="#646A73" text-anchor="middle">发起访问</text>
+<text x="760.5" y="324.5" font-size="12" fill="#646A73" text-anchor="middle">放行</text>
+<text x="600" y="181" font-size="12" fill="#646A73" text-anchor="middle">直穿宿主</text>
+<text x="40" y="533.5" font-size="12" fill="#646A73" data-role="source">来源：container-selinux 策略规范与 Red Hat MCS 容器隔离机制</text>
+</svg>

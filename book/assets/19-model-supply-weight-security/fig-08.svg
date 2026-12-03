@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 700" width="1200" height="700">
+<rect x="0" y="0" width="1200" height="700" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">KMS 内存流式解密直灌显存实现宿主机 NVMe 零明文</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">推理容器凭硬件证明或短时 SVID 换取 DEK，密文分片在锁页内存解密后直传 HBM 并当场擦零</text>
+<line x1="180" y1="186" x2="180" y2="636" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">对象存储桶</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">AES-256-GCM 密文</text>
+<line x1="460" y1="186" x2="460" y2="636" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">推理加载器</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">mlock 锁页缓冲</text>
+<line x1="740" y1="186" x2="740" y2="636" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">KMS 密钥服务</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">校验身份放行 DEK</text>
+<line x1="1020" y1="186" x2="1020" y2="636" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">GPU HBM 显存</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">PCIe DMA 接收</text>
+<rect x="40" y="204" width="340" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="210" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">身份核验与分片密钥获取（禁止落盘任何本地临时文件）</text>
+<line x1="388" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="254.6" font-size="13" fill="#1F2329">提交 SPIFFE SVID 与 TEE 远程证明请求</text>
+<text x="470" y="274.6" font-size="13" fill="#1F2329">Decrypt</text>
+<polyline points="460,283 728,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,277 738,283 728,289" fill="#8F959E"/>
+<text x="730" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">核验模型测量哈希，返回 256-bit 明</text>
+<text x="730" y="335.6" font-size="13" fill="#1F2329" text-anchor="end">文 DEK</text>
+<polyline points="740,344 472,344" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,338 462,344 472,350" fill="#8F959E"/>
+<text x="450" y="376.6" font-size="13" fill="#1F2329" text-anchor="end">并发拉取 safetensors.enc 密文块（禁写</text>
+<text x="450" y="396.6" font-size="13" fill="#1F2329" text-anchor="end">NVMe）</text>
+<polyline points="460,405 192,405" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,399 182,405 192,411" fill="#8F959E"/>
+<rect x="40" y="421" width="296.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="188.2" y="437.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">64 MiB 滑动窗口流式解密、显存直灌与内存清零</text>
+<line x1="344.4" y1="433" x2="1160" y2="433" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="471.6" font-size="13" fill="#1F2329">流式返回 64 MiB 密文块与 16 B GCM 认</text>
+<text x="190" y="491.6" font-size="13" fill="#1F2329">证标签</text>
+<polyline points="180,500 448,500" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="448,494 458,500 448,506" fill="#8F959E"/>
+<text x="470" y="532.5" font-size="13" fill="#1F2329">AEAD 验真解密至 Pinned RAM，异步</text>
+<text x="470" y="552.5" font-size="13" fill="#1F2329">DMA 拷入显存</text>
+<polyline points="460,561 1008,561" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,555 1018,561 1008,567" fill="#8F959E"/>
+<text x="1010" y="593.5" font-size="13" fill="#1F2329" text-anchor="end">传输完成即调 explicit_bzero 擦净 DEK</text>
+<text x="1010" y="613.5" font-size="13" fill="#1F2329" text-anchor="end">与缓冲</text>
+<polyline points="1020,622 472,622" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="472,616 462,622 472,628" fill="#8F959E"/>
+<text x="40" y="676" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA Confidential Computing 与云原生加密权重流式加载架构</text>
+</svg>

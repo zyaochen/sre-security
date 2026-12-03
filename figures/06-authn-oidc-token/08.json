@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "WebAuthn 将来源域名签入挑战数据使钓鱼代理验签必败",
+  "subtitle": "即使 AiTM 反向代理在 200 ms 内透传 32 B 随机挑战，也无法伪造浏览器注入的真实 origin",
+  "source": "来源：W3C WebAuthn Level 3 规范 §7.2 断言验签流程",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "钓鱼代理中继挑战",
+      "lines": [
+        "伪站 login-evil.example",
+        "透传 32 B challenge"
+      ],
+      "metric": "< 200 ms",
+      "tone": "risk"
+    },
+    {
+      "title": "浏览器焊死真实源",
+      "lines": [
+        "内核构造 clientDataJSON",
+        "写入伪站 origin 域名"
+      ],
+      "metric": "不可篡改",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "认证器私钥签名",
+      "lines": [
+        "按伪站 RP ID 检索密钥",
+        "无匹配凭证或签伪源摘要"
+      ],
+      "metric": "ES256",
+      "tone": "base"
+    },
+    {
+      "title": "真实 IdP 验签拒止",
+      "lines": [
+        "核对 origin 与 rpIdHash",
+        "域名失配直接阻断会话"
+      ],
+      "metric": "403 拒止",
+      "tone": "good"
+    }
+  ],
+  "labels": [
+    "触发 navigator.credentials",
+    "CTAP2 硬件交互",
+    "回传伪源断言"
+  ]
+}

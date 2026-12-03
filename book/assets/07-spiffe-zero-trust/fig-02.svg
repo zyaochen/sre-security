@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
+<rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">BeyondCorp 与 NIST SP 800-207 按逐次请求动态评估信任</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">剥离办公网与生产 VPC 的隐式特权，由策略判定点与执行点协同完成每次会话准入</text>
+<rect x="40" y="128" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">持续信源层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">多维遥测输入</text>
+<rect x="227.9" y="144" width="243.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="349.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">人员身份 IdP</text>
+<text x="349.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">OIDC + FIDO2 AAL3</text>
+<rect x="483.3" y="144" width="243.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="604.9" y="167" font-size="14" fill="#1F2329" text-anchor="middle">设备健康清单</text>
+<text x="604.9" y="187" font-size="12" fill="#646A73" text-anchor="middle">TPM 2.0 证书与补丁基线</text>
+<rect x="738.6" y="144" width="243.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="860.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">上下文与威胁流</text>
+<text x="860.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">时区行为、CVE 与异常评分</text>
+<polyline points="519,219 519,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="513,231 519,241 525,231" fill="#8F959E"/>
+<rect x="40" y="244" width="958" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">策略判定 PDP</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">控制面计算</text>
+<rect x="227.9" y="260" width="371.1" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
+<text x="413.4" y="283" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">策略引擎 PE</text>
+<text x="413.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">综合信任分与最小权限规则</text>
+<rect x="610.9" y="260" width="371.1" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="796.5" y="283" font-size="14" fill="#1F2329" text-anchor="middle">策略管理器 PA</text>
+<text x="796.5" y="303" font-size="12" fill="#646A73" text-anchor="middle">签发短周期会话令牌或断连指令</text>
+<polyline points="519,335 519,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="513,347 519,357 525,347" fill="#8F959E"/>
+<rect x="40" y="360" width="958" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#2EA121" font-weight="bold">策略执行 PEP</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">数据面关口</text>
+<rect x="227.9" y="376" width="371.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="413.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">身份感知代理 IAP</text>
+<text x="413.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">南北向无 VPN 逐请求鉴权</text>
+<rect x="610.9" y="376" width="371.1" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="796.5" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Envoy / ztunnel</text>
+<text x="796.5" y="419" font-size="12" fill="#646A73" text-anchor="middle">东西向双向 mTLS 与 SAN 校验</text>
+<polyline points="519,451 519,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="513,463 519,473 525,463" fill="#8F959E"/>
+<rect x="40" y="476" width="958" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">受保护资源</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">零隐式信任区</text>
+<rect x="227.9" y="492" width="243.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="349.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">运维控制平面</text>
+<text x="349.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">K8s API 与发布系统</text>
+<rect x="483.3" y="492" width="243.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="604.9" y="515" font-size="14" fill="#1F2329" text-anchor="middle">生产微服务网格</text>
+<text x="604.9" y="535" font-size="12" fill="#646A73" text-anchor="middle">spiffe:// 强身份绑定</text>
+<rect x="738.6" y="492" width="243.4" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="860.3" y="515" font-size="14" fill="#1F2329" text-anchor="middle">核心数据底座</text>
+<text x="860.3" y="535" font-size="12" fill="#646A73" text-anchor="middle">KMS、Vault 与存储集群</text>
+<rect x="1010" y="128" width="150" height="436" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="side"/>
+<text x="1085" y="162" font-size="18" fill="#D46B08" font-weight="bold" text-anchor="middle">持续闭环</text>
+<rect x="1026" y="184" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1085" y="211" font-size="14" fill="#1F2329" text-anchor="middle">逐请求重验</text>
+<rect x="1026" y="238" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1085" y="265" font-size="14" fill="#1F2329" text-anchor="middle">设备失陷秒断</text>
+<rect x="1026" y="292" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1085" y="319" font-size="14" fill="#1F2329" text-anchor="middle">全链路审计</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Google BeyondCorp 架构论文与 NIST SP 800-207 §2.1</text>
+</svg>

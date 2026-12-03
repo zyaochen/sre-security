@@ -1,0 +1,33 @@
+{
+  "type": "tree",
+  "title": "六大安全与可用性异常按信号二分，两步锁定根因专章",
+  "subtitle": "从线上握手报错、鉴权雪崩与控制面挂死表征切入，直达对应排障清单",
+  "source": "来源：本文第 3 章六大安全与可用性症状反向定界树",
+  "root": {
+    "label": "安全与可用性告警",
+    "sub": "60 s 只读初筛",
+    "children": [
+      {
+        "label": "握手断流与鉴权雪崩",
+        "children": [
+          {"label": "TLS 断连或握手 CPU 冲顶", "sub": "过期 / 缺中间证 / OCSP", "tone": "risk"},
+          {"label": "全站 401/403 或 KMS 限流", "sub": "JWKS 击穿 / 冷启打爆配额", "tone": "risk"}
+        ]
+      },
+      {
+        "label": "控制面自锁与边缘打满",
+        "children": [
+          {"label": "K8s 拒建 Pod 或扩容卡死", "sub": "Webhook 死锁 / PSA 拦截"},
+          {"label": "边缘 WAF CPU 100% 返 502", "sub": "PCRE 回溯 / 坏特征直推"}
+        ]
+      },
+      {
+        "label": "内核误报风暴与 AI 越界",
+        "children": [
+          {"label": "eBPF 刷屏或容器报 EPERM", "sub": "基率谬误 / Seccomp 错拦"},
+          {"label": "模型外泄或推理算力被刷爆", "sub": "提示词注入 / 缺 TPM 限额", "tone": "main", "emph": true}
+        ]
+      }
+    ]
+  }
+}

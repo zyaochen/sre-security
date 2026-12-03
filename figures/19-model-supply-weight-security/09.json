@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "训练投毒、恶意模型RCE与权重外泄十分钟止血树",
+  "subtitle": "按供应链加载执行、语料与检查点哈希失配、异常出口流量三类告警在 10 min 内精准阻断",
+  "source": "来源：本书第 5 章与第 6 章 AI 模型供应链与权重防护应急 Runbook",
+  "root": {
+    "label": "模型与权重安全告警",
+    "sub": "10 min 内定界止血",
+    "tone": "main",
+    "children": [
+      {
+        "label": "恶意 Pickle 或解析器 RCE",
+        "sub": "加载外部模型触发异常子进程",
+        "tone": "risk",
+        "children": [
+          { "label": "隔离节点并提取内存取证", "sub": "吊销该机全部短时令牌与凭据" },
+          { "label": "下架问题制品转 safetensors", "sub": "清查 Hub 令牌并强制 OMS 验签", "tone": "good" }
+        ]
+      },
+      {
+        "label": "语料或 Checkpoint 哈希失配",
+        "sub": "Merkle 树根与 Rekor 记录不符",
+        "tone": "contrast",
+        "children": [
+          { "label": "冻结污染 step 之后全部权重", "sub": "禁止带毒检查点合入评估与推理" },
+          { "label": "回滚至最近已验签干净检查点", "sub": "定位篡改写入源并重跑受污染轮次", "tone": "good" }
+        ]
+      },
+      {
+        "label": "权重异常外传或 Ray 沦陷",
+        "sub": "单流超 5 GiB 或 8265 免密调用",
+        "tone": "risk",
+        "children": [
+          { "label": "秒级切断出口并禁用 KMS DEK", "sub": "使已外流密文分片永久无法解密", "tone": "good" },
+          { "label": "封死 8265 端口并重建算力池", "sub": "写入不可逆模型指纹追踪泄密源" }
+        ]
+      }
+    ]
+  }
+}

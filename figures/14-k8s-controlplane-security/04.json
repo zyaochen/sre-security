@@ -1,0 +1,36 @@
+{
+  "type": "graph",
+  "title": "Node 鉴权与准入联防封死单节点逃逸横向提权",
+  "subtitle": "失陷工作节点 Kubelet 仅能读取本机调度 Pod 关联的 Secret，且严禁给自己打控制面标签",
+  "source": "来源：Kubernetes Node Authorizer 与 NodeRestriction 准入插件架构",
+  "stages": [
+    {
+      "name": "失陷工作节点",
+      "nodes": [
+        { "id": "kubelet", "title": "被控 Kubelet", "sub": "system:node:worker-07", "tone": "risk", "emph": true }
+      ]
+    },
+    {
+      "name": "API 控制面防线",
+      "nodes": [
+        { "id": "nodeauthz", "title": "Node 鉴权器", "sub": "校验 Node→Pod→Secret 图", "tone": "main" },
+        { "id": "noderestr", "title": "NodeRestriction", "sub": "禁改 node-role 控制面标签", "tone": "main" }
+      ]
+    },
+    {
+      "name": "集群敏感资产",
+      "nodes": [
+        { "id": "local_sec", "title": "本机 Pod Secret", "sub": "图可达 · 仅允许按需读取", "tone": "base" },
+        { "id": "other_sec", "title": "跨节点核心 Secret", "sub": "图不可达 · 403 Forbidden", "tone": "good" },
+        { "id": "cp_node", "title": "控制面节点对象", "sub": "越权篡改 · 403 准入拦截", "tone": "good" }
+      ]
+    }
+  ],
+  "edges": [
+    { "from": "kubelet", "to": "nodeauthz", "label": "读 Secret" },
+    { "from": "kubelet", "to": "noderestr", "label": "改 Node 标签" },
+    { "from": "nodeauthz", "to": "local_sec", "label": "本机绑定" },
+    { "from": "nodeauthz", "to": "other_sec", "label": "拦截越权", "dashed": true },
+    { "from": "noderestr", "to": "cp_node", "label": "阻断提权", "dashed": true }
+  ]
+}

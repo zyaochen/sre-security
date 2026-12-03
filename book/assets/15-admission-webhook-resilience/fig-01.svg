@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">动态准入两阶段串联让最慢钩子卡死整条写路径</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Mutating 按序打补丁且支持二次重入，Schema 校验后 Validating 并发求值但受限于最慢响应</text>
+<rect x="40" y="147.2" width="238" height="180" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="254" cy="173.2" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="254" y="177.7" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">变更准入链</text>
+<text x="60" y="224.3" font-size="26" fill="#D46B08" font-weight="bold">串行改写</text>
+<text x="60" y="257.1" font-size="14" fill="#646A73">Mutating 按序打</text>
+<text x="60" y="279.1" font-size="14" fill="#646A73">JSONPatch</text>
+<text x="60" y="301.1" font-size="14" fill="#646A73">IfNeeded 最多触发 2 轮调用</text>
+<rect x="334" y="147.2" width="238" height="180" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="548" cy="173.2" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="548" y="177.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2</text>
+<text x="354" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">Schema 校验</text>
+<text x="354" y="224.3" font-size="26" fill="#646A73" font-weight="bold">同步校验</text>
+<text x="354" y="257.1" font-size="14" fill="#646A73">内存核验补丁后对象结构</text>
+<text x="354" y="279.1" font-size="14" fill="#646A73">非法字段当场返回 400</text>
+<rect x="628" y="147.2" width="238" height="180" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="842" cy="173.2" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="842" y="177.7" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">3</text>
+<text x="648" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">验证准入链</text>
+<text x="648" y="224.3" font-size="26" fill="#D83931" font-weight="bold">AND 木桶</text>
+<text x="648" y="257.1" font-size="14" fill="#646A73">Validating 并发扇出 HTTPS</text>
+<text x="648" y="279.1" font-size="14" fill="#646A73">任一挂死拖满 10 s 默认超时</text>
+<rect x="922" y="147.2" width="238" height="180" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="173.2" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="177.7" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="942" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">etcd 落盘</text>
+<text x="942" y="224.3" font-size="26" fill="#2EA121" font-weight="bold">事务提交</text>
+<text x="942" y="257.1" font-size="14" fill="#646A73">全部放行后经 KMS v2 落盘</text>
+<text x="942" y="279.1" font-size="14" fill="#646A73">异步投递 WORM 审计事件</text>
+<polyline points="284,237.2 318,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,231.2 328,237.2 318,243.2" fill="#8F959E"/>
+<polyline points="578,237.2 612,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,231.2 622,237.2 612,243.2" fill="#8F959E"/>
+<polyline points="872,237.2 906,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,231.2 916,237.2 906,243.2" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Dynamic Admission Control 流水线规范</text>
+</svg>

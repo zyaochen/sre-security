@@ -1,0 +1,38 @@
+{
+  "type": "table",
+  "title": "绕过灰度的安全规则与特征推送酿成三起全球级瘫痪",
+  "subtitle": "安全规则与特征文件的全网分发速度远快于二进制发布，缺失读取侧校验与金丝雀即瞬间炸穿全局",
+  "source": "来源：Cloudflare 2019-07-02、CrowdStrike 2024-07-19 与 Cloudflare 2025-11-18 公开事故报告",
+  "columns": [
+    "公开安全变更事故",
+    "下发载荷类型",
+    "全网扩散与底层崩溃机制",
+    "影响时长与爆炸半径",
+    "缺失的核心护栏"
+  ],
+  "rows": [
+    [
+      "Cloudflare 2019-07-02",
+      "WAF 托管正则规则",
+      "Quicksilver 数秒推全网触发 .*=.* 回溯",
+      "27 min 全球边缘 CPU 100%",
+      "缺线性正则引擎与 1% 灰度"
+    ],
+    [
+      "CrowdStrike 2024-07-19",
+      "Channel File 291",
+      "21 字段配置越界读期望 20 字段内核驱动",
+      "78 min 回滚致 850 万台蓝屏",
+      "缺读取侧字段边界校验与灰度"
+    ],
+    [
+      { "text": "Cloudflare 2025-11-18", "bold": true },
+      { "text": "Bot 特征文件", "bold": true },
+      { "text": "数据库权限变更重复导出致文件翻倍越界", "bold": true },
+      { "text": "346 min（5 h 46 min）", "tone": "risk", "bold": true },
+      { "text": "缺读取侧大小上限校验与熔断", "tone": "main", "bold": true }
+    ]
+  ],
+  "highlight_row": 2,
+  "tone": "good"
+}

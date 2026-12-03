@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">短周期凭据压缩暴露面，同步重启与硬上限触发控制面尖峰</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">OIDC JWT、SPIFFE SVID 与 Vault 动态数据库租约的稳态及峰值算例对比</text>
+<rect x="40" y="151.2" width="1120" height="170" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="152.2" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="183.2" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="237.2" width="1118" height="42" fill="#F0F4FF"/>
+<line x1="40" y1="195.2" x2="1160" y2="195.2" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="237.2" x2="1159" y2="237.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="279.2" x2="1159" y2="279.2" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="237.2" x2="1159" y2="237.2" stroke="#82A7FC" stroke-width="1"/>
+<line x1="41" y1="279.2" x2="1159" y2="279.2" stroke="#82A7FC" stroke-width="1"/>
+<rect x="40" y="151.2" width="1120" height="170" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">凭据体系</text>
+<text x="230.6" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">规模与 TTL 口径</text>
+<text x="464.4" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">稳态控制面负载</text>
+<text x="725.2" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">突发或衍生开销</text>
+<text x="980.2" y="178.2" font-size="14" fill="#1F2329" font-weight="bold">工程缓冲手段</text>
+<text x="58" y="221.1" font-size="14" fill="#1F2329">OIDC JWT</text>
+<text x="230.6" y="221.1" font-size="14" fill="#1F2329">300k 用户 / 300 s</text>
+<text x="464.4" y="221.1" font-size="14" fill="#1F2329">1000.33 QPS (降 150.0x)</text>
+<text x="725.2" y="221.1" font-size="14" fill="#1F2329">均值暴露 150.0 s</text>
+<text x="980.2" y="221.1" font-size="14" fill="#1F2329">JWKS 600 s 缓存</text>
+<text x="58" y="263.1" font-size="14" fill="#245BDB" font-weight="bold">SPIFFE SVID</text>
+<text x="230.6" y="263.1" font-size="14" fill="#245BDB" font-weight="bold">50k Pod / 3600 s</text>
+<text x="464.4" y="263.1" font-size="14" fill="#245BDB" font-weight="bold">27.78 sign/s (1800 s 续)</text>
+<text x="725.2" y="263.1" font-size="14" fill="#245BDB" font-weight="bold">30 s 齐发 1666.7 sign/s</text>
+<text x="980.2" y="263.1" font-size="14" fill="#245BDB" font-weight="bold">续期随机抖动</text>
+<text x="58" y="305.1" font-size="14" fill="#1F2329">Vault 动态租约</text>
+<text x="230.6" y="305.1" font-size="14" fill="#1F2329">6000 Pod × 2 / 900 s</text>
+<text x="464.4" y="305.1" font-size="14" fill="#1F2329">20.00 QPS (12,000 租约)</text>
+<text x="725.2" y="305.1" font-size="14" fill="#1F2329">3600 s 上限 6.67 DDL/s</text>
+<text x="980.2" y="305.1" font-size="14" fill="#1F2329">错峰 max_ttl</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py jwt_window / spiffe_renew / vault_lease 复算输出</text>
+</svg>

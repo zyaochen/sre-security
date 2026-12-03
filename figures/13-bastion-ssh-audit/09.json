@@ -1,0 +1,37 @@
+{
+  "type": "line",
+  "title": "5 万事件每秒经 5 倍压缩后 180 天 WORM 审计需 93.31 TB",
+  "subtitle": "单条审计事件原始均值 600 B、zstd 压缩比 5x 下，不同集群规模随合规留存天数的 WORM 容量曲线",
+  "source": "来源：本文 tools/arith.py audit_storage 模型复算结果",
+  "x": {
+    "labels": ["30 d", "90 d", "180 d", "365 d", "730 d"],
+    "title": "WORM 合规锁定期限（天）"
+  },
+  "y": {
+    "title": "总锁定容量",
+    "min": 0,
+    "max": 400,
+    "unit": " TB"
+  },
+  "series": [
+    {
+      "name": "大型集群（50,000 ev/s，6.00 MB/s）",
+      "values": [15.55, 46.66, 93.31, 189.22, 378.43],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "中型集群（10,000 ev/s，1.20 MB/s）",
+      "values": [3.11, 9.33, 18.66, 37.84, 75.69],
+      "tone": "contrast",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 2,
+      "text": "180 d 基准：93.31 TB (84.87 TiB)"
+    }
+  ]
+}

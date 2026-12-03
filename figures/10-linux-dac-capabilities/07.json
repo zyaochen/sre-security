@@ -1,0 +1,85 @@
+{
+  "type": "compare",
+  "title": "受控 UserNS 将容器伪 root 压成宿主机 165536 低权号",
+  "subtitle": "对比三种命名空间部署模式；开放任意非特权 UserNS 会反向暴露内核网络栈提权面",
+  "source": "来源：Kubernetes KEP-127（hostUsers: false）与 Ubuntu 24.04 AppArmor UserNS 策略",
+  "cards": [
+    {
+      "title": "共享宿主机 UserNS",
+      "subtitle": "hostUsers: true（传统默认）",
+      "id": "①",
+      "icon": "✗",
+      "verdict": "逃逸即宿主机真 root",
+      "rows": [
+        [
+          "宿主机映射",
+          { "v": "等于宿主机 UID 0", "tone": "risk" }
+        ],
+        [
+          "全局特权校验",
+          { "v": "随保留 Cap 直接放行", "tone": "risk" }
+        ],
+        [
+          "内核暴露面",
+          "受 14 项 CapBnd 约束"
+        ],
+        [
+          "逃逸后落点",
+          { "v": "直接篡改宿主机根盘", "tone": "risk" }
+        ]
+      ]
+    },
+    {
+      "title": "裸开非特权 UserNS",
+      "subtitle": "unprivileged_userns=1",
+      "id": "②",
+      "icon": "✗",
+      "verdict": "放大内核提权漏洞面",
+      "rows": [
+        [
+          "宿主机映射",
+          "普通账号（如 UID 1000）"
+        ],
+        [
+          "全局特权校验",
+          "拒止，子空间开 41 项"
+        ],
+        [
+          "内核暴露面",
+          { "v": "任意进程调 nf_tables", "tone": "risk" }
+        ],
+        [
+          "逃逸后落点",
+          { "v": "CVE-2024-1086 提权", "tone": "risk" }
+        ]
+      ]
+    },
+    {
+      "title": "受控映射 + AppArmor",
+      "subtitle": "hostUsers: false · 65536 段",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "推荐生产纵深底座",
+      "rows": [
+        [
+          "宿主机映射",
+          { "v": "映射 165536..231071", "tone": "good" }
+        ],
+        [
+          "全局特权校验",
+          { "v": "100% 拒止全局操作", "tone": "good" }
+        ],
+        [
+          "内核暴露面",
+          { "v": "AppArmor 拦野生克隆", "tone": "good" }
+        ],
+        [
+          "逃逸后落点",
+          { "v": "困于空壳 UID 165536", "tone": "good" }
+        ]
+      ]
+    }
+  ]
+}

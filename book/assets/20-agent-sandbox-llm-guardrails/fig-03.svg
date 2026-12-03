@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">确定性策略引擎在模型外部锁死工具最小权限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">不依赖模型自觉遵守系统提示词，由独立网关依次执行工具验签、令牌缩窄、OPA 校验与密码学审批</text>
+<rect x="40" y="156" width="238" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="254" cy="182" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="254" y="186.5" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">工具描述验签</text>
+<text x="60" y="233.1" font-size="26" fill="#646A73" font-weight="bold">0 漂移</text>
+<text x="60" y="265.9" font-size="14" fill="#646A73">锁定 Schema SHA-256</text>
+<text x="60" y="287.9" font-size="14" fill="#646A73">防 MCP 描述投毒篡改</text>
+<rect x="334" y="156" width="238" height="158" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="548" cy="182" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="548" y="186.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">2</text>
+<text x="354" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">能力级窄令牌</text>
+<text x="354" y="233.1" font-size="26" fill="#245BDB" font-weight="bold">300 s</text>
+<text x="354" y="265.9" font-size="14" fill="#646A73">RFC 8693 缩窄权限</text>
+<text x="354" y="287.9" font-size="14" fill="#646A73">TTL ＜= 300 s 禁透传</text>
+<rect x="628" y="156" width="238" height="158" rx="12" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="step"/>
+<circle cx="842" cy="182" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="842" y="186.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">3</text>
+<text x="648" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">OPA 确定性校验</text>
+<text x="648" y="233.1" font-size="26" fill="#245BDB" font-weight="bold">OPA 拦截</text>
+<text x="648" y="265.9" font-size="14" fill="#646A73">独立核验动作与参数域</text>
+<text x="648" y="287.9" font-size="14" fill="#646A73">评估延迟 ＜ 2 ms</text>
+<rect x="922" y="156" width="238" height="158" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="182" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="186.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="942" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">高危密码学审批</text>
+<text x="942" y="233.1" font-size="26" fill="#2EA121" font-weight="bold">强验签</text>
+<text x="942" y="265.9" font-size="14" fill="#646A73">写删外发绑参数摘要</text>
+<text x="942" y="287.9" font-size="14" fill="#646A73">100% FIDO2 签名放行</text>
+<polyline points="284,235 318,235" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,229 328,235 318,241" fill="#8F959E"/>
+<polyline points="578,235 612,235" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,229 622,235 612,241" fill="#8F959E"/>
+<polyline points="872,235 906,235" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,229 916,235 906,241" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：MCP 安全最佳实践与 IETF RFC 8693 Token Exchange 规范</text>
+</svg>

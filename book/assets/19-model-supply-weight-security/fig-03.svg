@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 498" width="1200" height="498">
+<rect x="0" y="0" width="1200" height="498" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">safetensors 零代码头与零拷贝映射根除反序列化执行</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比传统 PyTorch Pickle、端侧量化 GGUF 与生产标准 safetensors 的安全与加载特性</text>
+<rect x="40" y="128" width="357.3" height="306" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ PyTorch Pickle (.pt)</text>
+<rect x="90" y="181" width="161.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="171" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">严禁加载外部不可信权重</text>
+<line x1="60" y1="256" x2="377.3" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="290" font-size="14" fill="#646A73">头部格式</text>
+<text x="377.3" y="290" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Python Pickle 栈式字节码</text>
+<line x1="60" y1="304" x2="377.3" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="328" font-size="14" fill="#646A73">代码执行</text>
+<text x="377.3" y="328" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">支持 __reduce__ 调任意函数</text>
+<line x1="60" y1="342" x2="377.3" y2="342" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="366" font-size="14" fill="#646A73">越界防护</text>
+<text x="377.3" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">ZIP 解压易触发内存耗尽</text>
+<line x1="60" y1="380" x2="377.3" y2="380" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="404" font-size="14" fill="#646A73">加载路径</text>
+<text x="377.3" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">反序列化需额外内存拷贝</text>
+<rect x="421.3" y="128" width="357.3" height="306" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✓ GGUF 量化格式</text>
+<text x="471.3" y="199.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">(.gguf)</text>
+<rect x="471.3" y="212" width="174.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="558.7" y="228.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">需配新版解析器与长度校验</text>
+<line x1="441.3" y1="256" x2="758.7" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="290" font-size="14" fill="#646A73">头部格式</text>
+<text x="758.7" y="290" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">二进制键值与张量元数据</text>
+<line x1="441.3" y1="304" x2="758.7" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="328" font-size="14" fill="#646A73">代码执行</text>
+<text x="758.7" y="328" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">无脚本但需防 C++ 堆溢出</text>
+<line x1="441.3" y1="342" x2="758.7" y2="342" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="366" font-size="14" fill="#646A73">越界防护</text>
+<text x="758.7" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">校验键值计数与偏移上限</text>
+<line x1="441.3" y1="380" x2="758.7" y2="380" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="404" font-size="14" fill="#646A73">加载路径</text>
+<text x="758.7" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">支持 mmap 端侧量化映射</text>
+<rect x="802.7" y="128" width="357.3" height="306" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="814.7" y="127" width="333.3" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ safetensors 标准</text>
+<text x="852.7" y="199.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">格式</text>
+<rect x="852.7" y="212" width="187.4" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="946.3" y="228.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">生产训练与推理唯一准入格式</text>
+<line x1="822.7" y1="256" x2="1140" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="290" font-size="14" fill="#646A73">头部格式</text>
+<text x="1140" y="290" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">8 B 长度前缀 + JSON 字典</text>
+<line x1="822.7" y1="304" x2="1140" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="328" font-size="14" fill="#646A73">代码执行</text>
+<text x="1140" y="328" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0 可执行指令，纯张量切片</text>
+<line x1="822.7" y1="342" x2="1140" y2="342" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="366" font-size="14" fill="#646A73">越界防护</text>
+<text x="1140" y="366" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">限 100 MB 头且禁区间重叠</text>
+<line x1="822.7" y1="380" x2="1140" y2="380" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="404" font-size="14" fill="#646A73">加载路径</text>
+<text x="1140" y="404" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">mmap 零拷贝直投显存缓冲</text>
+<text x="40" y="474" font-size="12" fill="#646A73" data-role="source">来源：Hugging Face safetensors 格式规范与 PyTorch 2.6+ 序列化基线</text>
+</svg>

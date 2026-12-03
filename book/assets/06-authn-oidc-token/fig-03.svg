@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">短周期 300 秒 JWT 把暴露压到 150 秒且降载 150 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">300,000 活跃用户、150,000 QPS 业务流量与 200 验签节点（JWKS TTL 600 s）下的双曲线权衡</text>
+<text x="40" y="140" font-size="12" fill="#646A73">秒 (s) / 控制面 QPS</text>
+<line x1="90.6" y1="452" x2="984.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="352" x2="984.4" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="356" font-size="12" fill="#646A73" text-anchor="end">2,000</text>
+<line x1="90.6" y1="252" x2="984.4" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="256" font-size="12" fill="#646A73" text-anchor="end">4,000</text>
+<line x1="90.6" y1="152" x2="984.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">6,000</text>
+<text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">60 s</text>
+<text x="314.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">300 s</text>
+<text x="537.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">900 s</text>
+<text x="761" y="474" font-size="12" fill="#646A73" text-anchor="middle">1800 s</text>
+<text x="984.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">3600 s</text>
+<text x="537.5" y="498" font-size="12" fill="#646A73" text-anchor="middle">Access Token 生命周期 TTL</text>
+<polyline points="90.6,202 314.1,402 537.5,435.3 761,443.6 984.4,447.8" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="90.6" cy="202" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="98.6" y="192" font-size="12" fill="#245BDB" font-weight="bold">5000.33</text>
+<circle cx="314.1" cy="402" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="314.1" y="424" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1000.33</text>
+<circle cx="537.5" cy="435.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="761" cy="443.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="761" y="431.6" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">167</text>
+<circle cx="984.4" cy="447.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,450.5 314.1,444.5 537.5,429.5 761,407 984.4,362" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="450.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="98.6" y="440.5" font-size="12" fill="#D83931" font-weight="bold">30</text>
+<circle cx="314.1" cy="444.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="537.5" cy="429.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="537.5" y="417.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">450</text>
+<circle cx="761" cy="407" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="761" y="395" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">900</text>
+<circle cx="984.4" cy="362" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="996.4" y="363" font-size="13" fill="#D83931" font-weight="bold">平均失控暴露窗口 (s)</text>
+<text x="996.4" y="379" font-size="12" fill="#D83931">1,800</text>
+<text x="996.4" y="448.8" font-size="13" fill="#245BDB" font-weight="bold">IdP 控制面 QPS</text>
+<text x="996.4" y="464.8" font-size="12" fill="#245BDB">83.67</text>
+<text x="322.1" y="392" font-size="13" fill="#245BDB" font-weight="bold">甜点区 5–15 min</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：仓库 tools/arith.py jwt_window 复算结果</text>
+</svg>

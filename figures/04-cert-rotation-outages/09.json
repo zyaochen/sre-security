@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "证书握手故障按报错码五分钟分流至续期或热载止血",
+  "subtitle": "On-call 收到 TLS 告警后先看错误枚举与端口实测证书，禁止盲目删 Secret 重建触发限流",
+  "source": "来源：SRE-Security 证书应急处置控制环",
+  "root": {
+    "label": "TLS 握手批量告警",
+    "sub": "openssl s_client 实测端口",
+    "tone": "main",
+    "children": [
+      {
+        "label": "CERT_HAS_EXPIRED",
+        "sub": "notAfter 已过",
+        "tone": "risk",
+        "children": [
+          { "label": "Secret 已新端口仍旧", "sub": "热载失效：发 SIGHUP 或滚动重启", "tone": "good" },
+          { "label": "Secret 本身已过期", "sub": "续期断链：查 Order 限流切备用 CA", "tone": "contrast" }
+        ]
+      },
+      {
+        "label": "CERT_NOT_YET_VALID",
+        "sub": "T_now < notBefore",
+        "tone": "contrast",
+        "children": [
+          { "label": "节点 NTP 时钟偏慢", "sub": "chronyc makestep 纠偏 + 查时间源", "tone": "good" },
+          { "label": "CA 零回拨签发", "sub": "配置 backdate -5 min 重签下发", "tone": "main" }
+        ]
+      },
+      {
+        "label": "UNKNOWN_CA / 链断裂",
+        "sub": "信任链校验失败",
+        "tone": "base",
+        "children": [
+          { "label": "服务端漏配中间证", "sub": "把 cert.pem 换为完整 fullchain.pem", "tone": "good" },
+          { "label": "双根未覆盖提前切流", "sub": "回滚至 Old CA 签发并补推双根包", "tone": "risk" }
+        ]
+      }
+    ]
+  }
+}

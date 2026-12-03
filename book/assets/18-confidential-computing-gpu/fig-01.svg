@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 512" width="1200" height="512">
+<rect x="0" y="0" width="1200" height="512" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">机密虚拟机把宿主机内核与虚拟化层移出 TCB</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">传统虚拟化默认信任云宿主机 root；机密计算将信任边界收缩至 CPU/GPU 硅片与虚机私有加密内存</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">机密负载层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">CVM 私有内存 · TCB 内</text>
+<rect x="217.6" y="144" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="446.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">AI 推理与敏感数据</text>
+<text x="446.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">Guest OS 与模型权重明文运行</text>
+<rect x="686.8" y="144" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="915.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">SWIOTLB 共享弹跳区</text>
+<text x="915.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">默认 64 MiB 显式开放非机密 I/O</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#D83931" font-weight="bold">不可信宿主层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">KVM 与宿主 · TCB 外</text>
+<rect x="217.6" y="260" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="446.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">宿主机内核与 QEMU</text>
+<text x="446.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">越权读私有页仅得 AES-XTS 密文</text>
+<rect x="686.8" y="260" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="915.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">恶意页重映射拦截</text>
+<text x="915.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">篡改 GPA→HPA 触发 #PF 异常</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#245BDB" font-weight="bold">硬件信任根</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">CPU 硅片 · 硬件锚点</text>
+<rect x="217.6" y="376" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="446.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">AMD ASP / TDX SEAM</text>
+<text x="446.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">维护 RMP 反向表与 S-EPT 页表</text>
+<rect x="686.8" y="376" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="915.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">内存加密引擎 MKTME</text>
+<text x="915.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">AES-128/256-XTS 每虚机瞬态密钥</text>
+<text x="40" y="488" font-size="12" fill="#646A73" data-role="source">来源：Confidential Computing Consortium (CCC) 威胁模型与 TDX / SEV-SNP 架构规范</text>
+</svg>

@@ -1,0 +1,38 @@
+{
+  "type": "line",
+  "title": "H100 弹跳加密把 64 MiB 传输有效带宽压至 11.13 GB/s",
+  "subtitle": "跨 PCIe Gen5 x16（56 GB/s）不同单次载荷的有效吞吐对比；B200 TEE-I/O 在 64 MiB 恢复至 52.51 GB/s",
+  "source": "来源：tools/arith.py tee_io 复算结果（H100 软加密 14 GB/s + 35 us；B200 900 GB/s + 5 us）",
+  "x": {
+    "labels": ["64 KiB", "1 MiB", "4 MiB", "16 MiB", "64 MiB", "256 MiB"],
+    "title": "单次跨 PCIe 传输载荷大小"
+  },
+  "y": {
+    "title": "有效传输带宽",
+    "min": 0,
+    "max": 60,
+    "unit": " GB/s"
+  },
+  "series": [
+    {
+      "name": "原生 PCIe 5.0 基准",
+      "values": [56.0, 56.0, 56.0, 56.0, 56.0, 56.0],
+      "tone": "base"
+    },
+    {
+      "name": "B200 TEE-I/O 直通",
+      "values": [10.5, 42.13, 49.6, 51.9, 52.51, 52.67],
+      "tone": "good",
+      "labels": true
+    },
+    {
+      "name": "H100 弹跳缓冲加密",
+      "values": [1.6, 8.15, 10.24, 10.94, 11.13, 11.18],
+      "tone": "risk",
+      "labels": true
+    }
+  ],
+  "notes": [
+    { "series": 2, "index": 4, "text": "64 MiB 耗时 6.027 ms（慢 5.03x）" }
+  ]
+}

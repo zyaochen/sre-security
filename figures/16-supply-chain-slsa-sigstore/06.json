@@ -1,0 +1,43 @@
+{
+  "type": "bars",
+  "title": "SBOM 自动重编将 4,000 实例平均暴露压至 4.00 h",
+  "subtitle": "对比 4,000 个工作负载在三种修复流水线下的全量 MTTR 与平均暴露时长（金丝雀观察期 0.5 h）",
+  "source": "来源：tools/arith.py vuln_mttr 1.5 4000 1000 0.5 等三组算例复算",
+  "unit": " h",
+  "ref": {
+    "value": 6.0,
+    "label": "高危漏洞 6.00 h 全量止血红线"
+  },
+  "rows": [
+    {
+      "label": "无 SBOM 人工扫盘总耗时 (400/h)",
+      "value": 22.5,
+      "tone": "risk",
+      "note": "扫盘重编 12 h + 滚动 10.50 h"
+    },
+    {
+      "label": "无 SBOM 人工扫盘平均暴露窗口",
+      "value": 17.5,
+      "tone": "risk",
+      "note": "半数实例暴露达 17.50 h"
+    },
+    {
+      "label": "SBOM 标准流水线总耗时 (1,000/h)",
+      "value": 6.0,
+      "tone": "main",
+      "note": "定界重编 1.5 h + 滚动 4.50 h"
+    },
+    {
+      "label": "SBOM 标准流水线平均暴露窗口",
+      "value": 4.0,
+      "tone": "good",
+      "note": "压至 4.00 h（较人工降 77.1%）"
+    },
+    {
+      "label": "分层预热极速滚动平均暴露 (2,000/h)",
+      "value": 2.0,
+      "tone": "good",
+      "note": "定界 0.5 h + 总 MTTR 3.00 h"
+    }
+  ]
+}

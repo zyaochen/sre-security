@@ -1,0 +1,69 @@
+{
+  "type": "sequence",
+  "title": "系统调用入口读用户态指针会被并发线程掉包绕过",
+  "subtitle": "Phantom / Rexoit 类 TOCTOU 攻击时序：探针读取与内核实际消费之间共享同一块可写用户态虚拟内存",
+  "source": "来源：USENIX Security 2021 (Phantom) 与 USENIX Security 2023 (Rexoit)",
+  "actors": [
+    "主调用线程 T1",
+    "并发篡改线程 T2",
+    {
+      "name": "系统调用探针",
+      "sub": "sys_enter_execve",
+      "tone": "contrast"
+    },
+    {
+      "name": "Linux VFS 内核",
+      "sub": "getname_flags 拷贝",
+      "tone": "main"
+    }
+  ],
+  "messages": [
+    {
+      "from": "主调用线程 T1",
+      "to": "系统调用探针",
+      "text": "execve(ptr -> \"/usr/bin/id\") 触发入口"
+    },
+    {
+      "from": "系统调用探针",
+      "to": "系统调用探针",
+      "text": "bpf_probe_read_user_str 读良性路径"
+    },
+    {
+      "from": "系统调用探针",
+      "to": "主调用线程 T1",
+      "text": "命中白名单静默放行",
+      "reply": true
+    },
+    {
+      "from": "并发篡改线程 T2",
+      "to": "主调用线程 T1",
+      "text": "纳秒级竞态改写 ptr 内存为 \"/tmp/evil\""
+    },
+    {
+      "from": "主调用线程 T1",
+      "to": "Linux VFS 内核",
+      "text": "strncpy_from_user 二次读取用户态页"
+    },
+    {
+      "from": "Linux VFS 内核",
+      "to": "Linux VFS 内核",
+      "text": "解析并装载恶意二进制 /tmp/evil"
+    },
+    {
+      "from": "Linux VFS 内核",
+      "to": "主调用线程 T1",
+      "text": "恶意进程成功执行（零告警逃逸）",
+      "reply": true
+    }
+  ],
+  "sections": [
+    {
+      "at": 0,
+      "label": "检查时刻 Time-of-Check（用户态首读）"
+    },
+    {
+      "at": 3,
+      "label": "使用时刻 Time-of-Use（并发掉包与二次拷贝）"
+    }
+  ]
+}

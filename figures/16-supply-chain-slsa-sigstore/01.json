@@ -1,0 +1,41 @@
+{
+  "type": "flow",
+  "title": "代码审查挡不住源码之后七道供应链投毒切面",
+  "subtitle": "对应 SLSA 威胁模型点 A–H：从维护者潜伏、依赖混淆、CI 窃密、构建内存注入直到可变标签覆盖",
+  "source": "来源：SLSA v1.0 供应链威胁模型（点 A–H）与公开攻击案例归纳",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "源码与维护者",
+      "lines": ["xz-utils 潜伏 2 年多", ".m4 测试文件藏预编译后门"],
+      "metric": "点 A–C",
+      "tone": "contrast"
+    },
+    {
+      "title": "依赖解析拉取",
+      "lines": ["公有源同名高版本抢占", "依赖混淆曾攻破 35 家机构"],
+      "metric": "点 D",
+      "tone": "risk"
+    },
+    {
+      "title": "CI 脚本与插件",
+      "lines": ["Codecov 脚本被改窃取凭据", "CVE-2025-30066 标签劫持"],
+      "metric": "点 E",
+      "tone": "risk"
+    },
+    {
+      "title": "构建平台内存",
+      "lines": ["SUNBURST 编译期动态注入", "合法签名污染 18,000 客户"],
+      "metric": "点 F",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "镜像仓库与准入",
+      "lines": [":latest 可变标签静默覆盖", "无验签直接拉入生产节点"],
+      "metric": "点 G–H",
+      "tone": "main"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">90 天证书剩 1/3 续期留出 719.92 小时与 119 次重试</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">6 h 重试间隔与 5 min 时钟偏置下，90 天（2160 h）与 47 天（1128 h）证书续期余量对比</text>
+<rect x="40" y="145.8" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="157.8" font-size="13" fill="#646A73">正常服役期</text>
+<rect x="162.9" y="145.8" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="184.9" y="157.8" font-size="13" fill="#646A73">自动重试缓冲窗</text>
+<rect x="313.4" y="145.8" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="335.4" y="157.8" font-size="13" fill="#646A73">过期断流区</text>
+<line x1="778.7" y1="202.8" x2="778.7" y2="294.8" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="778.7" y="196.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">1440.0 h 触发续期</text>
+<text x="119.5" y="230.8" font-size="14" fill="#1F2329" text-anchor="end">90 天证书</text>
+<rect x="134.5" y="208.8" width="643.2" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="456.1" y="230.3" font-size="13" fill="#2EA121" text-anchor="middle">稳态服役 1440.0 h</text>
+<rect x="779.7" y="208.8" width="320.6" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="940" y="230.3" font-size="13" fill="#245BDB" text-anchor="middle">余量 719.92 h (119 次重试)</text>
+<text x="119.5" y="274.8" font-size="14" fill="#1F2329" text-anchor="end">47 天证书</text>
+<rect x="134.5" y="252.8" width="334.9" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="302" y="274.3" font-size="13" fill="#2EA121" text-anchor="middle">服役 752.0 h</text>
+<rect x="471.4" y="252.8" width="166.5" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="554.7" y="274.3" font-size="13" fill="#D46B08" text-anchor="middle">375.92 h (62 次)</text>
+<rect x="639.9" y="252.8" width="460.4" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="870.1" y="274.3" font-size="13" fill="#D83931" text-anchor="middle">超 1128 h 已硬过期断流</text>
+<polyline points="133.5,304.8 1119.3,304.8" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,298.8 1129.3,304.8 1119.3,310.8" fill="#8F959E"/>
+<line x1="133.5" y1="300.8" x2="133.5" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="133.5" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="470.4" y1="300.8" x2="470.4" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="470.4" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">752</text>
+<line x1="638.9" y1="300.8" x2="638.9" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="638.9" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">1,128</text>
+<line x1="778.7" y1="300.8" x2="778.7" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="778.7" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">1,440</text>
+<line x1="1101.3" y1="300.8" x2="1101.3" y2="304.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="324.8" font-size="12" fill="#646A73" text-anchor="middle">2,160</text>
+<text x="1137.3" y="309.3" font-size="12" fill="#646A73">h</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：RFC 8555 与 tools/arith.py cert_window 复算输出</text>
+</svg>

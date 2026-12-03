@@ -1,0 +1,48 @@
+{
+  "type": "table",
+  "title": "三类令牌在受众声明与生命周期上严禁跨职责混用",
+  "subtitle": "对比 OIDC ID Token、JWT Access Token 与有状态 Refresh Token 的安全契约；绿色行为 API 鉴权标准件",
+  "source": "来源：OIDC Core 1.0、RFC 6749 与 RFC 9068",
+  "columns": [
+    "令牌类型",
+    "消费方与受众 aud",
+    "推荐 TTL",
+    "状态与吊销",
+    "跨职责混用后果"
+  ],
+  "rows": [
+    [
+      "ID Token",
+      "仅客户端 client_id",
+      "5–15 min",
+      "无状态验签",
+      {
+        "text": "当 API 凭证致跨应用越权",
+        "tone": "risk"
+      }
+    ],
+    [
+      "Access Token",
+      "目标资源服务 URI",
+      "300 s (5 min)",
+      "无状态验签",
+      {
+        "text": "RFC 9068 typ=at+jwt 隔离",
+        "tone": "good",
+        "bold": true
+      }
+    ],
+    [
+      "Refresh Token",
+      "仅 IdP /token 端点",
+      "8–24 h 或 7–30 d",
+      "有状态单次轮换",
+      {
+        "text": "泄露未轮换致持久驻留",
+        "tone": "risk"
+      }
+    ]
+  ],
+  "highlight_row": 1,
+  "tone": "good"
+}

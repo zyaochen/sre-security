@@ -1,0 +1,35 @@
+{
+  "type": "flow",
+  "title": "确定性策略引擎在模型外部锁死工具最小权限",
+  "subtitle": "不依赖模型自觉遵守系统提示词，由独立网关依次执行工具验签、令牌缩窄、OPA 校验与密码学审批",
+  "source": "来源：MCP 安全最佳实践与 IETF RFC 8693 Token Exchange 规范",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "工具描述验签",
+      "lines": ["锁定 Schema SHA-256", "防 MCP 描述投毒篡改"],
+      "metric": "0 漂移",
+      "tone": "base"
+    },
+    {
+      "title": "能力级窄令牌",
+      "lines": ["RFC 8693 缩窄权限", "TTL <= 300 s 禁透传"],
+      "metric": "300 s",
+      "tone": "main"
+    },
+    {
+      "title": "OPA 确定性校验",
+      "lines": ["独立核验动作与参数域", "评估延迟 < 2 ms"],
+      "metric": "OPA 拦截",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "高危密码学审批",
+      "lines": ["写删外发绑参数摘要", "100% FIDO2 签名放行"],
+      "metric": "强验签",
+      "tone": "good"
+    }
+  ]
+}

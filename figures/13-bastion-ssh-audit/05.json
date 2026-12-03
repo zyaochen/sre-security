@@ -1,0 +1,104 @@
+{
+  "type": "graph",
+  "title": "零常驻特权通过工单状态机与双人审批把特权窗口压至 30 分钟",
+  "subtitle": "日常态生产集群保持 0 常驻特权；按需绑定事故单与异组复核，IdP 故障切独立逃生支路",
+  "source": "来源：NIST SP 800-207 零信任架构与 Google BeyondProd 运维访问控制模型",
+  "stages": [
+    {
+      "name": "日常态 (ZSP)",
+      "nodes": [
+        {
+          "id": "sre",
+          "title": "值班工程师",
+          "sub": "默认 0 生产特权",
+          "tone": "base"
+        },
+        {
+          "id": "peer",
+          "title": "异组审批人",
+          "sub": "兄弟组 FIDO2 复核",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "JIT 审批网关",
+      "nodes": [
+        {
+          "id": "jit",
+          "title": "工单策略引擎",
+          "sub": "核验 P1 单据双签放行",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "bg",
+          "title": "Break-Glass",
+          "sub": "IdP 503 离线逃生",
+          "tone": "contrast"
+        }
+      ]
+    },
+    {
+      "name": "短时签发层",
+      "nodes": [
+        {
+          "id": "cert",
+          "title": "30 min 窄域证书",
+          "sub": "锁定单服务 principal",
+          "tone": "good",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "执行与告警",
+      "nodes": [
+        {
+          "id": "host",
+          "title": "受控生产节点",
+          "sub": "到期 SIGTERM 清场",
+          "tone": "good"
+        },
+        {
+          "id": "soc",
+          "title": "SOC P0 告警",
+          "sub": "旁路 1 s 直推值班",
+          "tone": "risk"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "sre",
+      "to": "jit"
+    },
+    {
+      "from": "peer",
+      "to": "jit"
+    },
+    {
+      "from": "sre",
+      "to": "bg",
+      "dashed": true
+    },
+    {
+      "from": "jit",
+      "to": "cert"
+    },
+    {
+      "from": "bg",
+      "to": "cert",
+      "dashed": true
+    },
+    {
+      "from": "cert",
+      "to": "host"
+    },
+    {
+      "from": "bg",
+      "to": "soc"
+    }
+  ]
+}

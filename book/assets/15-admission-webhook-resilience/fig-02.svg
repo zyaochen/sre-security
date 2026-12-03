@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">默认 10 s 超时在 50 QPS 下打穿 200 并发池上限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单下游 Webhook 黑洞挂死时 API Server 积压挂起请求数对比（50 QPS 准入写流量算例）</text>
+<text x="221.6" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">10 s 默认超时（50 QPS）</text>
+<rect x="235.6" y="146.4" width="924.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="235.6" y="146.4" width="568.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="812.5" y="164.9" font-size="13" fill="#D83931" font-weight="bold">500 挂起请求</text>
+<text x="915.6" y="164.9" font-size="13" fill="#646A73">· 占上限 250.0% · 4 s 触发全局 429</text>
+<text x="221.6" y="207.3" font-size="14" fill="#1F2329" text-anchor="end">5 s 半程超时（50 QPS）</text>
+<rect x="235.6" y="188.4" width="924.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="235.6" y="188.4" width="284.4" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="528.1" y="206.9" font-size="13" fill="#D83931" font-weight="bold">250 挂起请求</text>
+<text x="631.2" y="206.9" font-size="13" fill="#646A73">· 占上限 125.0% · 仍越过 200 红线</text>
+<text x="221.6" y="249.3" font-size="14" fill="#1F2329" text-anchor="end">3 s 生产上限（50 QPS）</text>
+<rect x="235.6" y="230.4" width="924.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="235.6" y="230.4" width="170.7" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="414.3" y="248.9" font-size="13" fill="#D46B08" font-weight="bold">150 挂起请求</text>
+<text x="517.4" y="248.9" font-size="13" fill="#646A73">· 占上限 75.0% · 留出 25.0% 余量</text>
+<text x="221.6" y="291.3" font-size="14" fill="#1F2329" text-anchor="end">2 s 严苛上限（50 QPS）</text>
+<rect x="235.6" y="272.4" width="924.4" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="235.6" y="272.4" width="113.8" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="357.4" y="290.9" font-size="13" fill="#2EA121" font-weight="bold">100 挂起请求</text>
+<text x="460.5" y="290.9" font-size="13" fill="#646A73">· 占上限 50.0% · 配合 APF 队列隔离</text>
+<line x1="463.2" y1="140.4" x2="463.2" y2="228.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="463.2" y1="260.4" x2="463.2" y2="270.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="463.2" y1="302.4" x2="463.2" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="463.2" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">API Server 默认变更并发上限 200</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py webhook_avail 4 0.999 {10,5,3,2} 50 200 复算结果</text>
+</svg>

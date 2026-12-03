@@ -1,0 +1,49 @@
+{
+  "type": "milestones",
+  "title": "公信证书寿命从 825 天缩至 47 天倒逼自动续期",
+  "subtitle": "CA/Browser Forum 历次投票压缩公信 TLS 叶证书最长有效期与域名验证复用期",
+  "source": "来源：CA/Browser Forum Ballot 193 / SC31 / SC-081v3 与 Let's Encrypt 规范",
+  "items": [
+    {
+      "when": "2018-03",
+      "title": "825 天上限",
+      "lines": ["Ballot 193 生效", "人工年审仍可维持"],
+      "tone": "base"
+    },
+    {
+      "when": "2020-09",
+      "title": "398 天上限",
+      "lines": ["Ballot SC31 落地", "9,552 h 跨年证终结"],
+      "tone": "base"
+    },
+    {
+      "when": "2026-03",
+      "title": "200 天上限",
+      "lines": ["SC-081v3 首阶段", "4,800 h 半年一换"],
+      "tone": "good",
+      "now": true
+    },
+    {
+      "when": "2027-03",
+      "title": "100 天上限",
+      "lines": ["2,400 h 逼近季换", "逼近 ACME 90 天线"],
+      "tone": "main"
+    },
+    {
+      "when": "2029-03",
+      "title": "47 天终局",
+      "lines": ["1,128 h 月度轮换", "DCV 复用缩至 10 天"],
+      "tone": "contrast"
+    },
+    {
+      "when": "短期证演进",
+      "title": "160 小时免吊销",
+      "lines": ["Let's Encrypt 短期证", "对齐 OCSP 效期免 CRL"],
+      "tone": "extra"
+    }
+  ],
+  "callout": {
+    "text": "47 天周期下每年至少轮换 12 次（按 2/3 寿命续期），靠工单和日历提醒必出全局断流事故",
+    "tone": "risk"
+  }
+}

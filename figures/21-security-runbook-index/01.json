@@ -1,0 +1,62 @@
+{
+  "type": "flow",
+  "title": "前 60 秒敲完 6 条只读探针，严禁盲目轮换自锁全局",
+  "subtitle": "未分清凭据过期、吊销风暴还是控制面死锁前，60 秒内完成四维零破坏初筛",
+  "source": "来源：本文第 1.1 节安全值班前 60 s 只读初筛规范",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {
+      "title": "证书与时钟水线",
+      "lines": [
+        "核 s_client 链与 chronyc",
+        "偏置 < 5 min · 余量 > 720 h"
+      ],
+      "metric": "0-10 s",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "吊销与 KMS 水位",
+      "lines": [
+        "查 OCSP Stapling 命中率",
+        "> 99.5% · KMS < 80% 配额"
+      ],
+      "metric": "10-20 s"
+    },
+    {
+      "title": "令牌与机密租约",
+      "lines": [
+        "核 JWKS 缓存与 Vault 状态",
+        "sealed=false · TTL <= 300 s"
+      ],
+      "metric": "20-30 s"
+    },
+    {
+      "title": "内核与 eBPF 探针",
+      "lines": [
+        "查 LSM 强制态与 bpftool",
+        "AVC > 99.9% · 开销 < 2%"
+      ],
+      "metric": "30-40 s"
+    },
+    {
+      "title": "准入钩子与审计",
+      "lines": [
+        "查 Webhook 时延与拒单率",
+        "p99 < 50 ms · 积压 < 200"
+      ],
+      "metric": "40-50 s",
+      "tone": "risk"
+    },
+    {
+      "title": "WAF 与沙箱出口",
+      "lines": [
+        "查边缘 502 与微虚机外发",
+        "RE2 线性态 · 出口 <= 10 Mbps"
+      ],
+      "metric": "50-60 s"
+    }
+  ]
+}

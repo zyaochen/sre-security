@@ -1,0 +1,51 @@
+{
+  "type": "flow",
+  "title": "影子双跑与分歧率门禁阻断错误策略引发全网 403 自锁",
+  "subtitle": "严禁将未演练的 Rego/Cedar 策略全量直推生产；四阶段门禁确保误拒率 < 0.01% 且 < 15 s 回滚",
+  "source": "来源：Open Policy Agent Decision Logs 规范与生产策略灰度工程实践",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "CI 严检与压测",
+      "lines": [
+        "strict 严检禁外部调用",
+        "覆盖 ≥ 90% · < 150 μs"
+      ],
+      "metric": "< 150 μs",
+      "tone": "base"
+    },
+    {
+      "title": "影子双跑比对",
+      "lines": [
+        "新旧规则随流量并跑",
+        "观察 24 h 核对误拒率"
+      ],
+      "metric": "< 0.01%",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "金丝雀强控",
+      "lines": [
+        "1%→10%→50%→100%",
+        "每档驻留 ≥ 15 min"
+      ],
+      "metric": "4 档推进",
+      "tone": "good"
+    },
+    {
+      "title": "签名熔断回滚",
+      "lines": [
+        "403 突增 > 0.5% 触发",
+        "切回上一版签名好包"
+      ],
+      "metric": "< 15 s",
+      "tone": "contrast"
+    }
+  ],
+  "labels": [
+    "签名打包上传",
+    "零预期外分歧",
+    "异常自动熔断"
+  ]
+}

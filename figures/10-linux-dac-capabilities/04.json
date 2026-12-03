@@ -1,0 +1,52 @@
+{
+  "type": "table",
+  "title": "高危 Capability 单独授予即可等价宿主机 root 权限",
+  "subtitle": "Docker/containerd 默认仅保留 14 项，但错误追加 SYS_ADMIN 或 DAC_READ_SEARCH 会直接打穿容器隔离",
+  "source": "来源：include/uapi/linux/capability.h 与 Kubernetes Pod Security Standards",
+  "columns": [
+    "Capability 名称",
+    "编号与掩码",
+    "设计初衷",
+    "典型提权或容器逃逸路径",
+    "生产 Pod 策略"
+  ],
+  "rows": [
+    [
+      "CAP_SYS_ADMIN",
+      "21 (0x200000)",
+      "挂载与命名空间管理",
+      { "text": "写 cgroup release_agent 宿主机执行", "tone": "risk" },
+      { "text": "严禁授予 (drop: ALL)", "tone": "risk" }
+    ],
+    [
+      "CAP_DAC_READ_SEARCH",
+      "2 (0x4)",
+      "归档备份免读权限检查",
+      { "text": "open_by_handle_at 暴力读宿主机文件", "tone": "risk" },
+      { "text": "严禁授予 (Shocker 逃逸)", "tone": "risk" }
+    ],
+    [
+      "CAP_BPF + PERFMON",
+      "39 / 38",
+      "加载 eBPF 与性能剖析",
+      { "text": "bpf_probe_read_kernel 读全机内核态", "tone": "risk" },
+      "仅独立监控集受控开放"
+    ],
+    [
+      "CAP_NET_RAW",
+      "13 (0x2000)",
+      "构造 ICMP 原始报文",
+      { "text": "同节点 ARP 欺骗与伪造源地址", "tone": "risk" },
+      "剔除 (改配 ping_group_range)"
+    ],
+    [
+      { "text": "CAP_NET_BIND_SERVICE", "bold": true },
+      "10 (0x400)",
+      "监听 < 1024 特权端口",
+      { "text": "无宿主机逃逸原语，优先绑 8080+", "tone": "good", "bold": true },
+      { "text": "唯一可按需单开项", "tone": "good", "bold": true }
+    ]
+  ],
+  "highlight_row": 4,
+  "tone": "good"
+}

@@ -1,0 +1,54 @@
+{
+  "type": "milestones",
+  "title": "Matrix.org 2019 入侵链暴露静态公钥与代理转发三重盲区",
+  "subtitle": "从构建机漏洞到劫持管理员 SSH Agent 并植入 authorized_keys 持久后门的 7 天完整复盘",
+  "source": "来源：Matrix.org 2019-04-11 公开安全事故复盘报告",
+  "items": [
+    {
+      "when": "2019.04.04",
+      "title": "Jenkins 漏洞初入",
+      "lines": [
+        "利用 CVE-2019-1003000",
+        "攻陷未隔离 CI 构建节点"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2019.04.04",
+      "title": "劫持代理套接字",
+      "lines": [
+        "截获管理员 ForwardAgent",
+        "横向跳入生产基础服务器"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2019.04.09",
+      "title": "写 authorized_keys",
+      "lines": [
+        "向管理员目录注入静态公钥",
+        "潜伏跨越 7 天未被巡检驱逐"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2019.04.11",
+      "title": "生产库失守与重建",
+      "lines": [
+        "窃取密码哈希与会话访问令牌",
+        "被迫全量吊销密钥重装集群"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "事后基线",
+      "title": "清零静态密钥体系",
+      "lines": [
+        "全局禁 ForwardAgent 改 -J",
+        "切换短周期 SSH CA 证书"
+      ],
+      "tone": "good",
+      "now": true
+    }
+  ]
+}

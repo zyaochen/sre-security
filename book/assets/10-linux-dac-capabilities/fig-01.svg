@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 580" width="1200" height="580">
+<rect x="0" y="0" width="1200" height="580" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">内核四层访问裁决串联执行，传统 DAC 仅守首道门</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">系统调用进入 VFS 后依次过特权开关、DAC、Capabilities 与 LSM 四道关卡，任一特权旁路均可击穿隔离</text>
+<rect x="40" y="128" width="901.7" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#2EA121" font-weight="bold">调用过滤层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">入口硬裁剪</text>
+<rect x="196" y="144" width="358.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="375.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">no_new_privs=1</text>
+<text x="375.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">锁死 execve 提权增益</text>
+<rect x="566.9" y="144" width="358.9" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="746.3" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Seccomp-BPF</text>
+<text x="746.3" y="187" font-size="12" fill="#646A73" text-anchor="middle">拦截 300+ 高危系统调用</text>
+<rect x="40" y="228" width="901.7" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#245BDB" font-weight="bold">强制控制层</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">LSM 策略钩子</text>
+<rect x="196" y="244" width="358.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="375.4" y="267" font-size="14" fill="#1F2329" text-anchor="middle">SELinux / AppArmor</text>
+<text x="375.4" y="287" font-size="12" fill="#646A73" text-anchor="middle">按标签或路径强制隔离</text>
+<rect x="566.9" y="244" width="358.9" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="746.3" y="267" font-size="14" fill="#1F2329" text-anchor="middle">Landlock / LSM-BPF</text>
+<text x="746.3" y="287" font-size="12" fill="#646A73" text-anchor="middle">无特权沙箱与同步阻断</text>
+<rect x="40" y="328" width="901.7" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">特权拆分层</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">Capabilities</text>
+<rect x="196" y="344" width="358.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="375.4" y="367" font-size="14" fill="#1F2329" text-anchor="middle">41 项细粒度特权</text>
+<text x="375.4" y="387" font-size="12" fill="#646A73" text-anchor="middle">拆解传统 UID 0 超级权限</text>
+<rect x="566.9" y="344" width="358.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="746.3" y="367" font-size="14" fill="#1F2329" text-anchor="middle">五集合位状态机</text>
+<text x="746.3" y="387" font-size="12" fill="#646A73" text-anchor="middle">CapEff 决定当次内核放行</text>
+<rect x="40" y="428" width="901.7" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#D83931" font-weight="bold">自主访问层</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">DAC + UserNS</text>
+<rect x="196" y="444" width="358.9" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="375.4" y="467" font-size="14" fill="#1F2329" text-anchor="middle">四元 UID / GID</text>
+<text x="375.4" y="487" font-size="12" fill="#646A73" text-anchor="middle">ruid / euid / suid / fsuid</text>
+<rect x="566.9" y="444" width="358.9" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="746.3" y="467" font-size="14" fill="#1F2329" text-anchor="middle">12-bit Inode 位</text>
+<text x="746.3" y="487" font-size="12" fill="#646A73" text-anchor="middle">rwx + SUID/SGID/Sticky</text>
+<rect x="953.7" y="128" width="206.3" height="388" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="side"/>
+<text x="1056.9" y="162" font-size="18" fill="#D46B08" font-weight="bold" text-anchor="middle">四大越界逃逸面</text>
+<rect x="969.7" y="184" width="174.3" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1056.9" y="211" font-size="14" fill="#1F2329" text-anchor="middle">SUID 劫持获 euid=0</text>
+<rect x="969.7" y="238" width="174.3" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1056.9" y="265" font-size="14" fill="#1F2329" text-anchor="middle">高危 Cap 等价真 root</text>
+<rect x="969.7" y="292" width="174.3" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1056.9" y="319" font-size="14" fill="#1F2329" text-anchor="middle">非特权 UserNS 曝内核</text>
+<rect x="969.7" y="346" width="174.3" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1056.9" y="373" font-size="14" fill="#1F2329" text-anchor="middle">runc 句柄泄漏穿宿主机</text>
+<text x="40" y="556" font-size="12" fill="#646A73" data-role="source">来源：Linux 内核 fs/namei.c、kernel/cred.c 与 security/security.c 调用链整理</text>
+</svg>

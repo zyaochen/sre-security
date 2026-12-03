@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "开启 0-RTT 须叠加幂等分流、10 秒时间窗与单次消费缓存",
+  "subtitle": "三道防线缺一不可：语义层拦住写接口，协议层压缩重放时间窗，存储层拦截同机房重复票据",
+  "source": "来源：RFC 8446 §8.1–8.3 与 RFC 8470 防重放工程规范",
+  "root": {
+    "label": "0-RTT 早发准入护栏",
+    "sub": "严禁对全量接口无差别裸开",
+    "tone": "main",
+    "children": [
+      {
+        "label": "HTTP 语义门禁",
+        "sub": "RFC 8470 路由级过滤",
+        "tone": "good",
+        "children": [
+          { "label": "无副作用 GET / HEAD", "sub": "校验无写状态后可放行" },
+          { "label": "POST / PUT / DELETE", "sub": "一律返回 425 退回 1-RTT", "tone": "risk" }
+        ]
+      },
+      {
+        "label": "票据年龄时间窗",
+        "sub": "ticket_age_add 掩码校准",
+        "tone": "base",
+        "children": [
+          { "label": "客户端年龄偏差 ≤ 10 s", "sub": "吸收正常 RTT 与轻微时钟差" },
+          { "label": "超窗早发静默丢弃", "sub": "不中断连接，自动降为 1-RTT" }
+        ]
+      },
+      {
+        "label": "单次票据去重缓存",
+        "sub": "时间窗内防并发重放",
+        "tone": "contrast",
+        "children": [
+          { "label": "NewSessionTicket 单次化", "sub": "每次恢复后签发新随机票据" },
+          { "label": "时间分片布隆过滤器", "sub": "记录 10 s 窗内已见 ClientHello" }
+        ]
+      }
+    ]
+  }
+}

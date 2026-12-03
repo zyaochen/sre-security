@@ -1,0 +1,48 @@
+{
+  "type": "flow",
+  "title": "DEK 缓存稳态降压 37,500 倍，冷启动齐发仍超配额 133.3%",
+  "subtitle": "500,000 op/s 加密流量在 4000 实例（300 s TTL）与 2 s 滚动冷启动下的 KMS 水位",
+  "source": "来源：tools/arith.py kms_envelope 500000 4000 300 2 复算输出",
+  "aspect": "wide",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "数据面加解密",
+      "lines": [
+        "500,000 op/s 在线流量"
+      ],
+      "metric": "500k op/s",
+      "tone": "base"
+    },
+    {
+      "title": "进程 DEK 缓存",
+      "lines": [
+        "4000 实例 ÷ 300 s TTL"
+      ],
+      "metric": "13.33 QPS",
+      "tone": "good"
+    },
+    {
+      "title": "冷启动齐发",
+      "lines": [
+        "4000 实例 ÷ 2 s 窗口"
+      ],
+      "metric": "2000 QPS",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "KMS 账户配额",
+      "lines": [
+        "突破 1500 QPS 限流线"
+      ],
+      "metric": "133.3%",
+      "tone": "risk"
+    }
+  ],
+  "labels": [
+    "÷ 37,500",
+    "全量重启",
+    "÷ 1500 配额"
+  ]
+}

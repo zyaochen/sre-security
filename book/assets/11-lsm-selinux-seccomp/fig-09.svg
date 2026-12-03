@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 650" width="1200" height="650">
+<rect x="0" y="0" width="1200" height="650" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">线上权限拒绝报错按审计码在 5 min 内精准归因</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">严禁一遇 Permission denied 就加 --privileged；按内核审计事件号定位拦截层并做最小策略增补</text>
+<rect x="80" y="313.8" width="240" height="81" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="200" y="338.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">容器报 EACCES /</text>
+<text x="200" y="360.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">EPERM</text>
+<text x="200" y="380.4" font-size="12" fill="#646A73" text-anchor="middle">5 min 内定界拦截源</text>
+<polyline points="320,354.2 400,354.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,193 400,515.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,193 480,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="152.5" width="240" height="81" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="177.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">audit type=1326</text>
+<text x="600" y="199.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">(SECCOMP)</text>
+<text x="600" y="219.2" font-size="12" fill="#646A73" text-anchor="middle">系统调用号被 BPF 字节码拦截</text>
+<polyline points="720,193 800,193" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,157.5 800,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,157.5 880,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="1000" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">查 /proc/pid/status</text>
+<text x="1000" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">确认 Seccomp: 2 过滤态生效</text>
+<polyline points="800,228.5 880,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="1000" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">区分高危提权与兼容故障</text>
+<text x="1000" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">未知新调用改返 ENOSYS 降级</text>
+<polyline points="400,351.5 480,351.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="322" width="240" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="346.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">audit type=1400 (AVC)</text>
+<text x="600" y="366.7" font-size="12" fill="#646A73" text-anchor="middle">SELinux 标签或 MCS 范畴失配</text>
+<polyline points="720,351.5 800,351.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,310.5 800,392.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,310.5 880,310.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="270" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="1000" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">ausearch 管道喂</text>
+<text x="1000" y="316.9" font-size="14" fill="#1F2329" text-anchor="middle">audit2why</text>
+<text x="1000" y="336.7" font-size="12" fill="#646A73" text-anchor="middle">定位缺失布尔值或目标类型</text>
+<polyline points="800,392.5 880,392.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="363" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1000" y="387.9" font-size="14" fill="#1F2329" text-anchor="middle">修复卷标签与挂载参数</text>
+<text x="1000" y="407.7" font-size="12" fill="#646A73" text-anchor="middle">RWOP 卷启用 seLinuxMount</text>
+<polyline points="400,515.5 480,515.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="475" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="600" y="499.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AppArmor 或 Landlock</text>
+<text x="600" y="521.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">拒绝</text>
+<text x="600" y="541.7" font-size="12" fill="#646A73" text-anchor="middle">路径规则越界或进程自沙箱拦截</text>
+<polyline points="720,515.5 800,515.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,474.5 800,556.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,474.5 880,474.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="434" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="1000" y="458.9" font-size="14" fill="#1F2329" text-anchor="middle">aa-status 核验配置集</text>
+<text x="1000" y="480.9" font-size="14" fill="#1F2329" text-anchor="middle">状态</text>
+<text x="1000" y="500.7" font-size="12" fill="#646A73" text-anchor="middle">预发切 complain 采集缺失路径</text>
+<polyline points="800,556.5 880,556.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="527" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1000" y="551.9" font-size="14" fill="#1F2329" text-anchor="middle">核查 Landlock 64 层规则</text>
+<text x="1000" y="571.7" font-size="12" fill="#646A73" text-anchor="middle">放行白名单目录或目标 TCP 端口</text>
+<text x="40" y="626" font-size="12" fill="#646A73" data-role="source">来源：本书第 6 章主机 MAC 与系统调用过滤应急排障 Runbook</text>
+</svg>

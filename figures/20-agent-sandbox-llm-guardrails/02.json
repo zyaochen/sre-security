@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "间接提示词注入借零点击外链窃取私有上下文",
+  "subtitle": "对标 CVE-2025-32711（EchoLeak）失陷链：恶意文档劫持模型拼出外链，须靠 CSP 与网关双拦截",
+  "source": "来源：CVE-2025-32711 公开漏洞复盘与 OWASP GenAI 防御指南",
+  "actors": [
+    { "name": "外部不可信源", "sub": "含隐藏注入载荷", "tone": "risk" },
+    { "name": "Agent 编排器", "sub": "RAG 检索拼接" },
+    { "name": "LLM 推理引擎", "sub": "指令数据混同", "tone": "contrast" },
+    { "name": "安全策略网关", "sub": "CSP 与出站护栏", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "零点击失陷路径（0 人工交互触发数据静默外传）" },
+    { "at": 3, "label": "确定性纵深防御（模型外剥离外链 + 出口代理 403 阻断）" }
+  ],
+  "messages": [
+    { "from": "外部不可信源", "to": "Agent 编排器", "text": "投递含隐藏指令的外部邮件或网页" },
+    { "from": "Agent 编排器", "to": "LLM 推理引擎", "text": "同窗拼入私有文档与不可信检索块" },
+    { "from": "LLM 推理引擎", "to": "外部不可信源", "text": "被劫持输出含机密参数的 Markdown 外链", "reply": true },
+    { "from": "LLM 推理引擎", "to": "安全策略网关", "text": "提交待渲染响应与外部工具调用请求" },
+    { "from": "安全策略网关", "to": "Agent 编排器", "text": "剥离非白名单图片链接（CSP img-src 'self'）", "reply": true },
+    { "from": "安全策略网关", "to": "外部不可信源", "text": "拦截未授权跨域请求并返回 403 阻断" }
+  ]
+}

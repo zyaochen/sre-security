@@ -1,0 +1,57 @@
+{
+  "type": "table",
+  "title": "本地策略包内存求值将六跳鉴权延迟压至 2.1 ms",
+  "subtitle": "20,000 QPS 节点流量与 6 跳微服务调用链下三种策略决策点（PDP）部署形态对比",
+  "source": "来源：CNCF OPA 性能基准、AWS Cedar (OOPSLA 2024) 与 tools/arith.py 复算",
+  "columns": [
+    "PDP 部署形态",
+    "单跳 p99 延迟",
+    "6 跳累计延迟",
+    "64 核节点 CPU 占比",
+    "控制面断连 30 min 影响"
+  ],
+  "rows": [
+    [
+      "远程集中式 PDP",
+      "4.5 ms",
+      {
+        "text": "27.0 ms (可用性 99.7004%)",
+        "tone": "risk"
+      },
+      "仅序列化网络开销",
+      {
+        "text": "Fail-Closed 致全站 503/403",
+        "tone": "risk"
+      }
+    ],
+    [
+      "OPA 本地 Sidecar/Wasm",
+      "0.35 ms",
+      {
+        "text": "2.1 ms (削减 92.2%)",
+        "tone": "good",
+        "bold": true
+      },
+      "3.75% (均值 120 μs)",
+      {
+        "text": "内存签名 Bundle 100% 续跑",
+        "tone": "good"
+      }
+    ],
+    [
+      "AWS Cedar 进程内库",
+      "0.08 ms",
+      {
+        "text": "0.48 ms (Lean 4 验证)",
+        "tone": "good"
+      },
+      "1.09% (均值 35 μs)",
+      {
+        "text": "进程内快照 100% 零中断",
+        "tone": "good"
+      }
+    ]
+  ],
+  "highlight_row": 1,
+  "tone": "good"
+}

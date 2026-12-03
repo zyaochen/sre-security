@@ -1,0 +1,26 @@
+{
+  "type": "sequence",
+  "title": "未知系统调用返 ENOSYS 才能触发 glibc 回退路径",
+  "subtitle": "Ubuntu 22.04（glibc 2.34）升级事故复盘：默认拦截码错配 EPERM (-1) 会令 JVM 与线程创建直接崩溃",
+  "source": "来源：moby PR #42681 与 OpenJDK / glibc 2.34 clone3 兼容性故障复盘",
+  "actors": [
+    { "name": "业务容器进程", "sub": "JVM / 应用线程" },
+    { "name": "glibc 2.34", "sub": "pthread 运行时", "tone": "main" },
+    { "name": "Seccomp-BPF", "sub": "内核入口过滤器", "tone": "contrast" },
+    { "name": "Linux 内核", "sub": "任务调度子系统", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "错误配置：未知调用默认返 EPERM (-1) 引发崩溃" },
+    { "at": 3, "label": "标准配置：未知调用默认返 ENOSYS (-38) 平滑回退" }
+  ],
+  "messages": [
+    { "from": "业务容器进程", "to": "glibc 2.34", "text": "创建工作线程 pthread_create()" },
+    { "from": "glibc 2.34", "to": "Seccomp-BPF", "text": "优先尝试新系统调用 clone3 (435)" },
+    { "from": "Seccomp-BPF", "to": "glibc 2.34", "text": "不在白名单，硬返 EPERM (-1) 致进程崩溃", "reply": true },
+    { "from": "glibc 2.34", "to": "Seccomp-BPF", "text": "再次发起 clone3 (435) 探测" },
+    { "from": "Seccomp-BPF", "to": "glibc 2.34", "text": "默认动作返 ENOSYS (-38) 表内核未实现", "reply": true },
+    { "from": "glibc 2.34", "to": "Seccomp-BPF", "text": "自动降级调用旧接口 clone (56)" },
+    { "from": "Seccomp-BPF", "to": "Linux 内核", "text": "命中白名单放行创建内核线程" },
+    { "from": "Linux 内核", "to": "业务容器进程", "text": "线程就绪正常提供服务", "reply": true }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "type": "matrix",
+  "title": "按安全后果与爆炸半径四象限决策 failurePolicy",
+  "subtitle": "拒绝一刀切全 Fail 或全 Ignore：高危字段迁入原生 CEL，外置验签钩子必须锁死系统空间豁免",
+  "source": "来源：本文第 2.3 节准入故障策略分层矩阵",
+  "x": {
+    "label": "Webhook 挂死对集群编排的爆炸半径",
+    "low": "仅影响单业务空间发布",
+    "high": "波及系统空间与节点心跳"
+  },
+  "y": {
+    "label": "策略被绕过（Fail-Open）的安全后果",
+    "low": "规范类标签与配额",
+    "high": "容器逃逸与未验签镜像"
+  },
+  "quadrants": [
+    {
+      "title": "外置 Fail + 严格豁免系统空间",
+      "items": [
+        "Cosign 镜像签名验签钩子",
+        "timeoutSeconds 压至 3 s",
+        "排除 kube-system 与自身空间"
+      ],
+      "tone": "main",
+      "highlight": true
+    },
+    {
+      "title": "迁入 API Server 原生 CEL",
+      "items": [
+        "禁特权容器与禁危险 hostPath",
+        "0 外部网络跳数根除自锁",
+        "保持 Fail 零绕过暴露窗口"
+      ],
+      "tone": "good"
+    },
+    {
+      "title": "failurePolicy: Ignore + 巡检",
+      "items": [
+        "部门标签与默认注解自动补齐",
+        "2 s 超时降级放行不阻塞发布",
+        "后台 Audit 报表异步追平"
+      ],
+      "tone": "base"
+    },
+    {
+      "title": "严禁上线（集群自锁重灾区）",
+      "items": [
+        "namespaceSelector 空匹配全局",
+        "拦截 Lease 选主与 Endpoints",
+        "节点重启即引发控制面瘫痪"
+      ],
+      "tone": "risk"
+    }
+  ]
+}

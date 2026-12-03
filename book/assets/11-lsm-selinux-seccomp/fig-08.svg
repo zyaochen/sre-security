@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Landlock ABI v1 至 v5 把无特权自沙箱扩至文件与端口</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">普通进程置位 no_new_privs 后免 root 自锁，单线程最多嵌套叠加 64 层只减不增的访问规则集</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="298" width="1118" height="42" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">ABI 版本</text>
+<text x="195.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">合入内核</text>
+<text x="355" y="155" font-size="14" fill="#1F2329" font-weight="bold">新增受控权限原语</text>
+<text x="824.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">关键防御价值</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">ABI v1</text>
+<text x="195.6" y="197.9" font-size="14" fill="#1F2329">Linux 5.13</text>
+<text x="355" y="197.9" font-size="14" fill="#1F2329">13 项基础文件目录读写执行与增删</text>
+<text x="824.2" y="197.9" font-size="14" fill="#1F2329">进程启动后自锁只读静态目录树</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">ABI v2</text>
+<text x="195.6" y="239.9" font-size="14" fill="#1F2329">Linux 5.19</text>
+<text x="355" y="239.9" font-size="14" fill="#1F2329">LANDLOCK_ACCESS_FS_REFER 跨目录链接</text>
+<text x="824.2" y="239.9" font-size="14" fill="#1F2329">封堵 mv 重命名与硬链接逃出目录</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">ABI v3</text>
+<text x="195.6" y="281.9" font-size="14" fill="#1F2329">Linux 6.2</text>
+<text x="355" y="281.9" font-size="14" fill="#1F2329">LANDLOCK_ACCESS_FS_TRUNCATE 截断控制</text>
+<text x="824.2" y="281.9" font-size="14" fill="#1F2329">防止只读模式下 ftruncate 清空文件</text>
+<text x="58" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">ABI v4</text>
+<text x="195.6" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">Linux 6.7</text>
+<text x="355" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">NET_BIND_TCP 与 NET_CONNECT_TCP</text>
+<text x="824.2" y="323.9" font-size="14" fill="#245BDB" font-weight="bold">按端口号白名单掐断横向连接与监听</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">ABI v5</text>
+<text x="195.6" y="365.9" font-size="14" fill="#1F2329">Linux 6.10</text>
+<text x="355" y="365.9" font-size="14" fill="#1F2329">LANDLOCK_ACCESS_FS_IOCTL_DEV 设备控制</text>
+<text x="824.2" y="365.9" font-size="14" fill="#1F2329">拦截对 /dev 字符块设备的危险 ioctl</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Linux Kernel Documentation/userspace-api/landlock.rst（至 Linux 6.10）</text>
+</svg>

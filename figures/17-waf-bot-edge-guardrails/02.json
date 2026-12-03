@@ -1,0 +1,37 @@
+{
+  "type": "line",
+  "title": "回溯型 NFA 正则在 30 字节恶意输入下耗时飙升两千万倍",
+  "subtitle": "按单步回溯 5 ns 对比线性自动机 8 ns/B 复算：PCRE 回溯随输入长度呈 2^n 指数爆炸，n=30 耗时 5.3687 s",
+  "source": "来源：Russ Cox 正则自动机论文与 tools/arith.py redos 复算",
+  "x": {
+    "labels": ["n=15", "n=20", "n=25", "n=28", "n=30"],
+    "title": "触发歧义分支的恶意负载字节数 n"
+  },
+  "y": {
+    "title": "单条请求正则评估耗时",
+    "unit": "s",
+    "min": 0
+  },
+  "series": [
+    {
+      "name": "PCRE 回溯型 NFA (O(2^n))",
+      "values": [0.0002, 0.0052, 0.1678, 1.3422, 5.3687],
+      "tone": "risk",
+      "area": true,
+      "labels": true
+    },
+    {
+      "name": "网关工作线程 0.5 s 超时红线",
+      "values": [0.5, 0.5, 0.5, 0.5, 0.5],
+      "tone": "contrast",
+      "labels": false
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 4,
+      "text": "5.3687 s vs 线性 0.240 us"
+    }
+  ]
+}

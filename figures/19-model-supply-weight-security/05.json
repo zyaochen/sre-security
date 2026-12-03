@@ -1,0 +1,45 @@
+{
+  "type": "layers",
+  "title": "前沿模型训练网零公网出口与单向数据摆渡四层隔离",
+  "subtitle": "千亿参数权重高达 140.0 GB–2,000.0 GB，训练专网彻底拔除公网路由并收口一切旁路出口",
+  "source": "来源：RAND 权重防护报告 (SL5) 与大规模 GPU 训练专网安全架构",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "研发交互层",
+      "note": "剪贴板禁拷 · 会话录屏",
+      "tone": "base",
+      "items": [
+        { "label": "VDI 像素流瘦终端", "sub": "仅传画面不落盘源码与权重" },
+        { "label": "SSH CA 短时跳板", "sub": "禁开 TcpForwarding 隧道" }
+      ]
+    },
+    {
+      "name": "单向摆渡层",
+      "note": "白名单清洗 · 双人审批",
+      "tone": "contrast",
+      "items": [
+        { "label": "语料与依赖摆渡站", "sub": "离线镜像站扫描后单向导入" },
+        { "label": "出口 DLP 限速网关", "sub": "审批外发限速 10 Mbps 审计" }
+      ]
+    },
+    {
+      "name": "零出口训练层",
+      "note": "0.0.0.0/0 路由清零",
+      "tone": "main",
+      "items": [
+        { "label": "GPU 算力节点池", "sub": "RoCEv2/IB 后端网物理闭合" },
+        { "label": "禁用公网 DNS 解析", "sub": "封堵 DNS 隧道分片外传权重" }
+      ]
+    },
+    {
+      "name": "加密存储层",
+      "note": "VPC 终端节点私密直连",
+      "tone": "good",
+      "items": [
+        { "label": "HSM/KMS 密钥服务", "sub": "校验节点证明签发分片 DEK" },
+        { "label": "对象与并行文件存储", "sub": "Checkpoint 强制密文落盘" }
+      ]
+    }
+  ]
+}

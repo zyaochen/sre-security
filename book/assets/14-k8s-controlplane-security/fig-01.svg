@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">API Server 四道关卡任一早退都会放大越权面</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">TLS 终止后依次经过认证链或运算、鉴权链或运算、变更与验证准入与运算，最终写入 etcd</text>
+<rect x="40" y="147.2" width="238" height="180" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="254" cy="173.2" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="254" y="177.7" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">认证链 AuthN</text>
+<text x="60" y="224.3" font-size="26" fill="#D46B08" font-weight="bold">OR 短路</text>
+<text x="60" y="257.1" font-size="14" fill="#646A73">X.509 / OIDC / SA 令牌</text>
+<text x="60" y="279.1" font-size="14" fill="#646A73">全败降级</text>
+<text x="60" y="301.1" font-size="14" fill="#646A73">system:anonymous</text>
+<rect x="334" y="147.2" width="238" height="180" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="548" cy="173.2" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="548" y="177.7" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">2</text>
+<text x="354" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">鉴权链 AuthZ</text>
+<text x="354" y="224.3" font-size="26" fill="#D83931" font-weight="bold">OR 放行</text>
+<text x="354" y="257.1" font-size="14" fill="#646A73">Node + RBAC + Webhook</text>
+<text x="354" y="279.1" font-size="14" fill="#646A73">system:masters 硬编码</text>
+<text x="354" y="301.1" font-size="14" fill="#646A73">放行</text>
+<rect x="628" y="147.2" width="238" height="180" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="842" cy="173.2" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="842" y="177.7" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">3</text>
+<text x="648" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">准入控制链</text>
+<text x="648" y="224.3" font-size="26" fill="#245BDB" font-weight="bold">AND 串联</text>
+<text x="648" y="257.1" font-size="14" fill="#646A73">NodeRestriction 拦越权</text>
+<text x="648" y="279.1" font-size="14" fill="#646A73">PSS 与 CEL 全部通过才行</text>
+<rect x="922" y="147.2" width="238" height="180" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="173.2" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="177.7" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
+<text x="942" y="187.5" font-size="18" fill="#1F2329" font-weight="bold">etcd 持久化</text>
+<text x="942" y="224.3" font-size="26" fill="#2EA121" font-weight="bold">AES-GCM</text>
+<text x="942" y="257.1" font-size="14" fill="#646A73">KMS v2 信封加密落盘</text>
+<text x="942" y="279.1" font-size="14" fill="#646A73">审计日志异步写 WORM</text>
+<polyline points="284,237.2 318,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="318,231.2 328,237.2 318,243.2" fill="#8F959E"/>
+<polyline points="578,237.2 612,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,231.2 622,237.2 612,243.2" fill="#8F959E"/>
+<polyline points="872,237.2 906,237.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="906,231.2 916,237.2 906,243.2" fill="#8F959E"/>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes SIG-Auth API 访问控制流水线规范</text>
+</svg>

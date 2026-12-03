@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 716" width="1200" height="716">
+<rect x="0" y="0" width="1200" height="716" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">边缘网关延迟飙升或大面积误杀五分钟应急止血决策树</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">按网关 CPU 饱和、HTTP/2 流重置洪泛与正常业务 403/429 激增三类信号分流，优先恢复核心可用性</text>
+<rect x="80" y="357.8" width="240" height="81" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="200" y="382.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">边缘网关 5xx 或 403/429</text>
+<text x="200" y="404.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">激增</text>
+<text x="200" y="424.4" font-size="12" fill="#646A73" text-anchor="middle">5 min 内定界止血</text>
+<polyline points="320,398.2 400,398.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,215 400,581.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,215 480,215" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="174.5" width="240" height="81" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="199.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">网关 CPU 100% 伴随</text>
+<text x="600" y="221.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">502/504</text>
+<text x="600" y="241.2" font-size="12" fill="#646A73" text-anchor="middle">新推 WAF 规则回溯或坏特征文件</text>
+<polyline points="720,215 800,215" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,168.5 800,261.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,168.5 880,168.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="128" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1000" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">5 s 内回退上一版规则与特</text>
+<text x="1000" y="174.9" font-size="14" fill="#1F2329" text-anchor="middle">征快照</text>
+<text x="1000" y="194.7" font-size="12" fill="#646A73" text-anchor="middle">打开紧急 Bypass 跳过高耗规则</text>
+<polyline points="800,261.5 880,261.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="221" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="1000" y="245.9" font-size="14" fill="#1F2329" text-anchor="middle">perf 采样定位热点</text>
+<text x="1000" y="267.9" font-size="14" fill="#1F2329" text-anchor="middle">rule_id</text>
+<text x="1000" y="287.7" font-size="12" fill="#646A73" text-anchor="middle">改写为 RE2 / Rust 线性语法重发</text>
+<polyline points="400,401 480,401" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="360.5" width="240" height="81" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="385.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">连接数平稳但新建流与取消</text>
+<text x="600" y="407.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">暴增</text>
+<text x="600" y="427.2" font-size="12" fill="#646A73" text-anchor="middle">遭遇 HTTP/2 Rapid Reset 洪泛</text>
+<polyline points="720,401 800,401" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,354.5 800,447.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,354.5 880,354.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="314" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1000" y="338.9" font-size="14" fill="#1F2329" text-anchor="middle">收紧单连接流上限与取消率</text>
+<text x="1000" y="360.9" font-size="14" fill="#1F2329" text-anchor="middle">阈值</text>
+<text x="1000" y="380.7" font-size="12" fill="#646A73" text-anchor="middle">＞ 100 流且取消率 ＞ 50% 回 GOAWAY</text>
+<polyline points="800,447.5 880,447.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="407" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="1000" y="431.9" font-size="14" fill="#1F2329" text-anchor="middle">按异常 JA4 指纹收紧令</text>
+<text x="1000" y="453.9" font-size="14" fill="#1F2329" text-anchor="middle">牌桶</text>
+<text x="1000" y="473.7" font-size="12" fill="#646A73" text-anchor="middle">对匿名接口叠加无感 PoW 质询</text>
+<polyline points="400,581.5 480,581.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="541" width="240" height="81" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="600" y="565.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">转化率跌落且正常用户报</text>
+<text x="600" y="587.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">403/429</text>
+<text x="600" y="607.7" font-size="12" fill="#646A73" text-anchor="middle">WAF 规则误杀或单 NAT IP 误封</text>
+<polyline points="720,581.5 800,581.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,540.5 800,622.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,540.5 880,540.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="500" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1000" y="524.9" font-size="14" fill="#1F2329" text-anchor="middle">将误杀 rule_id 切回</text>
+<text x="1000" y="546.9" font-size="14" fill="#1F2329" text-anchor="middle">Log-Only</text>
+<text x="1000" y="566.7" font-size="12" fill="#646A73" text-anchor="middle">用 SecRuleRemoveById 按路径豁免</text>
+<polyline points="800,622.5 880,622.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="593" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1000" y="617.9" font-size="14" fill="#1F2329" text-anchor="middle">限流键拆为租户 UID + JA4</text>
+<text x="1000" y="637.7" font-size="12" fill="#646A73" text-anchor="middle">立即解封高校与移动 CGNAT 网段</text>
+<text x="40" y="692" font-size="12" fill="#646A73" data-role="source">来源：本书第 5 章应用边界防护与规则变更应急 Runbook</text>
+</svg>

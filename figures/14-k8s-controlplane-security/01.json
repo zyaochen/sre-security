@@ -1,0 +1,35 @@
+{
+  "type": "flow",
+  "title": "API Server 四道关卡任一早退都会放大越权面",
+  "subtitle": "TLS 终止后依次经过认证链或运算、鉴权链或运算、变更与验证准入与运算，最终写入 etcd",
+  "source": "来源：Kubernetes SIG-Auth API 访问控制流水线规范",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "认证链 AuthN",
+      "lines": ["X.509 / OIDC / SA 令牌", "全败降级 system:anonymous"],
+      "metric": "OR 短路",
+      "tone": "contrast"
+    },
+    {
+      "title": "鉴权链 AuthZ",
+      "lines": ["Node + RBAC + Webhook", "system:masters 硬编码放行"],
+      "metric": "OR 放行",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "准入控制链",
+      "lines": ["NodeRestriction 拦越权", "PSS 与 CEL 全部通过才行"],
+      "metric": "AND 串联",
+      "tone": "main"
+    },
+    {
+      "title": "etcd 持久化",
+      "lines": ["KMS v2 信封加密落盘", "审计日志异步写 WORM"],
+      "metric": "AES-GCM",
+      "tone": "good"
+    }
+  ]
+}

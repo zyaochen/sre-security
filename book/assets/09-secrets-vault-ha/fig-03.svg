@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 744" width="1200" height="744">
+<rect x="0" y="0" width="1200" height="744" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Vault 密码学屏障确保底层 Raft 磁盘零明文</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">所有机密在跨越密码学屏障前已完成 AES-256-GCM 封装；BoltDB 与 Raft WAL 仅持久化密文块</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">认证与审计层</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">HTTP / gRPC 入口</text>
+<rect x="217.6" y="144" width="300.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="368" y="167" font-size="14" fill="#1F2329" text-anchor="middle">Auth 认证插件</text>
+<text x="368" y="187" font-size="12" fill="#646A73" text-anchor="middle">K8s / OIDC / AppRole</text>
+<rect x="530.4" y="144" width="300.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="680.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">ACL 策略引擎</text>
+<text x="680.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">默认拒绝最小路径授权</text>
+<rect x="843.2" y="144" width="300.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="993.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">HMAC-SHA256 审计</text>
+<text x="993.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">敏感字段哈希脱敏落盘</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">引擎与租约层</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">受保护内存区</text>
+<rect x="217.6" y="260" width="300.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="368" y="283" font-size="14" fill="#1F2329" text-anchor="middle">KV v2 静态引擎</text>
+<text x="368" y="303" font-size="12" fill="#646A73" text-anchor="middle">多版本密文与软删除</text>
+<rect x="530.4" y="260" width="300.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="680.8" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Database 动态引擎</text>
+<text x="680.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">按需即时建删库账号</text>
+<rect x="843.2" y="260" width="300.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="993.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Expiration 管理器</text>
+<text x="993.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">追踪 TTL 到期自动吊销</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#2EA121" font-weight="bold">密码学屏障</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">AES-256-GCM 边界</text>
+<rect x="217.6" y="376" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="446.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Keyring 密钥环</text>
+<text x="446.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">驻留内存执行读写加解密</text>
+<rect x="686.8" y="376" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="915.4" y="399" font-size="14" fill="#1F2329" text-anchor="middle">Root Key 根密钥</text>
+<text x="915.4" y="419" font-size="12" fill="#646A73" text-anchor="middle">仅用于封装保护 Keyring</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#245BDB" font-weight="bold">解封保护机制</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">启动解封单向门</text>
+<rect x="217.6" y="492" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="446.2" y="515" font-size="14" fill="#1F2329" text-anchor="middle">KMS Auto-Unseal</text>
+<text x="446.2" y="535" font-size="12" fill="#646A73" text-anchor="middle">云 KMS / HSM 包装根密钥</text>
+<rect x="686.8" y="492" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="915.4" y="515" font-size="14" fill="#1F2329" text-anchor="middle">Shamir 3-of-5 门限</text>
+<text x="915.4" y="535" font-size="12" fill="#646A73" text-anchor="middle">GF(2^8) 分片或恢复密钥</text>
+<polyline points="600,567 600,579" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,579 600,589 606,579" fill="#8F959E"/>
+<rect x="40" y="592" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="632.8" font-size="18" fill="#646A73" font-weight="bold">Raft 持久层</text>
+<text x="60" y="654.2" font-size="12" fill="#646A73">100% 密文落盘</text>
+<rect x="217.6" y="608" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="446.2" y="631" font-size="14" fill="#1F2329" text-anchor="middle">BoltDB B+Tree</text>
+<text x="446.2" y="651" font-size="12" fill="#646A73" text-anchor="middle">本地磁盘密文键值快照</text>
+<rect x="686.8" y="608" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="915.4" y="631" font-size="14" fill="#1F2329" text-anchor="middle">Raft WAL 日志</text>
+<text x="915.4" y="651" font-size="12" fill="#646A73" text-anchor="middle">3 或 5 节点 TLS 密文复制</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：HashiCorp Vault / OpenBao 安全模型与 Integrated Storage 架构文档</text>
+</svg>

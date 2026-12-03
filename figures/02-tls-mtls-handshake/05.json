@@ -1,0 +1,22 @@
+{
+  "type": "sequence",
+  "title": "0-RTT 缺少服务端随机挑战，非幂等写请求须返 425 重试",
+  "subtitle": "攻击者或丢包重传可原样复制首包 Early Data；后端凭 RFC 8470 Early-Data: 1 请求头识别并回退到 1-RTT",
+  "source": "来源：IETF RFC 8446 §8 与 RFC 8470（HTTP Early Data / 425 Too Early）",
+  "actors": [
+    { "name": "客户端", "sub": "持恢复 PSK", "tone": "main" },
+    { "name": "重放者/丢包网元", "sub": "截获首包并重发", "tone": "risk" },
+    { "name": "边缘网关", "sub": "打标 Early-Data: 1", "tone": "base" },
+    { "name": "业务后端", "sub": "状态变更接口", "tone": "good" }
+  ],
+  "messages": [
+    { "from": "客户端", "to": "边缘网关", "text": "ClientHello(PSK) + 0-RTT EarlyData(POST /v1/pay)" },
+    { "from": "重放者/丢包网元", "to": "边缘网关", "text": "重放同一份 ClientHello + 0-RTT EarlyData" },
+    { "from": "边缘网关", "to": "业务后端", "text": "转发 POST /v1/pay（注入请求头 Early-Data: 1）" },
+    { "from": "业务后端", "to": "边缘网关", "text": "非幂等写操作拒绝早发：HTTP 425 Too Early", "reply": true },
+    { "from": "边缘网关", "to": "客户端", "text": "ServerHello + Finished + HTTP 425 Too Early", "reply": true },
+    { "from": "客户端", "to": "边缘网关", "text": "完成 1-RTT Finished 后安全重发 POST /v1/pay" },
+    { "from": "边缘网关", "to": "业务后端", "text": "转发正常 1-RTT 请求（无 Early-Data: 1 标记）" },
+    { "from": "业务后端", "to": "客户端", "text": "HTTP 200 OK（绑定服务端新鮮随机数，重放失效）", "reply": true }
+  ]
+}

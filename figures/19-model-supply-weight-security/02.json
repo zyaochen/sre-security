@@ -1,0 +1,45 @@
+{
+  "type": "table",
+  "title": "模型供应链四大失陷向量穿透解析器与令牌边界",
+  "subtitle": "从反序列化字节码、C++ 解析器堆溢出到远程动态代码与读写令牌泄露的真实攻击面",
+  "source": "来源：CVE-2024-34359、CVE-2024-3660 与 Hugging Face 安全公告汇总",
+  "columns": [
+    "失陷向量",
+    "触发入口",
+    "公开漏洞与案例",
+    "失陷后果",
+    "工程根治手段"
+  ],
+  "rows": [
+    [
+      "字节码反序列化",
+      "torch.load / joblib",
+      { "text": "NullifAI / CVE-2024-3660", "tone": "risk" },
+      "加载瞬间执行任意指令",
+      { "text": "强制切 safetensors", "tone": "good", "bold": true }
+    ],
+    [
+      "C++ 解析器溢出",
+      "GGUF / ONNX 头解析",
+      { "text": "llama.cpp CVE-2024-34359", "tone": "risk" },
+      "篡改 n_dims 触发堆写越界",
+      { "text": "沙箱解析 + 边界预检", "tone": "good", "bold": true }
+    ],
+    [
+      "动态仓库代码",
+      "trust_remote_code=True",
+      { "text": "恶意 modeling_*.py 投毒", "tone": "risk" },
+      "拉取模型自动运行后门脚本",
+      { "text": "锁死 Commit SHA + 禁开", "tone": "good", "bold": true }
+    ],
+    [
+      "仓库令牌外泄",
+      "CI 日志 / 镜像层残留",
+      { "text": "HF 跨仓读写 Token 泄露", "tone": "risk" },
+      "静默覆盖基座权重植后门",
+      { "text": "细粒度只读令牌 + 验签", "tone": "good", "bold": true }
+    ]
+  ],
+  "highlight_col": 4,
+  "tone": "good"
+}

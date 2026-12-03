@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "DEK 缓存与密钥承诺把 KMS 调用压到按 TTL",
+  "subtitle": "仅在 300 s 缓存失效时调一次 KMS；热路径 500,000 op/s 在进程内用 HKDF 派生逐包密钥并写入承诺值",
+  "source": "来源：AWS Encryption SDK v4 密钥承诺（Key Commitment）与 DEK 缓存机制",
+  "actors": [
+    { "name": "业务 Pod", "sub": "4,000 实例" },
+    { "name": "本地 DEK 缓存", "sub": "TTL = 300 s", "tone": "main" },
+    { "name": "KMS 控制面", "sub": "区域 API" },
+    { "name": "FIPS HSM 集群", "sub": "Level 3 硬件", "tone": "good" }
+  ],
+  "sections": [
+    { "at": 0, "label": "冷缓存签发（每实例每 300 s 仅 1 次）" },
+    { "at": 4, "label": "热路径加密（500,000 op/s 零 KMS 调用）" }
+  ],
+  "messages": [
+    { "from": "业务 Pod", "to": "本地 DEK 缓存", "text": "请求加密，检查 TTL 与消息上限" },
+    { "from": "本地 DEK 缓存", "to": "KMS 控制面", "text": "GenerateDataKey(KeyId, AAD Context)" },
+    { "from": "KMS 控制面", "to": "FIPS HSM 集群", "text": "生成 256-bit DEK 并用 KEK 包装" },
+    { "from": "FIPS HSM 集群", "to": "本地 DEK 缓存", "text": "返回 PlaintextDEK + EncryptedDEK", "reply": true },
+    { "from": "业务 Pod", "to": "本地 DEK 缓存", "text": "HKDF-SHA-512 派生子密钥 + 256-bit 承诺值" },
+    { "from": "本地 DEK 缓存", "to": "业务 Pod", "text": "AES-NI 完成封装（< 2 μs，0 远端调用）", "reply": true }
+  ]
+}

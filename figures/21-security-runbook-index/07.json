@@ -1,0 +1,63 @@
+{
+  "type": "milestones",
+  "title": "十六年 18 起公开安全与控制面大故障的六个演进断代",
+  "subtitle": "串联 2008-2024 年密码熵源、证书吊销、供应链投毒与内核失控标志事件",
+  "source": "来源：本文第 5 章 18 起公开安全与可用性故障案例库",
+  "items": [
+    {
+      "when": "2008-2018",
+      "title": "弱熵源与早期云裸奔",
+      "lines": [
+        "Debian 熵池坍缩至 32,767",
+        "O2 3,200 万断网 · Tesla 控制台"
+      ],
+      "tone": "base"
+    },
+    {
+      "when": "2019-2020",
+      "title": "正则打满与证书雪崩",
+      "lines": [
+        "Cloudflare WAF CPU 100% 停 27 min",
+        "Capital One · Spotify 断流 65 min"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "when": "2020-2021",
+      "title": "吊销拥塞与构建投毒",
+      "lines": [
+        "macOS ocspd · DST Root X3 过期",
+        "SolarWinds 18,000 家 · Codecov"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2021-2022",
+      "title": "零日风暴与准入死锁",
+      "lines": [
+        "Log4Shell CVE-2021-44228 席卷",
+        "K8s Fail Webhook 锁死系统空间"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "2023",
+      "title": "CI 轮换与签名密钥失窃",
+      "lines": [
+        "CircleCI 全平台客户机密大轮换",
+        "Storm-0558 签名密钥跨云伪造"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "when": "2024",
+      "title": "上游潜伏与内核蓝屏",
+      "lines": [
+        "xz 500 ms 后门 · ShadowRay 沦陷",
+        "CrowdStrike 850 万台主机死锁"
+      ],
+      "tone": "main",
+      "now": true
+    }
+  ]
+}

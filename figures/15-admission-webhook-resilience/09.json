@@ -1,0 +1,40 @@
+{
+  "type": "tree",
+  "title": "准入控制阻塞或集群死锁五分钟应急排障决策树",
+  "subtitle": "按 Webhook 存活端点、TLS 证书信任链与下游长尾耗时三条路径在 5 min 内分级破锁",
+  "source": "来源：本书第 6 章 Kubernetes 准入控制防死锁应急 Runbook",
+  "root": {
+    "label": "准入超时或全局 429 告警",
+    "sub": "5 min 内定界破窗",
+    "tone": "main",
+    "children": [
+      {
+        "label": "Webhook 存活 Pod 数为 0",
+        "sub": "鸡生蛋冷启动死锁态",
+        "tone": "risk",
+        "children": [
+          { "label": "临时 Patch 切为 Ignore 破锁", "sub": "优先拉起 Webhook 与 CNI 副本", "tone": "good" },
+          { "label": "补系统空间不可变标签豁免", "sub": "排除 kube-system 后切回 Fail", "tone": "good" }
+        ]
+      },
+      {
+        "label": "报 unknown authority 错",
+        "sub": "caBundle 失步或选主受阻",
+        "tone": "contrast",
+        "children": [
+          { "label": "核查 Lease 是否被钩子拦截", "sub": "放行 cainjector 选主租约续期" },
+          { "label": "回填 Secret 根证书并轮换", "sub": "确认证书剩余寿命 > 720 h" }
+        ]
+      },
+      {
+        "label": "端点存活但耗时逼近 10 s",
+        "sub": "外呼卡顿挤占 200 并发池",
+        "tone": "risk",
+        "children": [
+          { "label": "收紧 timeoutSeconds 至 3 s", "sub": "挂起数由 500 压至 150 保队列" },
+          { "label": "字段规则热迁原生 CEL 策略", "sub": "15 μs–80 μs 内存求值清零阻塞", "tone": "good" }
+        ]
+      }
+    ]
+  }
+}

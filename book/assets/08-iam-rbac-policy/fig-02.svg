@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">统一关系元组将角色与目录继承收敛为图可达查询</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Google Zanzibar 用 object#relation@user 表达群组嵌套、父目录继承与黑名单差集（2 万亿元组，10,000,000 QPS）</text>
+<text x="144" y="145.4" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">请求主体</text>
+<text x="448" y="145.4" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">群组用户集</text>
+<text x="752" y="145.4" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">容器父子边</text>
+<text x="1056" y="145.4" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">重写裁决点</text>
+<polyline points="252,213.7 297.5,213.7 297.5,234.9 330,234.9" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,228.9 340,234.9 330,240.9" fill="#8F959E"/>
+<polyline points="252,298.6 288.5,298.6 288.5,234.9 330,234.9" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,228.9 340,234.9 330,240.9" fill="#8F959E"/>
+<polyline points="252,298.6 288.5,298.6 288.5,319.9 330,319.9" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="330,313.9 340,319.9 330,325.9" fill="#8F959E"/>
+<polyline points="556,234.9 634,234.9" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,228.9 644,234.9 634,240.9" fill="#8F959E"/>
+<polyline points="860,234.9 938,234.9" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,228.9 948,234.9 938,240.9" fill="#8F959E"/>
+<polyline points="485.4,283.4 485.4,176.4 1018.6,176.4 1018.6,188.4" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="1012.6,188.4 1018.6,198.4 1024.6,188.4" fill="#8F959E"/>
+<rect x="40" y="181.2" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="144" y="209.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">user:alice</text>
+<text x="144" y="228.8" font-size="12" fill="#646A73" text-anchor="middle">值班 SRE 工程师</text>
+<rect x="40" y="266.1" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="144" y="294" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">user:mallory</text>
+<text x="144" y="313.8" font-size="12" fill="#646A73" text-anchor="middle">利益冲突隔离人员</text>
+<rect x="344" y="202.4" width="208" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="448" y="230.3" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">sre-oncall#member</text>
+<text x="448" y="250.1" font-size="12" fill="#646A73" text-anchor="middle">Leopard 跳表缓存</text>
+<rect x="344" y="287.4" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="315.3" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">blocked#member</text>
+<text x="448" y="335.1" font-size="12" fill="#646A73" text-anchor="middle">exclusion 差集剔除</text>
+<rect x="648" y="202.4" width="208" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="752" y="230.3" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">folder#viewer</text>
+<text x="752" y="250.1" font-size="12" fill="#646A73" text-anchor="middle">sre-postmortem 目录</text>
+<rect x="952" y="202.4" width="208" height="65" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="node"/>
+<text x="1056" y="230.3" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">doc:incident-42</text>
+<text x="1056" y="250.1" font-size="12" fill="#646A73" text-anchor="middle">p95 ＜ 10 ms · 99.999% 可用</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：R. Pang et al., Google Zanzibar (USENIX ATC 2019)</text>
+</svg>
