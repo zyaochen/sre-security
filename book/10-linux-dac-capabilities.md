@@ -21,7 +21,7 @@
 
 ![内核四层访问裁决串联执行，传统 DAC 仅守首道门](assets/10-linux-dac-capabilities/fig-01.svg)
 
-请求先经 `no_new_privs=1` 与 Seccomp-BPF（裁剪 `300+` 个高危系统调用，见 [SEC-11](./11-lsm-selinux-seccomp.md)）做入口过滤；再进入 `fs/namei.c:generic_permission()` 核对传统 DAC 凭据与目标 Inode 的 `12-bit` 模式位；若 DAC 拒绝，内核调用 `ns_capable()` / `capable()` 检查 `41` 项 Capabilities 有效掩码决定是否特权豁免；前三关放行后，最终由 `security_inode_permission()` 触发 SELinux、AppArmor、Landlock 或 LSM-BPF（见 [SEC-12](./12-ebpf-runtime-detection.md)）终审 [[1]](https://docs.kernel.org/security/credentials.html)。注意布尔关系：**Capabilities 对 DAC 是「或」豁免，而 LSM / Seccomp 对前序结果是「与」交集（任一拒止即返回 `EACCES` / `EPERM`）**。
+请求先经 `no_new_privs=1` 与 Seccomp-BPF（裁剪 `300+` 个高危系统调用，见 [SEC-11](./11-lsm-selinux-seccomp.md)）做入口过滤；再进入 `fs/namei.c:generic_permission()` 核对传统 DAC 凭据与目标 Inode 的 `12-bit` 模式位；若 DAC 拒绝，内核调用 `ns_capable()` / `capable()` 检查 `41` 项 Capabilities 有效掩码决定是否特权豁免；前三关放行后，最终由 `security_inode_permission()` 触发 SELinux、AppArmor、Landlock 或 LSM-BPF（见 [SEC-12](./12-ebpf-runtime-detection.md)）终审 [[1]](https://docs.kernel.org/security/credentials.html)。注意布尔关系：Capabilities 对 DAC 是「或」豁免，而 LSM / Seccomp 对前序结果是「与」交集（任一拒止即返回 `EACCES` / `EPERM`）。
 
 ### 1.1 `struct cred` 写时复制凭据与 `ruid / euid / suid / fsuid`
 
@@ -29,8 +29,8 @@
 
 - **真实用户 ID（`ruid`）**：标识启动者身份，用于进程间信号（`kill()`）与 `/proc/<pid>/` 访问校验。
 - **有效用户 ID（`euid`）**：决定非文件系统子系统（共享内存、调度优先级、网络控制）的有效身份；执行 SUID 程序时切换为文件属主 UID。
-- **保存的设置用户 ID（`suid`）**：留存 `execve()` 时的特权快照。特权服务若要**永久降权**，必须调用 `setresuid(uid, uid, uid)` 同时覆盖三者；若仅调 `seteuid(uid)` 漏改 `suid`，被注入代码只需一行 `seteuid(0)` 即可恢复 `euid=0` [[2]](https://man7.org/linux/man-pages/man7/credentials.7.html)。
-- **文件系统用户 ID（`fsuid`）**：VFS 层文件打开、读写与目录遍历**唯一核对的身份标识** [[2]](https://man7.org/linux/man-pages/man7/credentials.7.html)。常规态内核保持 $`\text{fsuid} = \text{euid}`$ 同步，用户态文件服务可通过 `setfsuid()` 单独切换磁盘鉴权身份。
+- **保存的设置用户 ID（`suid`）**：留存 `execve()` 时的特权快照。特权服务若要永久降权，必须调用 `setresuid(uid, uid, uid)` 同时覆盖三者；若仅调 `seteuid(uid)` 漏改 `suid`，被注入代码只需一行 `seteuid(0)` 即可恢复 `euid=0` [[2]](https://man7.org/linux/man-pages/man7/credentials.7.html)。
+- **文件系统用户 ID（`fsuid`）**：VFS 层文件打开、读写与目录遍历唯一核对的身份标识 [[2]](https://man7.org/linux/man-pages/man7/credentials.7.html)。常规态内核保持 $`\text{fsuid} = \text{euid}`$ 同步，用户态文件服务可通过 `setfsuid()` 单独切换磁盘鉴权身份。
 
 磁盘 Inode 的 `i_mode` 低 `12-bit` 由高位 `3-bit` 特殊控制位与低位 `9-bit` `u/g/o` 访问位拼成 [[3]](https://man7.org/linux/man-pages/man7/path_resolution.7.html)：
 
@@ -53,7 +53,7 @@ find / -xdev -type f \( -perm -04000 -o -perm -02000 \) -printf "%m %u:%g %s %p\
 
 ### 1.2 SUID 十年提权富矿：Baron Samedit、PwnKit 与 Looney Tunables
 
-SUID 制造了极度危险的跨域信任断层：**低权调用者完全控制 `argv[]`、`envp[]`、`cwd`、文件描述符与 `rlimit`，而目标程序及其链接的 `ld.so`、`libc.so.6`、NSS 与 `iconv` 模块从首条指令起就运行在 `euid=0` 特权下** [[5]](https://www.qualys.com/2022/01/25/cve-2021-4034/pwnkit.txt) [[6]](https://www.qualys.com/2023/10/03/cve-2023-4911/looney-tunables.txt)。
+SUID 制造了极度危险的跨域信任断层：低权调用者完全控制 `argv[]`、`envp[]`、`cwd`、文件描述符与 `rlimit`，而目标程序及其链接的 `ld.so`、`libc.so.6`、NSS 与 `iconv` 模块从首条指令起就运行在 `euid=0` 特权下 [[5]](https://www.qualys.com/2022/01/25/cve-2021-4034/pwnkit.txt) [[6]](https://www.qualys.com/2023/10/03/cve-2023-4911/looney-tunables.txt)。
 
 ![默认安装的 SUID 二进制十年间反复成为本机提权跳板](assets/10-linux-dac-capabilities/fig-02.svg)
 
@@ -61,7 +61,7 @@ SUID 制造了极度危险的跨域信任断层：**低权调用者完全控制 
 
 1. **`sudo` Baron Samedit（`CVE-2021-3156`，`2021.01`）**：潜伏 `10 年`。执行 `sudoedit -s '\'` 以单反斜杠结尾时，`set_cmnd()` 越过 `\0` 将后续环境变量拷入堆缓冲区，无需 `/etc/sudoers` 授权即可覆写 NSS `service_user` 加载恶意库夺取 `euid=0` [[4]](https://www.qualys.com/2021/01/26/cve-2021-3156/baron-samedit.txt)。
 2. **Polkit `pkexec` PwnKit（`CVE-2021-4034`，`2022.01`）**：潜伏 `12 年`。攻击者直接调 `execve("/usr/bin/pkexec", {NULL}, envp)` 令 `argc=0`；因栈上 `argv[]` 紧邻 `envp[]`，`pkexec` 遍历 `argv[1]` 时越界读写 `envp[0]`，将本该被安全模式剥离的 `GCONV_PATH=.` 重新写回环境表，触发 `iconv_open()` 以 `euid=0` 执行恶意 `.so` [[5]](https://www.qualys.com/2022/01/25/cve-2021-4034/pwnkit.txt)。
-3. **`glibc` `ld.so` Looney Tunables（`CVE-2023-4911`，`2023.10`）**：动态链接器在进入 `main()` 前解析 `GLIBC_TUNABLES` 重复键值时未递增源指针，越界覆写 `link_map` 的 `DT_RPATH` 搜索路径，令磁盘上**任意一枚**动态链接 SUID 程序（如 `/usr/bin/su` 或 `chfn`）沦为夺取 `UID 0` 的跳板 [[6]](https://www.qualys.com/2023/10/03/cve-2023-4911/looney-tunables.txt)。
+3. **`glibc` `ld.so` Looney Tunables（`CVE-2023-4911`，`2023.10`）**：动态链接器在进入 `main()` 前解析 `GLIBC_TUNABLES` 重复键值时未递增源指针，越界覆写 `link_map` 的 `DT_RPATH` 搜索路径，令磁盘上任意一枚动态链接 SUID 程序（如 `/usr/bin/su` 或 `chfn`）沦为夺取 `UID 0` 的跳板 [[6]](https://www.qualys.com/2023/10/03/cve-2023-4911/looney-tunables.txt)。
 4. **`glibc` syslog 堆溢出（`CVE-2023-6246`，`2024.01`）**：`__vsyslog_internal()` 处理超 `1024 B` 的 `argv[0]` 时触发堆越界写，经 `su` / `sudo` 即可完成本地提权 [[7]](https://www.qualys.com/2024/01/30/cve-2023-6246/syslog.txt)。
 
 工程防线必须双管齐下：构建期剥离业务镜像全部 `04000` / `02000` 位，运行期强制内核置位 `no_new_privs=1`。
@@ -70,14 +70,14 @@ SUID 制造了极度危险的跨域信任断层：**低权调用者完全控制 
 
 ## 第 2 章 · POSIX Capabilities 五集合状态机与伪最小特权陷阱
 
-为破除 `euid == 0` 的全能耦合，Linux 将超级用户特权拆分为独立布尔位标志 [[8]](https://man7.org/linux/man-pages/man7/capabilities.7.html)。截至 Linux 6.x，`CAP_LAST_CAP` 为 `40`，全集共 **`41` 项 Capability（编号 `0..40`）**，以 `64-bit` 掩码存储，满集为 `0x000001ffffffffff`（$`2^{41} - 1`$）。
+为破除 `euid == 0` 的全能耦合，Linux 将超级用户特权拆分为独立布尔位标志 [[8]](https://man7.org/linux/man-pages/man7/capabilities.7.html)。截至 Linux 6.x，`CAP_LAST_CAP` 为 `40`，全集共 `41` 项 Capability（编号 `0..40`），以 `64-bit` 掩码存储，满集为 `0x000001ffffffffff`（$`2^{41} - 1`$）。
 
 ### 2.1 五集合状态机与 `execve()` 位运算跃迁公式
 
 内核为每个线程维护五个 `64-bit` 位掩码，每次 `execve()` 时由 `cap_bprm_creds_from_file()` 重算 [[8]](https://man7.org/linux/man-pages/man7/capabilities.7.html) [[9]](https://lwn.net/Articles/636533/)：
 
 - **允许集（`CapPrm`，$`P_{\text{perm}}`$）**：线程可激活的特权上限池，可单向丢弃但不可凭空自增。
-- **有效集（`CapEff`，$`P_{\text{eff}}`$）**：**内核 `capable()` / `ns_capable()` 鉴权唯一核查的活动集**，恒满足 $`P_{\text{eff}} \subseteq P_{\text{perm}}`$。
+- **有效集（`CapEff`，$`P_{\text{eff}}`$）**：内核 `capable()` / `ns_capable()` 鉴权唯一核查的活动集，恒满足 $`P_{\text{eff}} \subseteq P_{\text{perm}}`$。
 - **可继承集（`CapInh`，$`P_{\text{inh}}`$）**：仅与可执行文件扩展属性 `security.capability` 的 $`F_{\text{inh}}`$ 按位求交时生效；普通无扩展属性程序满足 $`F_{\text{inh}} = 0`$，单独置 `CapInh` 求交后仍为 `0` [[8]](https://man7.org/linux/man-pages/man7/capabilities.7.html)。
 - **边界集（`CapBnd`，$`P_{\text{bnd}}`$）**：单向裁剪天花板。容器运行时借其锁死容器可经文件扩展属性或 Root 模拟获取的最大特权上限。
 - **环境集（`CapAmb`，$`P_{\text{amb}}`$，Linux 4.3+）**：非 `root` 进程跨 `execve()` 向普通二进制传递特权的唯一合法通道，恒满足 $`P_{\text{amb}} \subseteq (P_{\text{perm}} \cap P_{\text{inh}})`$；一旦目标文件带 SUID/SGID 或任何 `security.capability` 扩展属性，内核自动令新进程 $`P'_{\text{amb}} = 0`$ 防环境污染 [[9]](https://lwn.net/Articles/636533/)。
@@ -126,11 +126,11 @@ sudo capsh --caps="cap_net_bind_service+eip cap_setpcap,cap_setuid,cap_setgid+ep
 
 ## 第 3 章 · `PR_SET_NO_NEW_PRIVS` 单向锁与 K8s 零特权 Pod 契约
 
-既然镜像易残留 SUID `04000` 程序、文件扩展属性又能在 `execve()` 注入 `fP` 特权，能否在内核层拉下一道总闸，确保**子孙进程跨 `execve()` 永远无法获得高于父进程现有的任何权限**？Linux 3.5 引入的 `PR_SET_NO_NEW_PRIVS`（`prctl` 编号 `38`）正是这道不可逆单向锁 [[14]](https://docs.kernel.org/userspace-api/no_new_privs.html)。
+既然镜像易残留 SUID `04000` 程序、文件扩展属性又能在 `execve()` 注入 `fP` 特权，能否在内核层拉下一道总闸，确保子孙进程跨 `execve()` 永远无法获得高于父进程现有的任何权限？Linux 3.5 引入的 `PR_SET_NO_NEW_PRIVS`（`prctl` 编号 `38`）正是这道不可逆单向锁 [[14]](https://docs.kernel.org/userspace-api/no_new_privs.html)。
 
 ### 3.1 `task_no_new_privs` 内核不可逆语义与 Seccomp 联动机制
 
-早期 Linux 禁止普通用户（`UID 1000`）自行挂载 Seccomp-BPF 过滤器，是因为**局部阉割系统调用反而会诱发提权**：若攻击者安装规则令 `setuid()` 静默返回 `0`（假装成功却不降权），再 `execve()` 启动一个完成初始化后准备 `setuid()` 降回普通用户的 SUID `root` 工具，后者就会在不知情中以 `euid=0` 执行用户命令 [[14]](https://docs.kernel.org/userspace-api/no_new_privs.html)。
+早期 Linux 禁止普通用户（`UID 1000`）自行挂载 Seccomp-BPF 过滤器，是因为局部阉割系统调用反而会诱发提权：若攻击者安装规则令 `setuid()` 静默返回 `0`（假装成功却不降权），再 `execve()` 启动一个完成初始化后准备 `setuid()` 降回普通用户的 SUID `root` 工具，后者就会在不知情中以 `euid=0` 执行用户命令 [[14]](https://docs.kernel.org/userspace-api/no_new_privs.html)。
 
 当进程调用 `prctl(38, 1, 0, 0, 0)` 置位 `PFA_NO_NEW_PRIVS`（`/proc/<pid>/status` 显示 `NoNewPrivs: 1`）后，内核强制施加四条不变量 [[14]](https://docs.kernel.org/userspace-api/no_new_privs.html)：
 
@@ -149,7 +149,7 @@ $$
 
 ### 3.2 Kubernetes `allowPrivilegeEscalation` 陷阱与 Restricted 四件套
 
-Kubernetes `securityContext.allowPrivilegeEscalation` 对应 OCI `noNewPrivileges`，但**未显式配置时默认值为 `true`（即 `NoNewPrivs: 0`）** [[16]](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)！且单配 `runAsNonRoot` 防不住 SUID 跳回 `UID 0`，单配 `drop: ["ALL"]` 防不住 `UID 0` 篡改容器内程序，漏配只读根盘则放任攻击者落地利用载荷。生产 Pod 必须按 PSS `Restricted` 标准同时锁死四道独立开关 [[15]](https://kubernetes.io/docs/concepts/security/pod-security-standards/)：
+Kubernetes `securityContext.allowPrivilegeEscalation` 对应 OCI `noNewPrivileges`，但未显式配置时默认值为 `true`（即 `NoNewPrivs: 0`） [[16]](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)。且单配 `runAsNonRoot` 防不住 SUID 跳回 `UID 0`，单配 `drop: ["ALL"]` 防不住 `UID 0` 篡改容器内程序，漏配只读根盘则放任攻击者落地利用载荷。生产 Pod 必须按 PSS `Restricted` 标准同时锁死四道独立开关 [[15]](https://kubernetes.io/docs/concepts/security/pod-security-standards/)：
 
 ![生产工作负载零特权收敛必须同时锁死四道独立开关](assets/10-linux-dac-capabilities/fig-06.svg)
 
@@ -217,20 +217,20 @@ $$
 
 未落入映射区间的宿主机文件（如属主为宿主机 `UID 0` 的 `/etc/shadow`）在容器内 `stat()` 时被折叠为 `overflowuid`（`65534` `nobody`）。按 POSIX `65536`（$`2^{16}`$）宽度切分，Kubernetes `KEP-127`（`spec.hostUsers: false`，K8s 1.30 Beta、1.33 默认启用）避开主机 `0..65535`，为每个 Pod 分配互不重叠的 `65536` 独立段 [[18]](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/) [[19]](https://rootlesscontaine.rs/how-it-works/)：
 
-- 例如映射 `0  165536  65536`（区间 **`165536..231071`**）：容器内 `UID 0` 在宿主机上仅是无特权空壳 `UID 165536`。单机并发 `250` 个隔离 Pod 仅耗用 $`250 \times 65536 = 16,384,000`$ 个 ID，不足 `32-bit` `uid_t` 空间的 `0.38%`，且跨 Pod 区间物理零交集 [[18]](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/)。
-- **全局与局部特权一分为二**：涉及加载内核模块（`CAP_SYS_MODULE`）、改系统时钟或操作物理网卡的全局路径调用 `capable(cap)`（校验宿主机 `init_user_ns`），对子 UserNS 进程**恒定 `100%` 拒止**；而子命名空间自有的虚拟网络/挂载仅校验 `ns_capable(ns->user_ns, cap)` [[17]](https://man7.org/linux/man-pages/man7/user_namespaces.7.html)。配合 Linux 5.12+ `MOUNT_ATTR_IDMAP` 挂载层实时映射，无需慢速递归 `chown` 镜像层 [[18]](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/)。
+- 例如映射 `0  165536  65536`（区间 `165536..231071`）：容器内 `UID 0` 在宿主机上仅是无特权空壳 `UID 165536`。单机并发 `250` 个隔离 Pod 仅耗用 $`250 \times 65536 = 16,384,000`$ 个 ID，不足 `32-bit` `uid_t` 空间的 `0.38%`，且跨 Pod 区间物理零交集 [[18]](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/)。
+- **全局与局部特权一分为二**：涉及加载内核模块（`CAP_SYS_MODULE`）、改系统时钟或操作物理网卡的全局路径调用 `capable(cap)`（校验宿主机 `init_user_ns`），对子 UserNS 进程恒定 `100%` 拒止；而子命名空间自有的虚拟网络/挂载仅校验 `ns_capable(ns->user_ns, cap)` [[17]](https://man7.org/linux/man-pages/man7/user_namespaces.7.html)。配合 Linux 5.12+ `MOUNT_ATTR_IDMAP` 挂载层实时映射，无需慢速递归 `chown` 镜像层 [[18]](https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/)。
 
 ### 4.2 非特权 UserNS 暴露内核攻击面与 Ubuntu 24.04 AppArmor 收敛
 
-既然 UserNS 如此有效，为何不能在所有服务器上无条件裸开 `unprivileged_userns=1`？**因为任意非特权 UserNS 是近年 Linux 内核本地提权（LPE）漏洞的头号前置放大器** [[20]](https://pwning.tech/nftables/) [[21]](https://ubuntu.com/blog/ubuntu-23-10-restricted-unprivileged-user-namespaces)！
+既然 UserNS 如此有效，为何不能在所有服务器上无条件裸开 `unprivileged_userns=1`？因为任意非特权 UserNS 是近年 Linux 内核本地提权（LPE）漏洞的头号前置放大器 [[20]](https://pwning.tech/nftables/) [[21]](https://ubuntu.com/blog/ubuntu-23-10-restricted-unprivileged-user-namespaces)。
 
 ![受控 UserNS 将容器伪 root 压成宿主机 165536 低权号](assets/10-linux-dac-capabilities/fig-07.svg)
 
-一旦裸开 `unprivileged_userns_clone=1` 且缺少系统调用或 LSM 门禁，原本 `CapEff = 0x0` 的低权进程（如 `UID 1000`）只需执行一行 `unshare(CLONE_NEWUSER | CLONE_NEWNET)`，就能在新建子空间内合法获得全量 **`41` 项 Capability**（`0x1ffffffffff`），从而直接跨过 `ns_capable(net->user_ns, CAP_NET_ADMIN)` 门槛触达宿主机共享内核的 `nf_tables` 与流量分类器代码！典型如 `2024` 年公开的 `CVE-2024-1086`：攻击者在自建子空间内经 Netlink 向 `nft_verdict_init()` 注入畸形 `NF_DROP` 触发双重释放（UAF），篡改页表直取宿主机真实 `UID 0` [[20]](https://pwning.tech/nftables/)。
+一旦裸开 `unprivileged_userns_clone=1` 且缺少系统调用或 LSM 门禁，原本 `CapEff = 0x0` 的低权进程（如 `UID 1000`）只需执行一行 `unshare(CLONE_NEWUSER | CLONE_NEWNET)`，就能在新建子空间内合法获得全量 `41` 项 Capability（`0x1ffffffffff`），从而直接跨过 `ns_capable(net->user_ns, CAP_NET_ADMIN)` 门槛触达宿主机共享内核的 `nf_tables` 与流量分类器代码。典型如 `2024` 年公开的 `CVE-2024-1086`：攻击者在自建子空间内经 Netlink 向 `nft_verdict_init()` 注入畸形 `NF_DROP` 触发双重释放（UAF），篡改页表直取宿主机真实 `UID 0` [[20]](https://pwning.tech/nftables/)。
 
 ![从特权容器到零特权 Pod 将有效 Capability 从 41 项压至 1 项](assets/10-linux-dac-capabilities/fig-08.svg)
 
-如上图所示，工程最优解是在把业务 Pod 有效特权从 `41` 项（及默认 `14` 项、`systemd` 加固单元 `3` 项）压至网关 `1` 项乃至微服务 `0` 项的同时，实施**受控映射 + 创建者白名单**：容器侧靠 `RuntimeDefault` Seccomp 拦截嵌套 `unshare`；宿主机侧启用 **Ubuntu `24.04` LTS** 默认开启的 `sysctl kernel.apparmor_restrict_unprivileged_userns=1`，仅放行带显式 `userns,` AppArmor 配置的受信任运行时（`containerd`、`runc`、`podman`），将野生进程自建 UserNS 当场拒止为 `EACCES` [[21]](https://ubuntu.com/blog/ubuntu-23-10-restricted-unprivileged-user-namespaces)：
+如上图所示，工程最优解是在把业务 Pod 有效特权从 `41` 项（及默认 `14` 项、`systemd` 加固单元 `3` 项）压至网关 `1` 项乃至微服务 `0` 项的同时，实施受控映射 + 创建者白名单：容器侧靠 `RuntimeDefault` Seccomp 拦截嵌套 `unshare`；宿主机侧启用 Ubuntu `24.04` LTS 默认开启的 `sysctl kernel.apparmor_restrict_unprivileged_userns=1`，仅放行带显式 `userns,` AppArmor 配置的受信任运行时（`containerd`、`runc`、`podman`），将野生进程自建 UserNS 当场拒止为 `EACCES` [[21]](https://ubuntu.com/blog/ubuntu-23-10-restricted-unprivileged-user-namespaces)：
 
 ```bash
 # 核验容器 uid_map (0 -> 165536, 跨度 65536) 并开启 Ubuntu 24.04 AppArmor UserNS 门禁
@@ -255,7 +255,7 @@ unshare -Ur id   # 野生进程自建 UserNS 立即返回 Permission denied (EAC
 
 ### 5.2 `CVE-2024-21626`（Leaky Vessels）：漏标 `O_CLOEXEC` 的 `fd=7` 句柄逃逸
 
-`2024` 年披露的 `CVE-2024-21626`（`GHSA-xr7r-f8xq-vfvv`，影响 `runc <= 1.1.11`）源于 `runc` 打开宿主机 `/sys/fs/cgroup` 目录获取句柄（常为 `fd=7`）时漏标 `O_CLOEXEC` [[23]](https://github.com/opencontainers/runc/security/advisories/GHSA-xr7r-f8xq-vfvv)。恶意镜像只需声明 `WORKDIR /proc/self/fd/7`，`runc` 在 `pivot_root` 后、`execve()` 关闭句柄前执行 `chdir("/proc/self/fd/7")`，令子进程工作目录直接落到宿主机真实 `/sys/fs/cgroup` 树上，启动后 `cd ../../../..` 即可读写宿主机根目录 `/`！`runc 1.1.12` 补齐了全路径 `O_CLOEXEC`、`chdir` 后挂载域校验，并在 `execve()` 前调用 `close_range(3, ~0U, CLOSE_RANGE_CLOEXEC)` 强制清扫全部残留句柄 [[23]](https://github.com/opencontainers/runc/security/advisories/GHSA-xr7r-f8xq-vfvv)。
+`2024` 年披露的 `CVE-2024-21626`（`GHSA-xr7r-f8xq-vfvv`，影响 `runc <= 1.1.11`）源于 `runc` 打开宿主机 `/sys/fs/cgroup` 目录获取句柄（常为 `fd=7`）时漏标 `O_CLOEXEC` [[23]](https://github.com/opencontainers/runc/security/advisories/GHSA-xr7r-f8xq-vfvv)。恶意镜像只需声明 `WORKDIR /proc/self/fd/7`，`runc` 在 `pivot_root` 后、`execve()` 关闭句柄前执行 `chdir("/proc/self/fd/7")`，令子进程工作目录直接落到宿主机真实 `/sys/fs/cgroup` 树上，启动后 `cd ../../../..` 即可读写宿主机根目录 `/`。`runc 1.1.12` 补齐了全路径 `O_CLOEXEC`、`chdir` 后挂载域校验，并在 `execve()` 前调用 `close_range(3, ~0U, CLOSE_RANGE_CLOEXEC)` 强制清扫全部残留句柄 [[23]](https://github.com/opencontainers/runc/security/advisories/GHSA-xr7r-f8xq-vfvv)。
 
 ---
 

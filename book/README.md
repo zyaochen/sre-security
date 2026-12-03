@@ -6,7 +6,7 @@
 
 ## 一句话主张
 
-从密码学原语与全网 PKI 证书，到零信任工作负载身份、Linux 内核 eBPF 防线、Kubernetes 准入与软件供应链，再到 GPU 机密计算与 AI Agent 沙箱，安全底座换了五轮，SRE 始终死守四个安全与韧性维度：**锚信任根与身份**（谁在发起调用、信任根落哪、凭据过期或泄露怎样不炸穿全局）、**锁最小权限与隔离**（单进程或单容器失守后爆炸半径封在哪道内核或硬件边界内）、**验供应链与变更可信**（制品、镜像与安全规则怎样签名验真且灰度放行不误杀）、**保检测响应与防自锁**（入侵几秒检出，轮换、封禁与准入故障时怎样防止安全控制面反噬生产可用性）。
+从密码学原语与全网 PKI 证书，到零信任工作负载身份、Linux 内核 eBPF 防线、Kubernetes 准入与软件供应链，再到 GPU 机密计算与 AI Agent 沙箱，安全底座换了五轮，SRE 始终死守四个安全与韧性维度：锚信任根与身份（谁在发起调用、信任根落哪、凭据过期或泄露怎样不炸穿全局）、锁最小权限与隔离（单进程或单容器失守后爆炸半径封在哪道内核或硬件边界内）、验供应链与变更可信（制品、镜像与安全规则怎样签名验真且灰度放行不误杀）、保检测响应与防自锁（入侵几秒检出，轮换、封禁与准入故障时怎样防止安全控制面反噬生产可用性）。
 
 ![安全底座换了五轮，SRE 始终死守四个安全与韧性维度](assets/00-overview/fig-01.svg)
 
@@ -70,7 +70,7 @@
 
 | 系列 | 在这里（`SRE-Security`） | 在别处 |
 |---|---|---|
-| **SRE 六书总览** | 本书（<https://zyaochen.github.io/sre-security/>）负责密码信任根、零信任身份、内核最小权限、供应链验签、入侵检测与安全控制面防自锁 | 与下列五本兄弟书共同构成完整的 SRE 工程知识网 |
+| SRE 六书总览 | 本书（<https://zyaochen.github.io/sre-security/>）负责密码信任根、零信任身份、内核最小权限、供应链验签、入侵检测与安全控制面防自锁 | 与下列五本兄弟书共同构成完整的 SRE 工程知识网 |
 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) | 只落到证书轮换门禁、准入熔断、应急吊销与安全事件止血控制环 | SLO 错误预算、On-call 值班、无责复盘、通用变更制度与跨地域容灾演练 |
 | [SRE-Network](https://zyaochen.github.io/sre-network/) | 专讲 TLS/mTLS 密码学开销、SPIFFE 东西向认证、L7 WAF ReDoS 与出口白名单 | L2–L4 协议栈、Clos/BGP 路由、跨洋骨干、CNI 转发、L3/L4 SYN Proxy 与万卡 RDMA 网络 |
 | [SRE-System](https://zyaochen.github.io/sre-system/) | 专攻 UserNS/Capabilities 提权面、LSM/Seccomp 策略、LSM-BPF 阻断与 CPU/GPU TEE 证明 | CPU 调度、虚拟内存回收、VFS/NVMe I/O、NUMA/KVM 双层页表与通用微虚机运行时性能 |

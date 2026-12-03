@@ -1,6 +1,6 @@
 # SEC-14｜云原生与供应链｜Kubernetes 控制面安全加固：API Server 认证鉴权链、etcd 静态加密、Pod 安全标准与元数据 SSRF 封堵
 
-> 🎯 **这篇文档解决什么问题**：Kubernetes 默认安装配置优先保障开箱连通性：未收紧的匿名访问曾让公网控制台沦为免密跳板；日常分发的 `system:masters` 客户端证书在源码层硬编码绕过全部 RBAC，且外泄后除轮换集群根 CA 外无法吊销；`etcd` 默认仅对 `Secret` 做等价于明文的 Base64 编码落盘；而未开启 `Restricted` 基线与元数据（`169.254.169.254`）封堵的容器，只需一个普通 SSRF 就能盗走宿主机 IAM 临时密钥。本文沿着**信任根与身份**、**最小权限与隔离**、**供应链与变更可信**、**检测响应与防自锁**四道闸门，拆解 API Server 鉴权链、`etcd` KMS v2 信封加密、Pod 安全准入与 IMDSv2 纵深封堵的工程加固与量化算术。
+> 🎯 **这篇文档解决什么问题**：Kubernetes 默认安装配置优先保障开箱连通性：未收紧的匿名访问曾让公网控制台沦为免密跳板；日常分发的 `system:masters` 客户端证书在源码层硬编码绕过全部 RBAC，且外泄后除轮换集群根 CA 外无法吊销；`etcd` 默认仅对 `Secret` 做等价于明文的 Base64 编码落盘；而未开启 `Restricted` 基线与元数据（`169.254.169.254`）封堵的容器，只需一个普通 SSRF 就能盗走宿主机 IAM 临时密钥。本文沿着信任根与身份、最小权限与隔离、供应链与变更可信、检测响应与防自锁四道闸门，拆解 API Server 鉴权链、`etcd` KMS v2 信封加密、Pod 安全准入与 IMDSv2 纵深封堵的工程加固与量化算术。
 >
 > 使用方式：新建或审计生产集群的工程师按第 1→2→3 章核查启动参数并用 `python3 tools/arith.py spiffe_renew` 与 `kms_envelope` 复算签名与解密峰值；负责多租户隔离与云上安全的架构师重点读第 4→5 章；线上正处置凭据外泄或节点失陷的值班 SRE 直接跳至第 5.3 节止血树与第 6 章 Runbook。文中特性与安全规范核对于 2026 年 12 月。
 
@@ -33,7 +33,7 @@ $$\text{Decision}(req) = \left(\bigvee_{i=1}^{m} A_i(req)\right) \;\wedge\; \lef
 
 ### 1.2 匿名访问陷阱与 2018 年 Tesla Kubernetes 控制台未授权入侵复盘
 
-当默认开启的匿名身份遇上错误放宽的 `ClusterRoleBinding`，或集群内反向代理以高权 ServiceAccount 替外部未认证流量代发请求时，控制面大门便直接洞开。2018 年公开披露的 **Tesla 云上 Kubernetes 控制台入侵事件** [[2]](https://unit42.paloaltonetworks.com/cryptojacking-invades-cloud-how-modern-containers-are-attacked/) 展示了典型失陷链：内部 Kubernetes Dashboard 未挂前置认证即暴露公网，攻击者免密进入控制台，从 Pod 环境变量与明文 `Secret` 提取出 AWS S3 静态访问密钥触达车辆遥测数据，随后部署门罗币挖矿容器——通过 Cloudflare 代理隐藏矿池 IP 并将 CPU 占用蓄意压在低水位，长期规避了传统资源阈值监控。
+当默认开启的匿名身份遇上错误放宽的 `ClusterRoleBinding`，或集群内反向代理以高权 ServiceAccount 替外部未认证流量代发请求时，控制面大门便直接洞开。2018 年公开披露的 Tesla 云上 Kubernetes 控制台入侵事件 [[2]](https://unit42.paloaltonetworks.com/cryptojacking-invades-cloud-how-modern-containers-are-attacked/) 展示了典型失陷链：内部 Kubernetes Dashboard 未挂前置认证即暴露公网，攻击者免密进入控制台，从 Pod 环境变量与明文 `Secret` 提取出 AWS S3 静态访问密钥触达车辆遥测数据，随后部署门罗币挖矿容器——通过 Cloudflare 代理隐藏矿池 IP 并将 CPU 占用蓄意压在低水位，长期规避了传统资源阈值监控。
 
 现代集群虽仅通过 `system:public-info-viewer` 向匿名身份开放健康探针，但人工排障时误绑 `system:unauthenticated` 仍屡见不鲜 [[11]](https://media.defense.gov/2022/Aug/29/2003066362/-1/-1/0/CTR_KUBERNETES_HARDENING_GUIDANCE_1.2_20220829.PDF) [[12]](https://www.cisecurity.org/benchmark/kubernetes)。除必须锁死 `kubelet` 的 `--anonymous-auth=false`（封堵 `10250` 端口未授权远程执行）外，必须将 API Server 匿名权限巡检纳入日常门禁：
 
@@ -62,17 +62,17 @@ kubectl config view --raw -o jsonpath='{.users[0].user.client-certificate-data}'
 # notAfter=Dec  3 00:00:00 2027 GMT   <-- kubeadm 默认有效期长达 365 d
 ```
 
-在 X.509 认证器中，`O` 字段直接映射为用户组 `system:masters`。而在 `kube-apiserver` RBAC 鉴权器源码（`plugin/pkg/auth/authorizer/rbac/rbac.go`）中，**在查询 `etcd` 里任何 `ClusterRoleBinding` 之前**，代码先执行硬编码超级组判定——只要 `Groups` 含 `"system:masters"`，立即返回 `DecisionAllow` [[5]](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)！
+在 X.509 认证器中，`O` 字段直接映射为用户组 `system:masters`。而在 `kube-apiserver` RBAC 鉴权器源码（`plugin/pkg/auth/authorizer/rbac/rbac.go`）中，在查询 `etcd` 里任何 `ClusterRoleBinding` 之前，代码先执行硬编码超级组判定——只要 `Groups` 含 `"system:masters"`，立即返回 `DecisionAllow` [[5]](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)。
 
 ![X.509 硬编码超级组绕过 RBAC 且无法单吊销](assets/14-k8s-controlplane-security/fig-02.svg)
 
-这使 `system:masters` 具备三重不可逆风险：① **完全绕过 RBAC**，即便删掉 `cluster-admin` 绑定，持证者仍对全集群资源拥有 `100%` 读写权；② **无单张吊销机制**，`kube-apiserver` 的 `--client-ca-file` 不支持 CRL 轮询与 OCSP 查询，在 `365 d` 有效期内无法单独废止；③ **唯一止血手段是轮换集群客户端 Root CA**，重签全量组件与节点证书并滚动重启全部 `kube-apiserver` 与 `kubelet`。
+这使 `system:masters` 具备三重不可逆风险：① 完全绕过 RBAC，即便删掉 `cluster-admin` 绑定，持证者仍对全集群资源拥有 `100%` 读写权；② 无单张吊销机制，`kube-apiserver` 的 `--client-ca-file` 不支持 CRL 轮询与 OCSP 查询，在 `365 d` 有效期内无法单独废止；③ 唯一止血手段是轮换集群客户端 Root CA，重签全量组件与节点证书并滚动重启全部 `kube-apiserver` 与 `kubelet`。
 
-工程铁律是：**将含 `system:masters` 的 `super-admin.conf` 锁入离线保险库作为破窗凭据，日常 `0` 分发**；所有人类管理员统一接入企业 OIDC，签发有效期 `900 s–3,600 s` 的短令牌，并在 API Server 强制加上 `--oidc-username-prefix=oidc:` 与 `--oidc-groups-prefix=oidc:` 防止组名伪造 [[3]](https://kubernetes.io/docs/reference/access-authn-authz/authentication/)，使 `100%` 操作受 RBAC 约束，人员变动在 IdP 封禁后无需动集群 CA 即可止血。
+工程铁律是：将含 `system:masters` 的 `super-admin.conf` 锁入离线保险库作为破窗凭据，日常 `0` 分发；所有人类管理员统一接入企业 OIDC，签发有效期 `900 s–3,600 s` 的短令牌，并在 API Server 强制加上 `--oidc-username-prefix=oidc:` 与 `--oidc-groups-prefix=oidc:` 防止组名伪造 [[3]](https://kubernetes.io/docs/reference/access-authn-authz/authentication/)，使 `100%` 操作受 RBAC 约束，人员变动在 IdP 封禁后无需动集群 CA 即可止血。
 
 ### 1.4 从永不过期 Secret 到 `TokenRequest` 投射卷：Bound SA 令牌机制与签名负载算术
 
-在 `v1.21` 前，每个 `ServiceAccount` 自动生成的静态 `Secret` 令牌永不过期、无受众（`aud`）限制且删 Pod 后依然有效 [[7]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/2799-reduction-of-secret-based-service-account-tokens)。自 `v1.22+` 启用 **KEP-1205 Bound ServiceAccount Token** [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/1205-bound-service-account-tokens) 并在 `v1.24+` 停发静态令牌 `Secret` 后，Pod 凭据全面转向由 `TokenRequest` API 签发（`ES256/RS256` 签名）并挂载于内存 `tmpfs` 的**投射卷（Projected Volume）**：
+在 `v1.21` 前，每个 `ServiceAccount` 自动生成的静态 `Secret` 令牌永不过期、无受众（`aud`）限制且删 Pod 后依然有效 [[7]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/2799-reduction-of-secret-based-service-account-tokens)。自 `v1.22+` 启用 KEP-1205 Bound ServiceAccount Token [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/1205-bound-service-account-tokens) 并在 `v1.24+` 停发静态令牌 `Secret` 后，Pod 凭据全面转向由 `TokenRequest` API 签发（`ES256/RS256` 签名）并挂载于内存 `tmpfs` 的投射卷（Projected Volume）：
 
 ![TokenRequest 将工作负载令牌锁死在 3,600 s 内](assets/14-k8s-controlplane-security/fig-03.svg)
 
@@ -106,7 +106,7 @@ $ python3 tools/arith.py jwt_window 24000 80000 3600 3 600
 mean exposure 1800.0 s, IdP 6.67 QPS (11991.0x vs introspection)
 ```
 
-即便运行 `24,000` 个并发实例，把永不过期令牌收敛到平均自然暴露窗口 `1,800 s`（`1,800.0 s`，删 Pod 秒级归零）的短令牌，控制面稳态签名仅 **`8.33 sign/s`**，`60 s` 冷重连突发 `400.0 sign/s` 亦不到单核 ECDSA 算力的 `5%`。
+即便运行 `24,000` 个并发实例，把永不过期令牌收敛到平均自然暴露窗口 `1,800 s`（`1,800.0 s`，删 Pod 秒级归零）的短令牌，控制面稳态签名仅 `8.33 sign/s`，`60 s` 冷重连突发 `400.0 sign/s` 亦不到单核 ECDSA 算力的 `5%`。
 
 ---
 
@@ -116,7 +116,7 @@ mean exposure 1800.0 s, IdP 6.67 QPS (11991.0x vs introspection)
 
 ### 2.1 `Node` 鉴权器的有向引用图与 `NodeRestriction` 标签防伪联防
 
-启用 `--authorization-mode=Node,RBAC` 后，`Node` 鉴权器在 `kube-apiserver` 内存中实时维护**有向对象可达图** [[9]](https://kubernetes.io/docs/reference/access-authn-authz/node/)：
+启用 `--authorization-mode=Node,RBAC` 后，`Node` 鉴权器在 `kube-apiserver` 内存中实时维护有向对象可达图 [[9]](https://kubernetes.io/docs/reference/access-authn-authz/node/)：
 
 $$G_{\text{node}} = (V, E), \qquad \text{Allow}(\text{node}_i, \text{Read}, s) \iff \exists\, p \in \text{Pods} : (\text{node}_i \to p) \in E \;\wedge\; (p \to s) \in E$$
 
@@ -132,11 +132,11 @@ $$G_{\text{node}} = (V, E), \qquad \text{Allow}(\text{node}_i, \text{Read}, s) \
 ### 2.2 RBAC 五类“等价于 `cluster-admin`”的隐式提权动词清查
 
 Kubernetes RBAC 是纯白名单叠加模型，审计时除排查 `*` 通配符与 `secrets` 读权限外，必须封堵五类隐式提权动作 [[5]](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)：
-① **`escalate` 与 `bind`**：豁免 RBAC 内置的“不可授予超出自身现有权限”校验，可直接将自己绑定至 `cluster-admin`；
-② **`impersonate`**：通过请求头伪装成 `system:masters` 组执行任意操作；
-③ **`pods/exec` 与 `pods/ephemeralcontainers`**：进入同空间高权控制器容器直接拷走投射令牌；
-④ **`certificatesigningrequests/approval`**：提交 `O = system:masters` 的 CSR 并对 `kube-apiserver-client` 自行批准，凭空签出 `365 d` 超管证书；
-⑤ **`mutatingwebhookconfigurations` 写权限**：劫持全集群新建 `Secret` 流嗅探明文或向 Pod 注入后门容器。
+① `escalate` 与 `bind`：豁免 RBAC 内置的“不可授予超出自身现有权限”校验，可直接将自己绑定至 `cluster-admin`；
+② `impersonate`：通过请求头伪装成 `system:masters` 组执行任意操作；
+③ `pods/exec` 与 `pods/ephemeralcontainers`：进入同空间高权控制器容器直接拷走投射令牌；
+④ `certificatesigningrequests/approval`：提交 `O = system:masters` 的 CSR 并对 `kube-apiserver-client` 自行批准，凭空签出 `365 d` 超管证书；
+⑤ `mutatingwebhookconfigurations` 写权限：劫持全集群新建 `Secret` 流嗅探明文或向 Pod 注入后门容器。
 
 将以下静态扫描纳入每日巡检，并对必需的 `secrets` 授权强制使用 `resourceNames` 限定单对象名（从机制上禁止全局 `list/watch`）：
 
@@ -162,16 +162,16 @@ kubectl get clusterroles -o json | jq -r '
 
 ### 3.1 破除“Secret 已做 Base64 保护”的幻觉与本地静态密钥缺陷
 
-`kubectl get secret -o yaml` 中看到的字符串仅经过 RFC 4648 **Base64 编码**以便传输二进制字节；在未开启静态加密的默认集群里，`kube-apiserver` 会把解码后的**原始明文字节**封装进 Protobuf 写入 `etcd`。拿到离线快照者执行 `strings /var/lib/etcd/member/snap/db` 即可直读全集群私钥与数据库口令。而早期 `EncryptionConfiguration` 中的 `aescbc` / `secretbox` 将 `32 B` 静态密钥硬编码在 Master 磁盘 `/etc/kubernetes/enc/encryption-config.yaml` 上，整机备份泄露时密钥与密文同处一室，且轮换需手动同步全部 Master 节点并逐台重启进程。
+`kubectl get secret -o yaml` 中看到的字符串仅经过 RFC 4648 Base64 编码以便传输二进制字节；在未开启静态加密的默认集群里，`kube-apiserver` 会把解码后的原始明文字节封装进 Protobuf 写入 `etcd`。拿到离线快照者执行 `strings /var/lib/etcd/member/snap/db` 即可直读全集群私钥与数据库口令。而早期 `EncryptionConfiguration` 中的 `aescbc` / `secretbox` 将 `32 B` 静态密钥硬编码在 Master 磁盘 `/etc/kubernetes/enc/encryption-config.yaml` 上，整机备份泄露时密钥与密文同处一室，且轮换需手动同步全部 Master 节点并逐台重启进程。
 
 ### 3.2 KMS v2 单种子派生架构：为什么 KMS v1 会在 API Server 重启时打爆云配额？
 
-将信任根移入外部 HSM / 云 KMS（见 `SEC-05`）才能彻底隔离密钥与快照 [[15]](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/)。但早期 **KMS v1** 为每个 `Secret` 生成独立 DEK，一旦 `kube-apiserver` 重启加载全量 `Secret` 填充 Watch Cache，就会向云 KMS 发起海量并发 `Decrypt` 诱发限流挂死。Kubernetes `v1.29` GA 的 **KEP-3299 KMS v2** [[14]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/3299-kms-v2-improvements) 用单种子本地派生彻底消除了该瓶颈：
+将信任根移入外部 HSM / 云 KMS（见 `SEC-05`）才能彻底隔离密钥与快照 [[15]](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/)。但早期 KMS v1 为每个 `Secret` 生成独立 DEK，一旦 `kube-apiserver` 重启加载全量 `Secret` 填充 Watch Cache，就会向云 KMS 发起海量并发 `Decrypt` 诱发限流挂死。Kubernetes `v1.29` GA 的 KEP-3299 KMS v2 [[14]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/3299-kms-v2-improvements) 用单种子本地派生彻底消除了该瓶颈：
 
 ![KMS v2 信封加密让被盗 etcd 快照沦为废密文](assets/14-k8s-controlplane-security/fig-05.svg)
 
 1. **进程级 `256-bit` Seed DEK**：每台 `kube-apiserver` 启动时仅在内存生成 `1` 把 `256-bit` 随机种子密钥，经本机 Unix Socket 上的同机 KMS v2 插件调用 HSM 内置 KEK 主密钥包装为 `EncryptedDEK`。
-2. **`HKDF-SHA-256` 逐写派生突破生日界**：若用单把 AES-256-GCM 密钥加 `96-bit` 随机 Nonce 直写，逼近 $`2^{32}`$ 次即触碰 **NIST SP 800-38D** 碰撞红线 [[16]](https://csrc.nist.gov/pubs/sp/800/38/d/final)。KMS v2 每次写入结合随机盐经 **RFC 5869 `HKDF-SHA-256`** [[17]](https://datatracker.ietf.org/doc/html/rfc5869) 本地派生一次性 `32 B` 子密钥执行 `AES-256-GCM` 封装，以 `k8s:enc:kms:v2:<providerName>:` 前缀写入 `etcd` `db` 快照文件。
+2. **`HKDF-SHA-256` 逐写派生突破生日界**：若用单把 AES-256-GCM 密钥加 `96-bit` 随机 Nonce 直写，逼近 $`2^{32}`$ 次即触碰 NIST SP 800-38D 碰撞红线 [[16]](https://csrc.nist.gov/pubs/sp/800/38/d/final)。KMS v2 每次写入结合随机盐经 RFC 5869 `HKDF-SHA-256` [[17]](https://datatracker.ietf.org/doc/html/rfc5869) 本地派生一次性 `32 B` 子密钥执行 `AES-256-GCM` 封装，以 `k8s:enc:kms:v2:<providerName>:` 前缀写入 `etcd` `db` 快照文件。
 3. **`300 s` 健康探活与零重启轮换**：`kube-apiserver` 按 `60 s–300 s` 周期调用插件 gRPC `Status` 核验远端 `key_id`；云端 KEK 轮换后自动切换新 Seed DEK，无需改 YAML 或重启控制面。
 
 设集群含 `3` 台 API Server、存量 `12,000` 个 `Secret`（无缓存直调峰值 `12,000 QPS`），单密钥常见配额 `1,500 QPS`。对比 KMS v1（`3 × 12,000 = 36,000` 个 DEK，`TTL = 300 s`，`10 s` 同步冷加载）与 KMS v2（`3` 实例各持 `1` 个 Seed DEK，`3 s` 冷启动）：
@@ -184,13 +184,13 @@ $ python3 tools/arith.py kms_envelope 12000 3 300 3 1500
 steady 0.01 QPS (1,200,000x lower), cold burst 1 QPS (0.1% quota)
 ```
 
-KMS v1 在 `10 s` 冷加载时打出 **`3,600 QPS`**（稳态 `120 QPS`），冲破 `1,500 QPS` 配额的 **`240.0%`** 触发限流死锁；切换 **KMS v2** 后，`3 s` 冷启动峰值降至 **`1 QPS`**（仅占 **`0.1%`**），峰值压低 **`3,600` 倍**！
+KMS v1 在 `10 s` 冷加载时打出 `3,600 QPS`（稳态 `120 QPS`），冲破 `1,500 QPS` 配额的 `240.0%` 触发限流死锁；切换 KMS v2 后，`3 s` 冷启动峰值降至 `1 QPS`（仅占 `0.1%`），峰值压低 `3,600` 倍。
 
 ![KMS v2 较 v1 将冷启动解密峰值压低 3,600 倍](assets/14-k8s-controlplane-security/fig-06.svg)
 
 ### 3.3 KMS v2 生产配置、存量无损迁移与防自锁部署铁律
 
-落地 KMS v2 必须严守两条防自锁铁律：① **插件必须以同机 Static Pod 或 `systemd` 运行**（监听 `0600` 权限的 `/var/run/kmsplugin/socket.sock`），严禁作为集群内普通 Deployment 部署引发“API Server 等 KMS 解封、KMS Pod 等 API Server 调度”的死锁；② **`providers` 列表首位决定新写格式**，过渡期在末尾保留 `identity: {}` 兼容存量明文读取，全量重刷后再移除：
+落地 KMS v2 必须严守两条防自锁铁律：① 插件必须以同机 Static Pod 或 `systemd` 运行（监听 `0600` 权限的 `/var/run/kmsplugin/socket.sock`），严禁作为集群内普通 Deployment 部署引发“API Server 等 KMS 解封、KMS Pod 等 API Server 调度”的死锁；② `providers` 列表首位决定新写格式，过渡期在末尾保留 `identity: {}` 兼容存量明文读取，全量重刷后再移除：
 
 ```yaml
 # /etc/kubernetes/enc/encryption-config.yaml（0600, root:root）
@@ -227,7 +227,7 @@ done
 
 ### 4.1 内置 Pod Security Admission（PSA）与三级安全基线
 
-旧版 `PodSecurityPolicy` 因 RBAC 绑定顺序引发隐式越权在 `v1.25` 移除。现行 **Pod Security Admission（PSA）** 直接内置于 `kube-apiserver` 进程（`0` 外部 Webhook 延迟与挂死风险）[[19]](https://kubernetes.io/docs/concepts/security/pod-security-admission/)，通过命名空间标签执行三级 **Pod 安全标准（PSS）** [[18]](https://kubernetes.io/docs/concepts/security/pod-security-standards/)：
+旧版 `PodSecurityPolicy` 因 RBAC 绑定顺序引发隐式越权在 `v1.25` 移除。现行 Pod Security Admission（PSA） 直接内置于 `kube-apiserver` 进程（`0` 外部 Webhook 延迟与挂死风险）[[19]](https://kubernetes.io/docs/concepts/security/pod-security-admission/)，通过命名空间标签执行三级 Pod 安全标准（PSS） [[18]](https://kubernetes.io/docs/concepts/security/pod-security-standards/)：
 
 ![Pod 安全标准三级基线封堵容器逃逸宿主通道](assets/14-k8s-controlplane-security/fig-07.svg)
 
@@ -269,12 +269,12 @@ containers:
 
 ## 第 5 章 · 云实例元数据（`169.254.169.254`）SSRF 凭据盗取与纵深封堵：从 Capital One 到 IMDSv2 双锁
 
-在云上 Kubernetes 集群中，攻击者往往无需内核逃逸，只需利用 Web 容器一个普通 **SSRF** 漏洞请求链路本地地址 **`169.254.169.254`** 上的云实例元数据服务（IMDS），即可盗走工作节点绑定的云 IAM 角色临时密钥。
+在云上 Kubernetes 集群中，攻击者往往无需内核逃逸，只需利用 Web 容器一个普通 SSRF 漏洞请求链路本地地址 `169.254.169.254` 上的云实例元数据服务（IMDS），即可盗走工作节点绑定的云 IAM 角色临时密钥。
 
 ### 5.1 Capital One 与 Shopify 公开案例：一条 `GET` 如何穿透容器盗取云凭据？
 
 默认桥接网络下，Pod 流量经 `veth` 进入宿主机路由表即可直达 `169.254.169.254:80`：
-- **2019 年 Capital One 事件** [[20]](https://krebsonsecurity.com/2019/08/what-we-can-learn-from-the-capital-one-hack/)：攻击者利用边界反向代理 SSRF 发送单条 `GET http://169.254.169.254/latest/meta-data/iam/security-credentials/<Role>`，无状态的 **IMDSv1** 直接回传临时密钥，叠加过度授权的 S3 读权限导致逾亿条记录外泄。
+- **2019 年 Capital One 事件** [[20]](https://krebsonsecurity.com/2019/08/what-we-can-learn-from-the-capital-one-hack/)：攻击者利用边界反向代理 SSRF 发送单条 `GET http://169.254.169.254/latest/meta-data/iam/security-credentials/<Role>`，无状态的 IMDSv1 直接回传临时密钥，叠加过度授权的 S3 读权限导致逾亿条记录外泄。
 - **Shopify Exchange 容器集群 SSRF 漏洞** [[21]](https://hackerone.com/reports/341876)：截图渲染服务未拦截 `302` 重定向，被引导访问节点元数据接口，直接泄露了容器宿主机 kubelet 引导脚本与云服务账号高权令牌。
 
 ### 5.2 四层纵深封堵：`IMDSv2` + `Hop Limit = 1` + Egress 封禁 + IRSA
@@ -283,8 +283,8 @@ containers:
 
 ![IMDSv2 会话令牌与 TTL=1 斩断容器元数据 SSRF](assets/14-k8s-controlplane-security/fig-08.svg)
 
-1. **协议层强制 `IMDSv2`（`HttpTokens=required`）**：调用方必须先发带寿命头的 HTTP **`PUT`** 获取会话令牌（含 `X-Forwarded-For` 直接拒签），再带专用令牌头执行 `GET`，缺令牌头一律返回 HTTP `401` 拒绝（GCP 同理强制校验 `Metadata-Flavor: Google` 头），直接废掉绝大多数仅支持简单 `GET` 的 SSRF。
-2. **网络层锁死 `Hop Limit = 1`（拦截容器内 RCE 直调！）**：若攻击者拿到容器 Shell 直接敲 `curl -X PUT` 怎么办？将节点 `HttpPutResponseHopLimit` 设为 `1` 后，Hypervisor 回传的 `PUT` 响应包携带 IP 头 `TTL=1`：宿主机原生进程可正常接收，而发往 `veth` 容器命名空间的包经宿主机 Linux 内核路由转发时，**`TTL=1` 减 `1` 归 `0` 被内核当场丢包**！切忌使用部分镜像放宽后的 `Hop Limit = 2`。
+1. **协议层强制 `IMDSv2`（`HttpTokens=required`）**：调用方必须先发带寿命头的 HTTP `PUT` 获取会话令牌（含 `X-Forwarded-For` 直接拒签），再带专用令牌头执行 `GET`，缺令牌头一律返回 HTTP `401` 拒绝（GCP 同理强制校验 `Metadata-Flavor: Google` 头），直接废掉绝大多数仅支持简单 `GET` 的 SSRF。
+2. **网络层锁死 `Hop Limit = 1`（拦截容器内 RCE 直调）**：若攻击者拿到容器 Shell 直接敲 `curl -X PUT` 怎么办？将节点 `HttpPutResponseHopLimit` 设为 `1` 后，Hypervisor 回传的 `PUT` 响应包携带 IP 头 `TTL=1`：宿主机原生进程可正常接收，而发往 `veth` 容器命名空间的包经宿主机 Linux 内核路由转发时，`TTL=1` 减 `1` 归 `0` 被内核当场丢包。切忌使用部分镜像放宽后的 `Hop Limit = 2`。
 3. **CNI 双栈 `NetworkPolicy` 封禁出口**：在所有业务空间显式阻断 IPv4 `169.254.169.254/32` 与 IPv6 `fd00:ec2::254/128`：
 
 ```yaml

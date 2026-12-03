@@ -20,7 +20,7 @@
 
 ### 1.1 四层 PKI 寿命阶梯与气隙根门限管控
 
-遵循**锚信任根与身份**和**锁最小权限与隔离**两个维度，生产级私有 PKI 必须把静态信任锚与高频在线签名器物理拆离。参照 NIST SP 800-57 Part 1 Rev. 5 与 CA/Browser Forum 基线要求，内部 PKI 采用四层寿命阶梯[[2]](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)[[4]](https://cabforum.org/working-groups/server/baseline-requirements/documents/)：
+遵循锚信任根与身份和锁最小权限与隔离两个维度，生产级私有 PKI 必须把静态信任锚与高频在线签名器物理拆离。参照 NIST SP 800-57 Part 1 Rev. 5 与 CA/Browser Forum 基线要求，内部 PKI 采用四层寿命阶梯[[2]](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)[[4]](https://cabforum.org/working-groups/server/baseline-requirements/documents/)：
 
 ![离线根与短命中间 CA 把私钥失守半径锁在单域内](assets/03-pki-ca-revocation/fig-01.svg)
 
@@ -93,7 +93,7 @@ openssl x509 -in edge-issuing-ca.pem -noout -text | grep -A 8 -E "Basic Constrai
 
 ### 2.1 交叉签名（Cross-Signing）与旧版验证器的路径构建死胡同
 
-当新公网 CA（如 ISRG 于 2015 年生成的自签名根 `ISRG Root X1`，`2035` 年到期）进入主流系统信任库时，数亿台停止升级的旧设备（如 Android 7.0 及更早版本）本地并无该根。为兼容存量终端，新 CA 会请预装在旧设备中的老牌根（IdenTrust `DST Root CA X3`），对**同一把 `ISRG Root X1` 公钥和相同 Subject** 再签一张交叉签名中间证书[[9]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)。在 X.509 图模型里，公钥与 Subject 是节点，每张证书是有向边[[7]](https://medium.com/@sleevi_/path-building-vs-path-verifying-the-chain-of-pain-9fbab861d7d6)，向上回溯同时存在两条路径：
+当新公网 CA（如 ISRG 于 2015 年生成的自签名根 `ISRG Root X1`，`2035` 年到期）进入主流系统信任库时，数亿台停止升级的旧设备（如 Android 7.0 及更早版本）本地并无该根。为兼容存量终端，新 CA 会请预装在旧设备中的老牌根（IdenTrust `DST Root CA X3`），对同一把 `ISRG Root X1` 公钥和相同 Subject 再签一张交叉签名中间证书[[9]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)。在 X.509 图模型里，公钥与 Subject 是节点，每张证书是有向边[[7]](https://medium.com/@sleevi_/path-building-vs-path-verifying-the-chain-of-pain-9fbab861d7d6)，向上回溯同时存在两条路径：
 
 ![交叉签名双路径在旧版 OpenSSL 1.0.2 下因过期根短路报错](assets/03-pki-ca-revocation/fig-03.svg)
 
@@ -101,7 +101,7 @@ openssl x509 -in edge-issuing-ca.pem -noout -text | grep -A 8 -E "Basic Constrai
 - **`2020-05`（2020 年 5 月 30 日）**：Sectigo 依赖的交叉老根 `AddTrust External CA Root` 过期。凡服务端 `fullchain.pem` 仍夹带 `AddTrust` 桥接证，运行 OpenSSL `1.0.2`（CentOS 7 早期包、Ubuntu 16.04 遗留镜像）与旧版 GnuTLS 的客户端当场断流，即便本地已有 2038 年到期的 `USERTrust` 根[[8]](https://www.sectigo.com/resource-library/sectigo-addtrust-external-ca-root-expiring-may-30-2020)。
 - **`2021-09`（`2021-09-30`）**：Let's Encrypt 为兼容忽略根 `notAfter` 的旧 Android，默认链尾保留了 `DST Root CA X3` 签发的交叉证。`DST Root CA X3` 到期瞬间，所有未开启信任库优先短路的 OpenSSL `1.0.2`、旧版 LibreSSL 及未打补丁的静态编译运行时集体失联[[9]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)。
 
-根源在于「图路径构建（Path Building）」与「贪心单链验证」的分歧[[6]](https://docs.openssl.org/master/man3/X509_VERIFY_PARAM_set_flags/)[[7]](https://medium.com/@sleevi_/path-building-vs-path-verifying-the-chain-of-pain-9fbab861d7d6)：现代验证器（Chrome、Go `crypto/x509`、Mozilla `moz::pkix` 与 **OpenSSL `≥ 1.1.0`**）默认启用 `X509_V_FLAG_TRUSTED_FIRST`，检查 `R3` 签发者时优先命中本地未过期的自签 `ISRG Root X1`（`2035` 年到期）并立即短路放行；而 **OpenSSL `1.0.2` 默认关闭该标志**，顺着服务端下发链一路追到已过期的 `DST Root CA X3` 且不回溯，直接报 `CERT_HAS_EXPIRED`！早期 GnuTLS 同样因链尾锚向过期根拒绝剪枝。线上可用两条命令快速复现定界：
+根源在于「图路径构建（Path Building）」与「贪心单链验证」的分歧[[6]](https://docs.openssl.org/master/man3/X509_VERIFY_PARAM_set_flags/)[[7]](https://medium.com/@sleevi_/path-building-vs-path-verifying-the-chain-of-pain-9fbab861d7d6)：现代验证器（Chrome、Go `crypto/x509`、Mozilla `moz::pkix` 与 OpenSSL `≥ 1.1.0`）默认启用 `X509_V_FLAG_TRUSTED_FIRST`，检查 `R3` 签发者时优先命中本地未过期的自签 `ISRG Root X1`（`2035` 年到期）并立即短路放行；而 OpenSSL `1.0.2` 默认关闭该标志，顺着服务端下发链一路追到已过期的 `DST Root CA X3` 且不回溯，直接报 `CERT_HAS_EXPIRED`。早期 GnuTLS 同样因链尾锚向过期根拒绝剪枝。线上可用两条命令快速复现定界：
 
 ```bash
 # 1. 查看远端网关实际下发了哪几级证书、链尾是否夹带了即将或已经过期的交叉签名证
@@ -120,18 +120,18 @@ openssl s_client -connect api.example.org:443 -servername api.example.org \
 
 开放互联网的浏览器信任库装有上百颗公网根 CA 及数百颗无名字约束的通用中间 CA——任何一家受信 CA 一旦遭遇 BGP 路由劫持欺骗域名验证（DCV）、代码缺陷或内部渗透，都能为你的核心域名签出全网放行的真证书（如 2011 年荷兰 DigiNotar CA 失守暗签事件）[[10]](https://www.rfc-editor.org/rfc/rfc6962)。防御该风险依赖三层联动：
 
-第一层是 **DNS CAA（RFC 8659）事前限权**[[5]](https://www.rfc-editor.org/rfc/rfc8659)：权威 DNS 发布 `CAA` 记录声明允许签发普通证（`issue`）与通配符证（`issuewild`）的白名单 CA 及告警地址（`iodef`）。公网 CA 签发前必须递归核查 CAA，但这防不住 CA 自身验证逻辑缺陷或私钥失窃后的离线暗签。
+第一层是 DNS CAA（RFC 8659）事前限权[[5]](https://www.rfc-editor.org/rfc/rfc8659)：权威 DNS 发布 `CAA` 记录声明允许签发普通证（`issue`）与通配符证（`issuewild`）的白名单 CA 及告警地址（`iodef`）。公网 CA 签发前必须递归核查 CAA，但这防不住 CA 自身验证逻辑缺陷或私钥失窃后的离线暗签。
 
-第二、三层是重塑 Web PKI 治理的 **证书透明度（Certificate Transparency，RFC `6962` / RFC 9162）**[[10]](https://www.rfc-editor.org/rfc/rfc6962)[[11]](https://www.rfc-editor.org/rfc/rfc9162)：浏览器强制要求每张公网证书被信任前，必须先登记进全球公开、只追加（Append-Only）的二叉哈希 Merkle 树日志。
+第二、三层是重塑 Web PKI 治理的 证书透明度（Certificate Transparency，RFC `6962` / RFC 9162）[[10]](https://www.rfc-editor.org/rfc/rfc6962)[[11]](https://www.rfc-editor.org/rfc/rfc9162)：浏览器强制要求每张公网证书被信任前，必须先登记进全球公开、只追加（Append-Only）的二叉哈希 Merkle 树日志。
 
 ![RFC 6962 预证书与多源 SCT 把错误签发暴露在公开 Merkle 树下](assets/03-pki-ca-revocation/fig-04.svg)
 
 RFC `6962` 组合了三项机制兼顾秒级签发与防篡改审计[[10]](https://www.rfc-editor.org/rfc/rfc6962)[[12]](https://googlechrome.github.io/CertificateTransparency/ct_policy.html)：
-1. **毒丸预证书与内嵌 SCT**：CA 过完 CAA 校验后，先构造带关键毒丸扩展（OID `1.3.6.1.4.1.11129.2.4.3`）的 `Precertificate` 提交给多家独立 CT 日志，换回承诺在**最大合并延迟（MMD，`≤ 24 h`）**内并入树头的**签名证书时间戳（SCT）**，随后剥离毒丸并将多枚 SCT 写入叶证书 `X.509v3` 扩展（OID `1.3.6.1.4.1.11129.2.4.2`）签出。
-2. **多源独立 SCT 硬门禁**：Chrome 与 Apple 策略规定缺合规 SCT 直接弹 `ERR_CERTIFICATE_TRANSPARENCY_REQUIRED` 阻断；`≤ 180 d` 叶证书必须内嵌**至少 `2` 枚来自不同独立运营方**的 SCT，防止单日志退役或合谋[[12]](https://googlechrome.github.io/CertificateTransparency/ct_policy.html)。
-3. **对数级包含证明与一致性证明**：规模 $`N`$ 的二进制 Merkle 树区分叶子前缀 `0x00` 与内部节点 `0x01` 向上哈希出签名树头（STH）。验证某张证书入树只需 $`\lceil \log_2 N \rceil`$ 个节点做**包含证明**（$`N = 2^{27}`$ 时仅 `864 B`）；第三方监控器对比先后两个 STH 只需 $`O(\log N)`$ **一致性证明**即可确认历史只增不改、无分叉视图。
+1. **毒丸预证书与内嵌 SCT**：CA 过完 CAA 校验后，先构造带关键毒丸扩展（OID `1.3.6.1.4.1.11129.2.4.3`）的 `Precertificate` 提交给多家独立 CT 日志，换回承诺在最大合并延迟（MMD，`≤ 24 h`）内并入树头的签名证书时间戳（SCT），随后剥离毒丸并将多枚 SCT 写入叶证书 `X.509v3` 扩展（OID `1.3.6.1.4.1.11129.2.4.2`）签出。
+2. **多源独立 SCT 硬门禁**：Chrome 与 Apple 策略规定缺合规 SCT 直接弹 `ERR_CERTIFICATE_TRANSPARENCY_REQUIRED` 阻断；`≤ 180 d` 叶证书必须内嵌至少 `2` 枚来自不同独立运营方的 SCT，防止单日志退役或合谋[[12]](https://googlechrome.github.io/CertificateTransparency/ct_policy.html)。
+3. **对数级包含证明与一致性证明**：规模 $`N`$ 的二进制 Merkle 树区分叶子前缀 `0x00` 与内部节点 `0x01` 向上哈希出签名树头（STH）。验证某张证书入树只需 $`\lceil \log_2 N \rceil`$ 个节点做包含证明（$`N = 2^{27}`$ 时仅 `864 B`）；第三方监控器对比先后两个 STH 只需 $`O(\log N)`$ 一致性证明即可确认历史只增不改、无分叉视图。
 
-工程落地需抓牢一正一反两点：一方面为核心主域部署 CT 监控器（如 `certspotter`），发现非授权 CA 签出预证书时 `5 min` 内告警并在 `24 h` 内要求吊销；另一方面**切勿为私有网络微服务主机名申请独立公网证书**，否则 Precertificate 会把内部拓扑永久公开在 `crt.sh` 上。线上核查内嵌 SCT 命令如下：
+工程落地需抓牢一正一反两点：一方面为核心主域部署 CT 监控器（如 `certspotter`），发现非授权 CA 签出预证书时 `5 min` 内告警并在 `24 h` 内要求吊销；另一方面切勿为私有网络微服务主机名申请独立公网证书，否则 Precertificate 会把内部拓扑永久公开在 `crt.sh` 上。线上核查内嵌 SCT 命令如下：
 
 ```bash
 # 直接解析线上证书内嵌的 X.509v3 CT Precertificate SCTs 扩展
@@ -144,26 +144,26 @@ openssl s_client -connect www.example.org:443 -servername www.example.org </dev/
 
 ## 第 3 章 · 在线吊销雪崩算术：CRL 带宽风暴、OCSP 软硬失败悖论与 Stapling 漏装订击穿
 
-签出一张证书只需要 CA 私钥做一次毫秒级的本地非对称签名，但在证书自然过期前「安全、实时且高可用地废止它」，却是困扰了密码工程界三十年的分布式难题。在**保检测响应与防自锁**维度上，吊销机制一旦设计失当，要么在真正遭遇私钥泄露时沦为摆设，要么在平时因为第三方状态源站一次几秒钟的网络抖动直接把全站生产流量掐断。
+签出一张证书只需要 CA 私钥做一次毫秒级的本地非对称签名，但在证书自然过期前「安全、实时且高可用地废止它」，却是困扰了密码工程界三十年的分布式难题。在保检测响应与防自锁维度上，吊销机制一旦设计失当，要么在真正遭遇私钥泄露时沦为摆设，要么在平时因为第三方状态源站一次几秒钟的网络抖动直接把全站生产流量掐断。
 
 ### 3.1 全量 CRL、直连 OCSP 与软硬失败（Soft-Fail vs Hard-Fail）死结
 
-早期 RFC `5280` 给出了**证书吊销列表（CRL）**[[1]](https://www.rfc-editor.org/rfc/rfc5280)：CA 定期签发包含所有未过期被吊销序列号的黑名单，客户端按 `crlDistributionPoints` 下载。但在批量重签后，单张 DER 编码的全量 CRL 极易膨胀至 `5–80 MiB`[[16]](https://conferences.sigcomm.org/imc/2015/papers/p183.pdf)，冷缓存并发拉取瞬间打爆 CDN 带宽且拖垮弱网握手。
+早期 RFC `5280` 给出了证书吊销列表（CRL）[[1]](https://www.rfc-editor.org/rfc/rfc5280)：CA 定期签发包含所有未过期被吊销序列号的黑名单，客户端按 `crlDistributionPoints` 下载。但在批量重签后，单张 DER 编码的全量 CRL 极易膨胀至 `5–80 MiB`[[16]](https://conferences.sigcomm.org/imc/2015/papers/p183.pdf)，冷缓存并发拉取瞬间打爆 CDN 带宽且拖垮弱网握手。
 
-为此 IETF RFC `6960` 引入**在线证书状态协议（OCSP）**[[13]](https://www.rfc-editor.org/rfc/rfc6960)：客户端发送百字节 `CertID` 请求，换回 `1–4 KiB` 签名响应（`good` / `revoked` / `unknown`）。
+为此 IETF RFC `6960` 引入在线证书状态协议（OCSP）[[13]](https://www.rfc-editor.org/rfc/rfc6960)：客户端发送百字节 `CertID` 请求，换回 `1–4 KiB` 签名响应（`good` / `revoked` / `unknown`）。
 
 ![全量 CRL、OCSP 直连与 OCSP Stapling 的可用性与隐私对比](assets/03-pki-ca-revocation/fig-05.svg)
 
 然而「客户端直连 OCSP」埋下了三颗结构性炸弹[[13]](https://www.rfc-editor.org/rfc/rfc6960)[[16]](https://conferences.sigcomm.org/imc/2015/papers/p183.pdf)：
 1. **首包时延劣化**：每次冷握手串行增加 `1` 次跨网 DNS+HTTP RTT（OCSP 走明文 HTTP 以免递归死锁），平白拉高 `50–300 ms` 尾部延迟。
 2. **暴露访问隐私**：CA 实时获知全球每个终端源 IP 与正在访问的目标证书序列号。
-3. **软硬失败（Soft-Fail vs Hard-Fail）死结**：当 OCSP 查询超时拿不到响应时——选**硬失败（Hard-Fail）**等于把 `99.99%` 业务网关与 `99.9%` 外部明文 OCSP 串联成单点，建连成功率跌至 $`0.9999 \times 0.999 \approx 99.89\%`$；选**软失败（Soft-Fail，超时默认放行）**虽保住了可用性，却在主动中间人面前沦为摆设——劫持流量的攻击者盗用已吊销私钥时，只需顺手 `DROP` 掉发往 `ocsp.*:80` 的报文即可诱使客户端超时放行[[16]](https://conferences.sigcomm.org/imc/2015/papers/p183.pdf)！
+3. **软硬失败（Soft-Fail vs Hard-Fail）死结**：当 OCSP 查询超时拿不到响应时——选硬失败（Hard-Fail）等于把 `99.99%` 业务网关与 `99.9%` 外部明文 OCSP 串联成单点，建连成功率跌至 $`0.9999 \times 0.999 \approx 99.89\%`$；选软失败（Soft-Fail，超时默认放行）虽保住了可用性，却在主动中间人面前沦为摆设——劫持流量的攻击者盗用已吊销私钥时，只需顺手 `DROP` 掉发往 `ocsp.*:80` 的报文即可诱使客户端超时放行[[16]](https://conferences.sigcomm.org/imc/2015/papers/p183.pdf)。
 
 ### 3.2 OCSP Stapling 漏装订风暴算术与 `Must-Staple` 自锁陷阱
 
-IETF RFC `6066` 第 8 节通过 **OCSP Stapling（`status_request`）** 把外联移出客户端路径[[14]](https://www.rfc-editor.org/rfc/rfc6066)：由服务端网关后台周期拉取 `1–4 KiB` 签名票据并在握手时随链装订下发，客户端 `0` 次第三方外联，CA 仅见网关预取 IP。
+IETF RFC `6066` 第 8 节通过 OCSP Stapling（`status_request`） 把外联移出客户端路径[[14]](https://www.rfc-editor.org/rfc/rfc6066)：由服务端网关后台周期拉取 `1–4 KiB` 签名票据并在握手时随链装订下发，客户端 `0` 次第三方外联，CA 仅见网关预取 IP。
 
-但在大规模集群中，第一个暗礁是**冷启动漏装订引发回源风暴**。用 `tools/arith.py ocsp_storm` 建模：设全网每秒新建握手 $`Q_{\text{hs}}`$，共 $`N_{\text{edge}}`$ 台网关各管 $`C_{\text{cert}}`$ 张证书，每 $`T_{\text{refresh}}`$ 秒后台刷新一次；装订命中率为 $`h\%`$，其余 $`1 - h/100`$ 穿透触发客户端直连回源，则源站总负载 $`Q_{\text{total}}`$ 与降载比 $`R_{\text{red}}`$ 为：
+但在大规模集群中，第一个暗礁是冷启动漏装订引发回源风暴。用 `tools/arith.py ocsp_storm` 建模：设全网每秒新建握手 $`Q_{\text{hs}}`$，共 $`N_{\text{edge}}`$ 台网关各管 $`C_{\text{cert}}`$ 张证书，每 $`T_{\text{refresh}}`$ 秒后台刷新一次；装订命中率为 $`h\%`$，其余 $`1 - h/100`$ 穿透触发客户端直连回源，则源站总负载 $`Q_{\text{total}}`$ 与降载比 $`R_{\text{red}}`$ 为：
 
 $$Q_{\text{leak}} = Q_{\text{hs}} \cdot \left(1 - \frac{h}{100}\right), \qquad Q_{\text{refresh}} = \frac{N_{\text{edge}} \cdot C_{\text{cert}}}{T_{\text{refresh}}}$$
 
@@ -187,11 +187,11 @@ python3 tools/arith.py ocsp_storm 200000 0 0 1
 ![200,000 QPS 握手下 Stapling 漏装订会把 OCSP 源站打穿](assets/03-pki-ca-revocation/fig-06.svg)
 
 观察算式揭示的残酷对比：
-- 当网关做到 **`100%` 命中**时，客户端穿透流量为 `0.0 QPS`，`500` 台网关各自后台刷新 `200` 张证书仅产生 $`100,000 / 3,600 = 27.78\text{ QPS}`$（合计 `27.8 QPS`），把原本 `200000.0 QPS`（`1.0x` 原生洪峰）压缩了整整 **`7,200.0x`**（`7200.0x`）！两台普通内部 OCSP 节点即可轻松扛住。
-- 一旦网关滚动重启或配置懒加载导致哪怕 **`0.5%` 漏装订（`99.5%` 命中）**，穿透流量 `1000.0 QPS` 立刻反客为主，总回源跳涨至 `1027.8 QPS`（降载比缩水至 `194.6x`）。
-- 若因 Nginx 默认懒加载机制叠加短连接高峰使命中率从 `100%` 跌至 **`95%`（`95.0%`，即 `5%` 漏回源）**，穿透查询飙升至 `10000.0 QPS`，总回源达 **`10027.8 QPS`**（仅降载 `19.9x`），相比 `100%` 命中时的 `27.78 QPS` 足足暴涨了 **`361` 倍**！对于内部 HSM 签名卡或限流的公网 OCSP 端点，这一脉冲足以触发连锁超时。
+- 当网关做到 `100%` 命中时，客户端穿透流量为 `0.0 QPS`，`500` 台网关各自后台刷新 `200` 张证书仅产生 $`100,000 / 3,600 = 27.78\text{ QPS}`$（合计 `27.8 QPS`），把原本 `200000.0 QPS`（`1.0x` 原生洪峰）压缩了整整 `7,200.0x`（`7200.0x`）。两台普通内部 OCSP 节点即可轻松扛住。
+- 一旦网关滚动重启或配置懒加载导致哪怕 `0.5%` 漏装订（`99.5%` 命中），穿透流量 `1000.0 QPS` 立刻反客为主，总回源跳涨至 `1027.8 QPS`（降载比缩水至 `194.6x`）。
+- 若因 Nginx 默认懒加载机制叠加短连接高峰使命中率从 `100%` 跌至 `95%`（`95.0%`，即 `5%` 漏回源），穿透查询飙升至 `10000.0 QPS`，总回源达 `10027.8 QPS`（仅降载 `19.9x`），相比 `100%` 命中时的 `27.78 QPS` 足足暴涨了 `361` 倍。对于内部 HSM 签名卡或限流的公网 OCSP 端点，这一脉冲足以触发连锁超时。
 
-第二个暗礁是**盲目给叶证书签入 `OCSP Must-Staple`（RFC 7633，OID `1.3.6.1.5.5.7.1.24`）**[[15]](https://www.rfc-editor.org/rfc/rfc7633)：该扩展强制要求握手必须附带有效装订票据，缺失即硬失败断连。然而原装开源 Nginx 每个 Worker 进程启动时装订内存是空的——收到第 1 个 `ClientHello` 时仅触发异步拉取，对首批访客直接返回无票据裸证书！一旦开了 `Must-Staple`，每次网关扩容、`reload` 或上游 OCSP 抖动都会演变成 `MOZILLA_PKIX_ERROR_REQUIRED_TLS_FEATURE_MISSING` 全站自锁。线上核查装订稳定性与上游状态命令如下：
+第二个暗礁是盲目给叶证书签入 `OCSP Must-Staple`（RFC 7633，OID `1.3.6.1.5.5.7.1.24`）[[15]](https://www.rfc-editor.org/rfc/rfc7633)：该扩展强制要求握手必须附带有效装订票据，缺失即硬失败断连。然而原装开源 Nginx 每个 Worker 进程启动时装订内存是空的——收到第 1 个 `ClientHello` 时仅触发异步拉取，对首批访客直接返回无票据裸证书。一旦开了 `Must-Staple`，每次网关扩容、`reload` 或上游 OCSP 抖动都会演变成 `MOZILLA_PKIX_ERROR_REQUIRED_TLS_FEATURE_MISSING` 全站自锁。线上核查装订稳定性与上游状态命令如下：
 
 ```bash
 # 1. 连测 5 次线上网关，确认每次握手均稳定返回 OCSP Response Status: successful (0x0) 与 Cert Status: good
@@ -210,22 +210,22 @@ openssl ocsp -issuer issuing-ca.pem -cert leaf.pem -url "$OCSP_URI" \
 
 ## 第 4 章 · 吊销范式重构与公开故障复盘：从 CRLite 推送过滤、≤7 d 免吊销证书到五起真实事故
 
-既然「客户端拉全量 CRL 太重、直连 OCSP 泄密且软失败无效、开启 Must-Staple 又极易自锁」，行业到底靠什么走出这个三难困局？2017 年至 2025 年间，现代浏览器厂商与头部公网 CA 联手完成了一场彻底的架构解耦：**把吊销状态同步从「TLS 握手关键路径上的实时拉取」重构为「依托 CT 全集的终端压缩增量推送 + 服务端超短周期免吊销证书」**。
+既然「客户端拉全量 CRL 太重、直连 OCSP 泄密且软失败无效、开启 Must-Staple 又极易自锁」，行业到底靠什么走出这个三难困局？2017 年至 2025 年间，现代浏览器厂商与头部公网 CA 联手完成了一场彻底的架构解耦：把吊销状态同步从「TLS 握手关键路径上的实时拉取」重构为「依托 CT 全集的终端压缩增量推送 + 服务端超短周期免吊销证书」。
 
 ### 4.1 级联布隆过滤器（CRLite）与 `≤ 7 d` 短周期免吊销证书
 
-传统客户端之所以压缩不了 CRL，是因为客户端只知道「黑名单集合 $`R`$」（被吊销的序列号），不知道全网到底签发了哪些「正常未过期证书集合 $`S`$」——如果直接把 $`R`$ 塞进单层布隆过滤器（Bloom Filter），由于布隆过滤器存在固有假阳性（False Positive），就必然会把集合 $`S`$ 里的某张正常生产大站证书误判成「已吊销」造成误杀断网！
+传统客户端之所以压缩不了 CRL，是因为客户端只知道「黑名单集合 $`R`$」（被吊销的序列号），不知道全网到底签发了哪些「正常未过期证书集合 $`S`$」——如果直接把 $`R`$ 塞进单层布隆过滤器（Bloom Filter），由于布隆过滤器存在固有假阳性（False Positive），就必然会把集合 $`S`$ 里的某张正常生产大站证书误判成「已吊销」造成误杀断网。
 
-证书透明度（CT）的全量普及彻底改变了数学前提：既然全网所有未过期的公网受信证书（约 `3–4 亿` 张有效证）都已经躺在公开的 CT Merkle 日志里，中心聚合节点就可以每 `6–24 h` 把 CT 全集与各家 CA 分片发布的 CRL 对齐，拿到**精确且封闭的正负样本全集** $`R`$（已吊销）与 $`S`$（正常有效）！Larisch 等人在 IEEE S&P `2017` 提出的 **CRLite**（现已在 Mozilla Firefox 生产全量运行，并与 Apple `Valid`、Chrome `CRLSets` 共同构成终端本地吊销底座）利用这一确定全集构造了**级联布隆过滤器（Cascade of Bloom Filters）**[[17]](https://ieeexplore.ieee.org/document/7958597)[[24]](https://blog.mozilla.org/security/2020/01/09/crlite-part-1-all-web-pki-revocations-compressed/)：
+证书透明度（CT）的全量普及彻底改变了数学前提：既然全网所有未过期的公网受信证书（约 `3–4 亿` 张有效证）都已经躺在公开的 CT Merkle 日志里，中心聚合节点就可以每 `6–24 h` 把 CT 全集与各家 CA 分片发布的 CRL 对齐，拿到精确且封闭的正负样本全集 $`R`$（已吊销）与 $`S`$（正常有效）。Larisch 等人在 IEEE S&P `2017` 提出的 CRLite（现已在 Mozilla Firefox 生产全量运行，并与 Apple `Valid`、Chrome `CRLSets` 共同构成终端本地吊销底座）利用这一确定全集构造了级联布隆过滤器（Cascade of Bloom Filters）[[17]](https://ieeexplore.ieee.org/document/7958597)[[24]](https://blog.mozilla.org/security/2020/01/09/crlite-part-1-all-web-pki-revocations-compressed/)：
 
 ![终端布隆过滤推送与 ≤7 d 短周期证书终结握手期在线查询](assets/03-pki-ca-revocation/fig-07.svg)
 
 其压缩闭环如上图所示：
 1. 第 1 层布隆过滤器 $`B_1`$ 装入全部已吊销集合 $`R`$（天然保证零假阴性，即被吊销的证书绝不漏网）；接着拿已知的全网正常证书集 $`S`$ 扫一遍 $`B_1`$，挑出所有发生哈希碰撞被误伤的正常证书子集 $`S_{\text{fp}} \subset S`$。
-2. 第 2 层布隆过滤器 $`B_2`$ 专门装入这批被误伤的正常证书 $`S_{\text{fp}}`$（白名单纠偏）；再拿 $`R`$ 去扫 $`B_2`$，挑出在白名单里又发生二次碰撞的已吊销子集塞入第 3 层 $`B_3`$……由于每一层假阳性率按常数因子指数衰减，仅需数层迭代直至集合为空，就能把全网 `3–4 亿` 张证书的完整吊销状态无损压进 **`1–10 MiB`** 的静态位图快照中，实现**数学上严格的零漏报、零误杀**！
-3. 客户端每天在后台空闲时静默拉取仅 **`300–600 KiB`** 的增量差分补丁（Stash）；等到真正发起 TLS 握手时，只需在本地内存里做几次微秒级的 `O(1)` 位图查表，彻底消灭了外网同步 RTT、隐私上报与 OCSP 源站单点。
+2. 第 2 层布隆过滤器 $`B_2`$ 专门装入这批被误伤的正常证书 $`S_{\text{fp}}`$（白名单纠偏）；再拿 $`R`$ 去扫 $`B_2`$，挑出在白名单里又发生二次碰撞的已吊销子集塞入第 3 层 $`B_3`$……由于每一层假阳性率按常数因子指数衰减，仅需数层迭代直至集合为空，就能把全网 `3–4 亿` 张证书的完整吊销状态无损压进 `1–10 MiB` 的静态位图快照中，实现数学上严格的零漏报、零误杀。
+3. 客户端每天在后台空闲时静默拉取仅 `300–600 KiB` 的增量差分补丁（Stash）；等到真正发起 TLS 握手时，只需在本地内存里做几次微秒级的 `O(1)` 位图查表，彻底消灭了外网同步 RTT、隐私上报与 OCSP 源站单点。
 
-另一条平行演进的终极防线，是直接把叶证书寿命压短到**比传统应急吊销窗口还要短**！IETF 在 2024 年正式发布 **RFC 9608（`noRevAvail` 扩展，OID `2.5.29.56`）**[[18]](https://www.rfc-editor.org/rfc/rfc9608)：当叶证书有效期 `TTL ≤ 7 d`（即 `TTL ≤ 168 h`，甚至如 Let's Encrypt 于 `2025` 年推出的 `6 d` 短期证书与内部网格 `≤ 24 h` 的 SPIFFE SVID）时，CA 直接在叶证书内打上 `noRevAvail` 标签，并且**不再写入任何 CRL 分发点或 OCSP URI**，客户端看到该扩展即跳过一切吊销查找[[18]](https://www.rfc-editor.org/rfc/rfc9608)[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp/)。正因浏览器端有了 CRLite 且服务端自动化 ACME 短周期续期走向成熟，全球最大公网 CA Let's Encrypt 正式宣布于 **`2025-05`**（2025 年 5 月）全面关停 OCSP 服务，彻底终结了公网 OCSP 时代[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp/)。
+另一条平行演进的终极防线，是直接把叶证书寿命压短到比传统应急吊销窗口还要短。IETF 在 2024 年正式发布 RFC 9608（`noRevAvail` 扩展，OID `2.5.29.56`）[[18]](https://www.rfc-editor.org/rfc/rfc9608)：当叶证书有效期 `TTL ≤ 7 d`（即 `TTL ≤ 168 h`，甚至如 Let's Encrypt 于 `2025` 年推出的 `6 d` 短期证书与内部网格 `≤ 24 h` 的 SPIFFE SVID）时，CA 直接在叶证书内打上 `noRevAvail` 标签，并且不再写入任何 CRL 分发点或 OCSP URI，客户端看到该扩展即跳过一切吊销查找[[18]](https://www.rfc-editor.org/rfc/rfc9608)[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp/)。正因浏览器端有了 CRLite 且服务端自动化 ACME 短周期续期走向成熟，全球最大公网 CA Let's Encrypt 正式宣布于 `2025-05`（2025 年 5 月）全面关停 OCSP 服务，彻底终结了公网 OCSP 时代[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp/)。
 
 ### 4.2 五起公开 PKI 与吊销生产事故深度复盘（`2016–2025`）
 
@@ -234,31 +234,31 @@ openssl ocsp -issuer issuing-ca.pem -cert leaf.pem -url "$OCSP_URI" \
 ![五起公开 PKI 与吊销故障暴露在线验证链与固定时钟死线的脆弱性](assets/03-pki-ca-revocation/fig-08.svg)
 
 #### 事故一：GlobalSign OCSP CDN 缓存错配导致正常大站被判「已吊销」（`2016-10`）
-2016 年 10 月 13 日，GlobalSign 清理失效中间证书后，上游发布流与 CDN 缓存键错配，旗下多颗中间 CA 的 OCSP Responder 向外返回错误吊销状态，持续约 **`4 d`**（至 10 月 17 日修复）[[20]](https://www.globalsign.com/en/blog/incident-report-ocsp-revocation-error)。依赖浏览器直连 Soft-Fail 的站点部分靠格式异常降级幸免，反倒是无校验直接缓存坏响应的 OCSP Stapling 站点与硬校验客户端遭遇大面积 `SEC_ERROR_REVOKED_CERTIFICATE` 断服。**教训**：网关更新装订文件前必须先验签并确认 `good`。
+2016 年 10 月 13 日，GlobalSign 清理失效中间证书后，上游发布流与 CDN 缓存键错配，旗下多颗中间 CA 的 OCSP Responder 向外返回错误吊销状态，持续约 `4 d`（至 10 月 17 日修复）[[20]](https://www.globalsign.com/en/blog/incident-report-ocsp-revocation-error)。依赖浏览器直连 Soft-Fail 的站点部分靠格式异常降级幸免，反倒是无校验直接缓存坏响应的 OCSP Stapling 站点与硬校验客户端遭遇大面积 `SEC_ERROR_REVOKED_CERTIFICATE` 断服。教训：网关更新装订文件前必须先验签并确认 `good`。
 
 #### 事故二：Let's Encrypt CAA 循环校验缺陷与 `3,048,289` 张证书强拆危机（`2020-03`）
-2020 年 2 月 29 日，Let's Encrypt 签发引擎 Boulder 曝出 Go 循环变量引用缺陷：多 SAN 订单重验 CAA 时把同一域名重复检查 $`k`$ 遍而漏检其余 $`k-1`$ 个域名，波及 **`3,048,289` 张**（逾 **`304 万`** 张）活跃证书[[21]](https://community.letsencrypt.org/t/2020-02-29-caa-rechecking-bug/114591)。按基线规则必须在 **`24 h` 至 `5 d`** 内强制吊销，但首轮死线前仍有约 170 万张人工运维证书未能换新，硬拆将同时引爆百万站点断网与全网 CRL/OCSP 带宽洪峰[[21]](https://community.letsencrypt.org/t/2020-02-29-caa-rechecking-bug/114591)。**教训**：手工换证在 `24 h` 合规强拆令下毫无生还余地。
+2020 年 2 月 29 日，Let's Encrypt 签发引擎 Boulder 曝出 Go 循环变量引用缺陷：多 SAN 订单重验 CAA 时把同一域名重复检查 $`k`$ 遍而漏检其余 $`k-1`$ 个域名，波及 `3,048,289` 张（逾 `304 万` 张）活跃证书[[21]](https://community.letsencrypt.org/t/2020-02-29-caa-rechecking-bug/114591)。按基线规则必须在 `24 h` 至 `5 d` 内强制吊销，但首轮死线前仍有约 170 万张人工运维证书未能换新，硬拆将同时引爆百万站点断网与全网 CRL/OCSP 带宽洪峰[[21]](https://community.letsencrypt.org/t/2020-02-29-caa-rechecking-bug/114591)。教训：手工换证在 `24 h` 合规强拆令下毫无生还余地。
 
 #### 事故三：Apple macOS Gatekeeper `ocspd` 拥塞冻结全球桌面 `15–60 s`（`2020-11`）
-2020 年 11 月 12 日，macOS Gatekeeper 在冷启动第三方签名应用时，由 `trustd` / `ocspd` 经明文 HTTP 同步查询 `ocsp.apple.com`；上游拥塞丢包导致全球 Mac 打开应用与编译器卡死 **`15–60 s`**，且明文暴露软件启动指纹[[22]](https://support.apple.com/en-us/102445)。事后 Apple 改用加密通道、离线票据装订与异步降级[[22]](https://support.apple.com/en-us/102445)。**教训**：进程启动与 RPC 热路径严禁塞入同步外部状态查询。
+2020 年 11 月 12 日，macOS Gatekeeper 在冷启动第三方签名应用时，由 `trustd` / `ocspd` 经明文 HTTP 同步查询 `ocsp.apple.com`；上游拥塞丢包导致全球 Mac 打开应用与编译器卡死 `15–60 s`，且明文暴露软件启动指纹[[22]](https://support.apple.com/en-us/102445)。事后 Apple 改用加密通道、离线票据装订与异步降级[[22]](https://support.apple.com/en-us/102445)。教训：进程启动与 RPC 热路径严禁塞入同步外部状态查询。
 
 #### 事故四：Sectigo `AddTrust`（`2020-05`）与 Let's Encrypt `DST Root CA X3`（`2021-09`）交叉根过期雪崩
-如第 2.1 节剖析[[8]](https://www.sectigo.com/resource-library/sectigo-addtrust-external-ca-root-expiring-may-30-2020)[[9]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)，两次老根到期时现代浏览器毫发无损，瘫痪的全是数年未重打镜像的 `OpenSSL 1.0.2` 容器、回调 SDK 与嵌入式固件。**教训**：`ca-certificates` 与 OpenSSL（`≥ 1.1.1` / `3.x`）必须纳入基础镜像月度自动重建。
+如第 2.1 节剖析[[8]](https://www.sectigo.com/resource-library/sectigo-addtrust-external-ca-root-expiring-may-30-2020)[[9]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)，两次老根到期时现代浏览器毫发无损，瘫痪的全是数年未重打镜像的 `OpenSSL 1.0.2` 容器、回调 SDK 与嵌入式固件。教训：`ca-certificates` 与 OpenSSL（`≥ 1.1.1` / `3.x`）必须纳入基础镜像月度自动重建。
 
 #### 事故五：DigiCert DCV 下划线缺陷 `24 h` 强拆 `83,267` 张证书（`2024-07`）与 OCSP 退场（`2025-05`）
-`2024-07`（2024 年 7 月 29 日），DigiCert 披露 CNAME DCV 随机令牌比对遗漏前导下划线（`_`），须在 **`24 h`** 内强制吊销 **`83,267` 张**多用于银行、航空与大型 SaaS 的企业证书，迫使大批无 ACME 与双 CA 热备的团队通宵抢修[[23]](https://bugzilla.mozilla.org/show_bug.cgi?id=1910322)。随后 Let's Encrypt 在 `2025-05` 正式关停 OCSP 并推进 `≤ 7 d` 免吊销短命证[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp/)，终结了手工长周期加在线吊销的旧范式。
+`2024-07`（2024 年 7 月 29 日），DigiCert 披露 CNAME DCV 随机令牌比对遗漏前导下划线（`_`），须在 `24 h` 内强制吊销 `83,267` 张多用于银行、航空与大型 SaaS 的企业证书，迫使大批无 ACME 与双 CA 热备的团队通宵抢修[[23]](https://bugzilla.mozilla.org/show_bug.cgi?id=1910322)。随后 Let's Encrypt 在 `2025-05` 正式关停 OCSP 并推进 `≤ 7 d` 免吊销短命证[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp/)，终结了手工长周期加在线吊销的旧范式。
 
 ---
 
 ## 第 5 章 · 防自锁 PKI 架构落地：网关预取守护、双轨 CA 热备与平滑吊销控制环
 
-综合前四章的密码约束、算术边界与血泪复盘，高可用生产系统建设内部 PKI 与管理公网边缘证书时，必须把所有单点脆弱面关进一套**事前强约束、事中离线化预取、事后自动切流**的六步防自锁闭环：
+综合前四章的密码约束、算术边界与血泪复盘，高可用生产系统建设内部 PKI 与管理公网边缘证书时，必须把所有单点脆弱面关进一套事前强约束、事中离线化预取、事后自动切流的六步防自锁闭环：
 
 ![高韧性 PKI 依靠分层约束、透明监控与短命双轨消除吊销雪崩](assets/03-pki-ca-revocation/fig-09.svg)
 
 落地该闭环有三条必须写进代码与基础设施配置的硬工程准则：
 
-1. **用「守护进程预校验写盘 + `ssl_stapling_file`」彻底根治网关冷启动漏装订与坏票污染**：针对第 3.2 节揭示的 Nginx Worker 懒加载空窗与 GlobalSign 坏响应污染问题，对于仍在使用传统周期（`30–90 d`）且需启用 OCSP Stapling 的公网网关，严禁依赖 Worker 被动触发拉取。正确做法是用独立 `systemd.timer` 守护脚本在票据剩余有效期还有 **`30%`** 时提前拉取上游 OCSP，**先在本地执行严格密码学验签并确认 `Cert Status: good` 且 `Next Update` 大于当前时间**，校验全部通过后才通过原子 `mv` 替换 `ssl_stapling_file` 并执行平滑 `nginx -s reload`（或通过 OpenResty `lua-resty-core` / Envoy SDS 热更新内存票据）；若上游 OCSP 宕机或返回异常，脚本保留磁盘上仍在有效期内的旧票据并仅触发告警，实现 `100%` 命中率与上游故障零传染：
+1. **用「守护进程预校验写盘 + `ssl_stapling_file`」彻底根治网关冷启动漏装订与坏票污染**：针对第 3.2 节揭示的 Nginx Worker 懒加载空窗与 GlobalSign 坏响应污染问题，对于仍在使用传统周期（`30–90 d`）且需启用 OCSP Stapling 的公网网关，严禁依赖 Worker 被动触发拉取。正确做法是用独立 `systemd.timer` 守护脚本在票据剩余有效期还有 `30%` 时提前拉取上游 OCSP，先在本地执行严格密码学验签并确认 `Cert Status: good` 且 `Next Update` 大于当前时间，校验全部通过后才通过原子 `mv` 替换 `ssl_stapling_file` 并执行平滑 `nginx -s reload`（或通过 OpenResty `lua-resty-core` / Envoy SDS 热更新内存票据）；若上游 OCSP 宕机或返回异常，脚本保留磁盘上仍在有效期内的旧票据并仅触发告警，实现 `100%` 命中率与上游故障零传染：
 
 ```bash
 #!/usr/bin/env bash

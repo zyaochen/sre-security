@@ -1,6 +1,6 @@
 # SEC-17｜云原生与供应链｜应用边界防护与规则安全变更：WAF 正则回溯（ReDoS）打满 CPU、令牌桶限流、机器人对抗与规则灰度熔断
 
-> 🎯 **这篇文档解决什么问题**：把 Web 应用防火墙（WAF）、七层限流与机器人（Bot）管理挂在公网流量最前端时，安全策略与特征数据便与核心业务共享同一套边缘反向代理进程与 CPU 核：一条包含歧义量词的回溯型正则表达式，只需 `30 B` 恶意请求头就能把单核钉死 `5.3687 s`；一次未做读取侧体积上限校验或跳过 `1%` 金丝雀的全网特征推送，能在数秒内让全球边缘节点集体返回 `502 Bad Gateway`；按单一公网源 IP 粗暴限流，则会在拦截几台局域网刷单肉鸡的同时误封整座高校或移动运营商 CGNAT 出口下的上万名真实用户。本文紧扣**信任根与身份**、**最小权限与隔离**、**供应链与变更可信**、**检测响应与防自锁**四个安全与韧性维度，拆解 PCRE 回溯爆炸与线性有限自动机（Thompson NFA / RE2 / Rust `regex` / Hyperscan）、`HTTP/2 Rapid Reset`（`CVE-2023-44487`）流状态机熔断、令牌桶与 GCRA 限流算术、`JA3/JA4` 指纹复合键抗机器人体系，以及安全规则“视同生产代码”灰度发布与自动回滚闭环。
+> 🎯 **这篇文档解决什么问题**：把 Web 应用防火墙（WAF）、七层限流与机器人（Bot）管理挂在公网流量最前端时，安全策略与特征数据便与核心业务共享同一套边缘反向代理进程与 CPU 核：一条包含歧义量词的回溯型正则表达式，只需 `30 B` 恶意请求头就能把单核钉死 `5.3687 s`；一次未做读取侧体积上限校验或跳过 `1%` 金丝雀的全网特征推送，能在数秒内让全球边缘节点集体返回 `502 Bad Gateway`；按单一公网源 IP 粗暴限流，则会在拦截几台局域网刷单肉鸡的同时误封整座高校或移动运营商 CGNAT 出口下的上万名真实用户。本文紧扣信任根与身份、最小权限与隔离、供应链与变更可信、检测响应与防自锁四个安全与韧性维度，拆解 PCRE 回溯爆炸与线性有限自动机（Thompson NFA / RE2 / Rust `regex` / Hyperscan）、`HTTP/2 Rapid Reset`（`CVE-2023-44487`）流状态机熔断、令牌桶与 GCRA 限流算术、`JA3/JA4` 指纹复合键抗机器人体系，以及安全规则“视同生产代码”灰度发布与自动回滚闭环。
 >
 > 使用方式：负责七层接入网关与 WAF 引擎选型的工程师按第 1→2 章核查正则复杂度并用 `python3 tools/arith.py redos` 复算单包 CPU 阻塞上界；负责防刷限流与爬虫对抗的工程师重点读第 3 章并用 `python3 tools/arith.py token_bucket` 核算突发缓冲与稳态丢弃率；建设安全规则变更门禁与值班应急的 SRE 直接看第 4 章五道门禁流水线与第 5 章 `12` 项量化 Runbook。文中涉及的三四层网络清洗与 BGP 分流边界见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)（`NET-13`），通用变更护栏制度见 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)（`SRE-09`）。文中公开数据与规范核对于 2026 年 12 月。
 
@@ -31,16 +31,16 @@
 4. **Bot 特征层（数十微秒级）**：执行行为评分与 WebAuthn / PoW 无感质询；读取侧硬卡特征文件体积与条目上限，遇损坏或膨胀文件秒退旧快照 [[12]](https://blog.cloudflare.com/18-november-2025-outage/)。
 5. **线性 WAF 层（预算 `<= 500 us`）**：对归一化后的查询串、Cookie 与请求体扫描 OWASP CRS v4 特征 [[8]](https://coreruleset.org/docs/)；强制采用 `O(n)` 线性引擎（`RE2 / Rust`），配合 `1% POP` 灰度与 `5 s` 自动回滚。
 
-现代异步网关（Nginx / Envoy）每核绑定 `1` 个无锁事件循环线程托管数千条并发连接。一旦某条请求在用户态 WAF 正则里同步卡死 `5 s`，**该核事件循环在 `5 s` 内无法响应 `epoll_wait`、无法收发同核其余数千条正常连接数据，连健康探针也一并超时**；每秒仅需十余个 `30 B` 触发包即可打满 `64` 核网关 `100%` CPU。
+现代异步网关（Nginx / Envoy）每核绑定 `1` 个无锁事件循环线程托管数千条并发连接。一旦某条请求在用户态 WAF 正则里同步卡死 `5 s`，该核事件循环在 `5 s` 内无法响应 `epoll_wait`、无法收发同核其余数千条正常连接数据，连健康探针也一并超时；每秒仅需十余个 `30 B` 触发包即可打满 `64` 核网关 `100%` CPU。
 
 ### 1.2 回溯型 NFA vs Thompson NFA：为什么 `30 B` 输入能制造 `22,369,621` 倍减速？
 
-正则拒绝服务（**ReDoS**）源于传统正则引擎搜索算法的结构缺陷 [[1]](https://swtch.com/~rsc/regexp/regexp1.html) [[3]](https://dl.acm.org/doi/10.1145/3236024.3236027)：
+正则拒绝服务（ReDoS）源于传统正则引擎搜索算法的结构缺陷 [[1]](https://swtch.com/~rsc/regexp/regexp1.html) [[3]](https://dl.acm.org/doi/10.1145/3236024.3236027)：
 
-- **深度优先回溯型 NFA（PCRE / PCRE2、Perl、Python `re`、Java `java.util.regex`）**：按**深度优先搜索（DFS）**推进指针，遇量词 `+`、`*` 歧义分支时压栈保存回溯点优先贪婪吞噬；匹配失败再弹栈回退重走另一分支 [[1]](https://swtch.com/~rsc/regexp/regexp1.html)。
-- **广度优先并行状态集 Thompson NFA / 惰性 DFA（Google `RE2`、Rust `regex`、Go `regexp`）**：由 Ken Thompson 提出、Russ Cox 在 `RE2` 工程化 [[1]](https://swtch.com/~rsc/regexp/regexp1.html) [[2]](https://swtch.com/~rsc/regexp/regexp3.html)。引擎绝不回退输入指针，每读 `1 B` 同步推进全部激活状态集（或按需缓存为 **Lazy DFA**）。
+- **深度优先回溯型 NFA（PCRE / PCRE2、Perl、Python `re`、Java `java.util.regex`）**：按深度优先搜索（DFS）推进指针，遇量词 `+`、`*` 歧义分支时压栈保存回溯点优先贪婪吞噬；匹配失败再弹栈回退重走另一分支 [[1]](https://swtch.com/~rsc/regexp/regexp1.html)。
+- **广度优先并行状态集 Thompson NFA / 惰性 DFA（Google `RE2`、Rust `regex`、Go `regexp`）**：由 Ken Thompson 提出、Russ Cox 在 `RE2` 工程化 [[1]](https://swtch.com/~rsc/regexp/regexp1.html) [[2]](https://swtch.com/~rsc/regexp/regexp3.html)。引擎绝不回退输入指针，每读 `1 B` 同步推进全部激活状态集（或按需缓存为 Lazy DFA）。
 
-手写 WAF 规则最常踩中三类“邪恶正则（Evil Regex）”[[3]](https://dl.acm.org/doi/10.1145/3236024.3236027)：① **嵌套量词**（如 `^([a-zA-Z0-9]+)+$` 遇 $`a^{30}!`$ 需穷举 $`n-1`$ 个切分点，分支数 $`2^{n-1}`$）；② **重叠交替**（如 `^([a-z]+|[a-z0-9]+)+$` 每字节双分支，步数 $`2^n`$）；③ **双贪婪通配符**（如 `.*(?:.*=.*)` [[4]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/) 叠加量词立刻退化为超多项式或指数回溯）。
+手写 WAF 规则最常踩中三类“邪恶正则（Evil Regex）”[[3]](https://dl.acm.org/doi/10.1145/3236024.3236027)：① 嵌套量词（如 `^([a-zA-Z0-9]+)+$` 遇 $`a^{30}!`$ 需穷举 $`n-1`$ 个切分点，分支数 $`2^{n-1}`$）；② 重叠交替（如 `^([a-z]+|[a-z0-9]+)+$` 每字节双分支，步数 $`2^n`$）；③ 双贪婪通配符（如 `.*(?:.*=.*)` [[4]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/) 叠加量词立刻退化为超多项式或指数回溯）。
 
 设回溯型 NFA 单步开销 $`c_{\text{bt}} = 5\text{ ns}`$，线性引擎（状态数 $`m`$）稳态每字节开销 $`c_{\text{lin}} = 8\text{ ns/B}`$（全串严格受限于 $`O(m \cdot n)`$ [[2]](https://swtch.com/~rsc/regexp/regexp3.html)），耗时与减速比算式（对应 `tools/arith.py redos`）为：
 
@@ -59,7 +59,7 @@ n=30 -> backtrack 5.3687 s vs linear 0.240 us (22,369,621x slowdown)
 
 ![回溯型 NFA 正则在 30 字节恶意输入下耗时飙升两千万倍](assets/17-waf-bot-edge-guardrails/fig-02.svg)
 
-这组曲线揭示了为什么单元测试永远抓不住 ReDoS 炸弹：安全研发编写测试用例时，正常与攻击样本长度多在 `n=15` 左右，此时 PCRE 回溯仅需 `0.0002 s`（`200 μs`），连 `n=20` 也不过 `0.0052 s`，CI 测试绿灯秒过；可一旦上线面对公网请求头，输入长度推到 `n=25` 即跳至 `0.1678 s`，跨过 `n=28`（`1.3422 s`）瞬间击穿网关工作线程 `0.5 s` 超时红线，到了仅仅 **`n=30` 字节**（还不到一条普通 `User-Agent` 或 `Cookie` 长度的三分之一！），单次匹配耗时暴涨至 **`5.3687 s`**，而线性引擎处理同一串 `30 B` 输入仅耗时 **`0.240 us`**（`240 ns`），两者相差整整 **`22,369,621` 倍**！若攻击者把恶意字段拉长到 `40 B`，单核将被一条 HTTP 请求锁死超过 `90 min`。
+这组曲线揭示了为什么单元测试永远抓不住 ReDoS 炸弹：安全研发编写测试用例时，正常与攻击样本长度多在 `n=15` 左右，此时 PCRE 回溯仅需 `0.0002 s`（`200 μs`），连 `n=20` 也不过 `0.0052 s`，CI 测试绿灯秒过；可一旦上线面对公网请求头，输入长度推到 `n=25` 即跳至 `0.1678 s`，跨过 `n=28`（`1.3422 s`）瞬间击穿网关工作线程 `0.5 s` 超时红线，到了仅仅 `n=30` 字节（还不到一条普通 `User-Agent` 或 `Cookie` 长度的三分之一），单次匹配耗时暴涨至 `5.3687 s`，而线性引擎处理同一串 `30 B` 输入仅耗时 `0.240 us`（`240 ns`），两者相差整整 `22,369,621` 倍。若攻击者把恶意字段拉长到 `40 B`，单核将被一条 HTTP 请求锁死超过 `90 min`。
 
 ### 1.3 三代 WAF 正则引擎工程选型：PCRE2 步数熔断、`RE2` / Rust `regex` 与 `Hyperscan` SIMD 预筛
 
@@ -70,7 +70,7 @@ n=30 -> backtrack 5.3687 s vs linear 0.240 us (22,369,621x slowdown)
 ![淘汰回溯型 PCRE 改用线性自动机根绝正则打满 CPU](assets/17-waf-bot-edge-guardrails/fig-03.svg)
 
 1. **`RE2` 与 Rust `regex` crate（单规则与云原生 WAF 默认底座）** [[2]](https://swtch.com/~rsc/regexp/regexp3.html) [[5]](https://docs.rs/regex/latest/regex/)：在编译期直接拒绝 `\1` 反向引用与环视断言，换取严格的 $`O(m \cdot n)`$ 线性上界与零栈溢出保证。Rust `regex` 内部融合了 Teddy / Aho-Corasick SIMD 字面量前缀提取与带固定内存上限（默认 `2 MiB`）的 Lazy DFA，即使遭遇状态爆炸导致缓存满，也会平滑回退至 PikeVM（Thompson NFA）保持线性推进 [[5]](https://docs.rs/regex/latest/regex/)。Envoy、Coraza（`re2` 标签）[[9]](https://coraza.io/docs/) 与重构后的 Cloudflare WAF 均以此为默认引擎。
-2. **Intel `Hyperscan` / `Vectorscan`（千条规则集全量单遍预筛）** [[6]](https://www.usenix.org/conference/nsdi19/presentation/wang-xiang)：挂载含 `500–3,000` 条规则的 OWASP CRS v4 时，即便单条 `RE2` 仅 `0.240 us`，串行跑完 `2,000` 条仍需近 `500 us`。NSDI 2019 发表的 **Hyperscan** [[6]](https://www.usenix.org/conference/nsdi19/presentation/wang-xiang)（及跨架构分支 `Vectorscan`）静态拆解规则图提取必需字面量，经 SIMD 位并行 **FDR / Teddy 引擎**在 L1 Cache 内单遍扫描请求体，亚微秒级淘汰未命中前缀的绝大多数规则，仅唤醒极少数候选自动机精确核验。
+2. **Intel `Hyperscan` / `Vectorscan`（千条规则集全量单遍预筛）** [[6]](https://www.usenix.org/conference/nsdi19/presentation/wang-xiang)：挂载含 `500–3,000` 条规则的 OWASP CRS v4 时，即便单条 `RE2` 仅 `0.240 us`，串行跑完 `2,000` 条仍需近 `500 us`。NSDI 2019 发表的 Hyperscan [[6]](https://www.usenix.org/conference/nsdi19/presentation/wang-xiang)（及跨架构分支 `Vectorscan`）静态拆解规则图提取必需字面量，经 SIMD 位并行 FDR / Teddy 引擎在 L1 Cache 内单遍扫描请求体，亚微秒级淘汰未命中前缀的绝大多数规则，仅唤醒极少数候选自动机精确核验。
 3. **遗留 `PCRE2` 的防爆底线（严禁裸跑默认上限）** [[7]](https://www.pcre.org/current/doc/html/pcre2api.html) [[8]](https://coreruleset.org/docs/)：存量 ModSecurity 若暂未迁完，严禁保留默认的 `match_limit = 10,000,000`；必须显式收紧 `SecPcreMatchLimit` 与 `SecPcreMatchLimitRecursion` 至 `1,000–2,000` 步，并监控 `MSC_PCRE_LIMITS_EXCEEDED` 指标定位慢 `rule_id` 重写为线性语法。
 
 下面用一段真实的命令行对比脚本，直观验证同一条含嵌套量词的 WAF 候选正则在 Python 回溯引擎与 Google `RE2` / PCRE2 限步模式下的天壤之别，以及如何在 CI 门禁中用静态与回放工具拦下慢规则：
@@ -107,26 +107,26 @@ grep -E "SecPcreMatchLimit|SecPcreMatchLimitRecursion" /etc/modsecurity/modsecur
 
 ## 第 2 章 · 为什么安全规则与特征推送比代码发布更致命：三起全球瘫痪复盘
 
-在成熟工程团队里，修改一行 C++/Rust/Go 网关二进制代码，往往要经历同伴代码评审、编译测试、测试环境浸泡以及耗时数天从 `1%` 单机房推向全网的分阶段滚动发布。然而，同样运行在这批网关进程甚至操作系统内核里的**WAF 正则规则、EDR 快速响应内容配置与 Bot 机器学习特征文件**，却长期披着“只是配置或数据更新”的外衣，走一条几秒钟直达全球 `100%` 机器的绿色快车道 [[13]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
+在成熟工程团队里，修改一行 C++/Rust/Go 网关二进制代码，往往要经历同伴代码评审、编译测试、测试环境浸泡以及耗时数天从 `1%` 单机房推向全网的分阶段滚动发布。然而，同样运行在这批网关进程甚至操作系统内核里的WAF 正则规则、EDR 快速响应内容配置与 Bot 机器学习特征文件，却长期披着“只是配置或数据更新”的外衣，走一条几秒钟直达全球 `100%` 机器的绿色快车道 [[13]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
 ![绕过灰度的安全规则与特征推送酿成三起全球级瘫痪](assets/17-waf-bot-edge-guardrails/fig-04.svg)
 
-把 2019 年至 2025 年间震撼全行业的**三起公开全球级安全变更事故**并排解剖，会发现它们踩中了同一条反模式链条：**全网秒级广播 + 缺少引擎级复杂度/内存边界保证 + 缺少读取侧防御性校验 + 跳过 `1%` 金丝雀灰度**。
+把 2019 年至 2025 年间震撼全行业的三起公开全球级安全变更事故并排解剖，会发现它们踩中了同一条反模式链条：全网秒级广播 + 缺少引擎级复杂度/内存边界保证 + 缺少读取侧防御性校验 + 跳过 `1%` 金丝雀灰度。
 
 ### 2.1 Cloudflare 2019-07-02 复盘：一条 `Log-Only` 模拟正则如何把全球 CPU 打到 `100%`？
 
-2019-07-02 `13:42 UTC`，Cloudflare 提交了一条拦截内联 JavaScript XSS 的托管规则（`WAF Managed Specials`）[[4]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。`3 min` 内，全球 `194` 城边缘节点 CPU 集体拉满至 **`100%`**，HTTP 响应跌入 `502 Bad Gateway`，流量暴跌超 `80%`，直至 `14:09 UTC` 启动全球 Kill Switch 卸载该规则子集才恢复，全网瘫痪 **`27 min`** [[4]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。三个工程细节值得警醒：
+2019-07-02 `13:42 UTC`，Cloudflare 提交了一条拦截内联 JavaScript XSS 的托管规则（`WAF Managed Specials`）[[4]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。`3 min` 内，全球 `194` 城边缘节点 CPU 集体拉满至 `100%`，HTTP 响应跌入 `502 Bad Gateway`，流量暴跌超 `80%`，直至 `14:09 UTC` 启动全球 Kill Switch 卸载该规则子集才恢复，全网瘫痪 `27 min` [[4]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。三个工程细节值得警醒：
 
 1. **罪魁藏在末尾的 `.*(?:.*=.*)`**：出事子式包含 `((?:\s|-|~|!|{}|\|\||\+)*.*(?:.*=.*))`，在基于 Lua + PCRE 的 `waf-lua` 引擎上遇到含多处符号却不闭合的长 URI/Body 时立刻触发灾难性回溯。
-2. **误区：“`Simulate`（`Log-Only`）观察模式绝对安全”**：当天该规则特意以 **`Simulate`（只记日志不阻断）** 上线；但**要判断是否记模拟日志，引擎仍须对每条生产请求完整跑一遍该回溯正则**！`Log-Only` 只豁免了 `403` 动作，分毫未减免 CPU 消耗。
-3. **Quicksilver 秒推绕过灰度**：核心代理二进制严格走渐进灰度，而存于分布式 KV **Quicksilver** 的 WAF 规则在单测（缺病态回溯用例）通过后几秒内直推全球，且此前刚移除了高开销旧版 CPU 看门狗 [[4]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。事后 Cloudflare 彻底弃用 PCRE，将边缘 WAF 迁至 **Rust `regex` crate** 线性自动机并补齐分阶段金丝雀。
+2. **误区：“`Simulate`（`Log-Only`）观察模式绝对安全”**：当天该规则特意以 `Simulate`（只记日志不阻断） 上线；但要判断是否记模拟日志，引擎仍须对每条生产请求完整跑一遍该回溯正则。`Log-Only` 只豁免了 `403` 动作，分毫未减免 CPU 消耗。
+3. **Quicksilver 秒推绕过灰度**：核心代理二进制严格走渐进灰度，而存于分布式 KV Quicksilver 的 WAF 规则在单测（缺病态回溯用例）通过后几秒内直推全球，且此前刚移除了高开销旧版 CPU 看门狗 [[4]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。事后 Cloudflare 彻底弃用 PCRE，将边缘 WAF 迁至 Rust `regex` crate 线性自动机并补齐分阶段金丝雀。
 
 ### 2.2 CrowdStrike 2024-07-19 与 Cloudflare 2025-11-18：动态特征文件越界击穿读取方
 
-哪怕一行正则未改，由自动化管道定期下发的二进制模板与机器学习特征文件只要缺少**读取侧防御校验**与分批灰度，照样引发全局瘫痪：
+哪怕一行正则未改，由自动化管道定期下发的二进制模板与机器学习特征文件只要缺少读取侧防御校验与分批灰度，照样引发全局瘫痪：
 
-- **CrowdStrike 2024-07-19 `Channel File 291` 内核越界读（`850 万台`蓝屏，`78 min` 回滚）**：`04:09 UTC` 推送的命名管道遥测配置 `Channel File 291`（`C-00000291*.sys`）携带了 **`21` 个输入字段**，而宿主机 Ring 0 驱动 `csagent.sys` 的内容解释器仅预期 **`20` 个字段** [[10]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)。控制面校验器漏放、内核读取方未做数组下标边界检查，直接触发 `0x50` 非分页池越界读蓝屏；因跳过 `1%` 金丝雀，`05:27 UTC` 回滚前的 **`78 min`** 内击穿全球约 **`850 万台`** Windows 主机 [[11]](https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/)，且 Boot-start 驱动开机即崩切断了网络自愈通道（内核态为何应迁往 `LSM-BPF` 见 `SEC-12`）。
-- **Cloudflare 2025-11-18 Bot 特征文件翻倍越界（全球中断 `346 min`）**：`11:20 UTC` 至 `17:06 UTC`（`14:30 UTC` 核心流量基本恢复，全系统历时 **`346 min` / `5 h 46 min`**）[[12]](https://blog.cloudflare.com/18-november-2025-outage/)，底层 ClickHouse 集群滚动升级权限管理，使每 `5 min` 定时生成的 Bot Management 特征文件查询同时扫出底层分片记录，**重复条目令特征文件体积翻倍**并突破边缘代理预分配大小上限，导致核心转发崩溃 [[12]](https://blog.cloudflare.com/18-november-2025-outage/)。由于 ClickHouse 新旧权限节点混跑，每 `5 min` 好坏文件交替下发造成全局反复恢复又崩溃，一度被误判为超大 DDoS，且未捕获异常触发的调试栈采集进一步耗尽了残余 CPU [[12]](https://blog.cloudflare.com/18-november-2025-outage/)。
+- **CrowdStrike 2024-07-19 `Channel File 291` 内核越界读（`850 万台`蓝屏，`78 min` 回滚）**：`04:09 UTC` 推送的命名管道遥测配置 `Channel File 291`（`C-00000291*.sys`）携带了 `21` 个输入字段，而宿主机 Ring 0 驱动 `csagent.sys` 的内容解释器仅预期 `20` 个字段 [[10]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)。控制面校验器漏放、内核读取方未做数组下标边界检查，直接触发 `0x50` 非分页池越界读蓝屏；因跳过 `1%` 金丝雀，`05:27 UTC` 回滚前的 `78 min` 内击穿全球约 `850 万台` Windows 主机 [[11]](https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/)，且 Boot-start 驱动开机即崩切断了网络自愈通道（内核态为何应迁往 `LSM-BPF` 见 `SEC-12`）。
+- **Cloudflare 2025-11-18 Bot 特征文件翻倍越界（全球中断 `346 min`）**：`11:20 UTC` 至 `17:06 UTC`（`14:30 UTC` 核心流量基本恢复，全系统历时 `346 min` / `5 h 46 min`）[[12]](https://blog.cloudflare.com/18-november-2025-outage/)，底层 ClickHouse 集群滚动升级权限管理，使每 `5 min` 定时生成的 Bot Management 特征文件查询同时扫出底层分片记录，重复条目令特征文件体积翻倍并突破边缘代理预分配大小上限，导致核心转发崩溃 [[12]](https://blog.cloudflare.com/18-november-2025-outage/)。由于 ClickHouse 新旧权限节点混跑，每 `5 min` 好坏文件交替下发造成全局反复恢复又崩溃，一度被误判为超大 DDoS，且未捕获异常触发的调试栈采集进一步耗尽了残余 CPU [[12]](https://blog.cloudflare.com/18-november-2025-outage/)。
 
 ### 2.3 安全数据读取方四条不信任公理
 
@@ -141,19 +141,19 @@ Facebook 在 SOSP 2015 研究中指出配置变更引发了 `16%` 的线上事�
 
 ## 第 3 章 · 七层连接洪泛、令牌桶算术与多维抗机器人风控：Rapid Reset、GCRA 与 JA4 复合限流键
 
-解决了 WAF 自身的算力自锁风险后，边缘网关面对的下一道难题是**真实 TLS 连接承载的高频七层洪泛与自动化爬虫对抗**：攻击者不再伪造源 IP 发起四层 `SYN` 洪水（此类攻击由 `XDP SYN Proxy` 在网卡驱动层消化，见 [`SRE-Network`](https://zyaochen.github.io/sre-network/) `NET-13`），而是操控数万台真实住宅代理或云主机完成合法 TLS 1.3 握手，压榨应用层多路复用协议与后端接口配额。
+解决了 WAF 自身的算力自锁风险后，边缘网关面对的下一道难题是真实 TLS 连接承载的高频七层洪泛与自动化爬虫对抗：攻击者不再伪造源 IP 发起四层 `SYN` 洪水（此类攻击由 `XDP SYN Proxy` 在网卡驱动层消化，见 [`SRE-Network`](https://zyaochen.github.io/sre-network/) `NET-13`），而是操控数万台真实住宅代理或云主机完成合法 TLS 1.3 握手，压榨应用层多路复用协议与后端接口配额。
 
 ### 3.1 `HTTP/2 Rapid Reset`（`CVE-2023-44487`）：单连接如何绕过 `100` 并发流上限打出 `398M RPS`？
 
-按 IETF `RFC 9113` [[14]](https://datatracker.ietf.org/doc/html/rfc9113)，服务端通过 `SETTINGS_MAX_CONCURRENT_STREAMS = 100`（图注 `MAX_CONCURRENT=100`）限制单条连接最大活跃并发流。正常情况下客户端发满 `1..100` 流后须等 `1` 个 RTT 收到响应才能开第 `101` 流，单连接吞吐受限于 $`R_{\text{normal}} = M / \text{RTT}`$（`50 ms` RTT 下仅 `2,000 RPS`）。2023 年 Cloudflare（峰值 `201M RPS`）[[15]](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/) 与 Google Cloud（历史峰值 **`398M RPS`**）[[16]](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack) 披露的 **`HTTP/2 Rapid Reset`（`CVE-2023-44487`）** 利用“流取消即时生效”与“后端异步执行”的时间差击穿了该限制：
+按 IETF `RFC 9113` [[14]](https://datatracker.ietf.org/doc/html/rfc9113)，服务端通过 `SETTINGS_MAX_CONCURRENT_STREAMS = 100`（图注 `MAX_CONCURRENT=100`）限制单条连接最大活跃并发流。正常情况下客户端发满 `1..100` 流后须等 `1` 个 RTT 收到响应才能开第 `101` 流，单连接吞吐受限于 $`R_{\text{normal}} = M / \text{RTT}`$（`50 ms` RTT 下仅 `2,000 RPS`）。2023 年 Cloudflare（峰值 `201M RPS`）[[15]](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/) 与 Google Cloud（历史峰值 `398M RPS`）[[16]](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack) 披露的 `HTTP/2 Rapid Reset`（`CVE-2023-44487`） 利用“流取消即时生效”与“后端异步执行”的时间差击穿了该限制：
 
 ![HTTP/2 Rapid Reset 秒发流取消帧绕开百流并发上限](assets/17-waf-bot-edge-guardrails/fig-05.svg)
 
-攻击者在单条 TLS 连接内连发 `HEADERS`（`Stream 1..100`）并 `0 RTT` 紧跟 `RST_STREAM`（`1..100`）[[15]](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/)：网关读到 `HEADERS` 已向后端工作协程池派发任务，下一微秒读到 `RST_STREAM` 便将活跃流计数清 `0` 腾出 `100` 槽位，使客户端得以无限灌入 `Stream 101..N`（约 `20,000` 台肉鸡即打出 `398M RPS`）[[16]](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack)。网关须实施三重配额 [[17]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/rate_limit_filter)：① 限单连接总请求数（如 `keepalive_requests 1000`）；② 限单次事件循环新建流上限（Nginx `1.25.3+` 限 `2 * max_concurrent_streams`）；③ **累计取消率熔断**：单连接累计流 `> 100` 且 `RST_STREAM` 取消比例 `> 50%` 时，立即返回 `GOAWAY`（`ENHANCE_YOUR_CALM`）强拆连接。
+攻击者在单条 TLS 连接内连发 `HEADERS`（`Stream 1..100`）并 `0 RTT` 紧跟 `RST_STREAM`（`1..100`）[[15]](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/)：网关读到 `HEADERS` 已向后端工作协程池派发任务，下一微秒读到 `RST_STREAM` 便将活跃流计数清 `0` 腾出 `100` 槽位，使客户端得以无限灌入 `Stream 101..N`（约 `20,000` 台肉鸡即打出 `398M RPS`）[[16]](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack)。网关须实施三重配额 [[17]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/rate_limit_filter)：① 限单连接总请求数（如 `keepalive_requests 1000`）；② 限单次事件循环新建流上限（Nginx `1.25.3+` 限 `2 * max_concurrent_streams`）；③ 累计取消率熔断：单连接累计流 `> 100` 且 `RST_STREAM` 取消比例 `> 50%` 时，立即返回 `GOAWAY`（`ENHANCE_YOUR_CALM`）强拆连接。
 
 ### 3.2 令牌桶（Token Bucket）、滑动窗口与 GCRA 限流算术
 
-拦住协议层畸形帧后，合法格式的接口防刷与多租户配额治理依赖严密的速率限制算法 [[18]](https://datatracker.ietf.org/doc/html/rfc2697) [[19]](https://www.itu.int/rec/T-REC-I.371/)。工程上切忌使用粗糙的“固定时间窗计数器（Fixed Window）”——一个限额 `1,000 req/min` 的固定窗，允许攻击者在第 `59.9 s` 与第 `60.1 s` 各打 `1,000` 次请求，在 `200 ms` 跨窗边界内制造 `2` 倍于设计容量的瞬时尖峰击穿下游数据库。生产边缘限流统一采用**令牌桶（Token Bucket）**或其无锁等价形式 **GCRA（Generic Cell Rate Algorithm，通用信元速率算法）**。
+拦住协议层畸形帧后，合法格式的接口防刷与多租户配额治理依赖严密的速率限制算法 [[18]](https://datatracker.ietf.org/doc/html/rfc2697) [[19]](https://www.itu.int/rec/T-REC-I.371/)。工程上切忌使用粗糙的“固定时间窗计数器（Fixed Window）”——一个限额 `1,000 req/min` 的固定窗，允许攻击者在第 `59.9 s` 与第 `60.1 s` 各打 `1,000` 次请求，在 `200 ms` 跨窗边界内制造 `2` 倍于设计容量的瞬时尖峰击穿下游数据库。生产边缘限流统一采用令牌桶（Token Bucket）或其无锁等价形式 GCRA（Generic Cell Rate Algorithm，通用信元速率算法）。
 
 设令牌桶的稳态补充速率为 $`r`$（单位 `RPS`），桶的最大突发容量为 $`b`$（单位 `tokens`）。当桶处于满载初态（存量令牌为 $`b`$），外部突发流量以恒定速率 $`\lambda > r`$ 涌入时，每秒净消耗桶内库存令牌 $`\lambda - r`$ 个。由此推导出突发流量被完整吸收而不发生丢包的缓冲持续时间 $`T_{\text{absorb}}`$、桶空之后的稳态丢弃比例 $`P_{\text{drop}}`$ 以及稳态放行速率 $`R_{\text{allow}}`$（与 `tools/arith.py token_bucket` 完全一致）：
 
@@ -174,21 +174,21 @@ incoming=10000 RPS -> burst absorbed 0.056 s, steady drop 90.00%, allowed 1000.0
 
 ![令牌桶在突发洪峰下仅缓冲 0.200 s 即将放行锁在稳态速率](assets/17-waf-bot-edge-guardrails/fig-06.svg)
 
-读懂这组数字才能设准线上参数：① 面对正常页面并发加载产生的 `1,250 RPS` 轻度业务毛刺，容量 `500` 的突发桶能无损吸收整整 **`2.000 s`**（若毛刺在 `2 s` 内回落则 `0` 误杀，持续超发稳态丢弃 `20.0%`，即 `20.00%`）；② 面对 `2,000 RPS` 翻倍冲击，桶在 **`0.500 s`** 内缓冲完毕后进入 `50.0%`（`50.00%`）稳态削峰；③ 面对 `3,500 RPS` 爬虫洪峰，突发余量在 **`0.200 s`**（`200 ms`）内即刻耗尽，随后以 **`71.43%`** 的丢弃率把透传给后端微服务的流量死死钉在 **`1000.0 RPS`**（`1,000 RPS`）；④ 即便遭遇 `10,000 RPS` 暴力刷接口，桶也在 **`0.056 s`**（`56 ms`）后拦截掉 **`90.0%`**（`90.00%`）的恶意请求，上游连接池纹丝不动。
+读懂这组数字才能设准线上参数：① 面对正常页面并发加载产生的 `1,250 RPS` 轻度业务毛刺，容量 `500` 的突发桶能无损吸收整整 `2.000 s`（若毛刺在 `2 s` 内回落则 `0` 误杀，持续超发稳态丢弃 `20.0%`，即 `20.00%`）；② 面对 `2,000 RPS` 翻倍冲击，桶在 `0.500 s` 内缓冲完毕后进入 `50.0%`（`50.00%`）稳态削峰；③ 面对 `3,500 RPS` 爬虫洪峰，突发余量在 `0.200 s`（`200 ms`）内即刻耗尽，随后以 `71.43%` 的丢弃率把透传给后端微服务的流量死死钉在 `1000.0 RPS`（`1,000 RPS`）；④ 即便遭遇 `10,000 RPS` 暴力刷接口，桶也在 `0.056 s`（`56 ms`）后拦截掉 `90.0%`（`90.00%`）的恶意请求，上游连接池纹丝不动。
 
-在多节点分布式网关（如全球数十个 POP 节点共享某租户全局配额）落地时，经典双变量令牌桶需在 Redis 中同时读写 `(tokens, last_refill_ts)` 两个字段，高并发下极易因节点时钟微偏产生竞态。工程最佳实践是改用源自 ITU-T `I.371` 的 **GCRA 虚拟调度时间（Theoretical Arrival Time，TAT）算法** [[19]](https://www.itu.int/rec/T-REC-I.371/)：令单请求发放间隔 $`T = 1 / r`$，突发容忍偏移量 $`\tau = b / r`$，每个限流键在 Redis 中**只需存储唯一一个 `64-bit` 整型时间戳 `TAT`**。当请求在服务端单调时间 $`t`$ 到达时，计算候选新状态 $`\text{TAT}' = \max(t, \text{TAT}) + T`$；仅当 $`\text{TAT}' - t \le \tau + T`$ 时原子更新 `TAT = TAT'` 并放行，否则返回 HTTP `429 Too Many Requests` [[20]](https://datatracker.ietf.org/doc/html/rfc6585)，并在响应头精确回填 `Retry-After`（取 $`\lceil \text{TAT}' - t - (\tau + T) \rceil`$ 秒），内存占用立减 `50%`。同时，为避免每次请求跨网同步 Redis 引入毫秒级尾延迟，边缘层应采用**“节点本地内存令牌桶挡大头 + 异步批量向区域 Redis 申请配额分片（Quota Lease）”**的双层架构；当区域 Redis 故障不可达时，自动降级为各边缘 Worker 按本地静态均值配额 `r / N_workers` 独立限流（Fail-Static-Local），绝不因限流存储抖动阻断全站请求。
+在多节点分布式网关（如全球数十个 POP 节点共享某租户全局配额）落地时，经典双变量令牌桶需在 Redis 中同时读写 `(tokens, last_refill_ts)` 两个字段，高并发下极易因节点时钟微偏产生竞态。工程最佳实践是改用源自 ITU-T `I.371` 的 GCRA 虚拟调度时间（Theoretical Arrival Time，TAT）算法 [[19]](https://www.itu.int/rec/T-REC-I.371/)：令单请求发放间隔 $`T = 1 / r`$，突发容忍偏移量 $`\tau = b / r`$，每个限流键在 Redis 中只需存储唯一一个 `64-bit` 整型时间戳 `TAT`。当请求在服务端单调时间 $`t`$ 到达时，计算候选新状态 $`\text{TAT}' = \max(t, \text{TAT}) + T`$；仅当 $`\text{TAT}' - t \le \tau + T`$ 时原子更新 `TAT = TAT'` 并放行，否则返回 HTTP `429 Too Many Requests` [[20]](https://datatracker.ietf.org/doc/html/rfc6585)，并在响应头精确回填 `Retry-After`（取 $`\lceil \text{TAT}' - t - (\tau + T) \rceil`$ 秒），内存占用立减 `50%`。同时，为避免每次请求跨网同步 Redis 引入毫秒级尾延迟，边缘层应采用“节点本地内存令牌桶挡大头 + 异步批量向区域 Redis 申请配额分片（Quota Lease）”的双层架构；当区域 Redis 故障不可达时，自动降级为各边缘 Worker 按本地静态均值配额 `r / N_workers` 独立限流（Fail-Static-Local），绝不因限流存储抖动阻断全站请求。
 
 ### 3.3 告别单 NAT IP 一刀切：组合 `JA4` 指纹与租户身份避免误封高校与运营商网络
 
-安全运营中最常捅出的大面积客诉，是在遭受撞库或抢购刷单攻击时，直接按 `X-Forwarded-For` 或连接源 IP 下发低阈值限速甚至拉黑 `30 min`。在 IPv4 地址枯竭的现实互联网中，一所高校校园网、一家大型跨国企业办公网或移动运营商基站的 **CGNAT（Carrier-Grade NAT）** 网关背后，往往有 **`10,000+` 名真实人类用户共享同一个公网出口 IPv4 地址**！只要该校局域网有 `1` 台感染木马的笔记本跑起 Python/Go 刷接口脚本，按单 IP 封禁就会把同出口下正在正常上课、支付的上万名无辜用户全部拦在 HTTP `403/429` 门外。
+安全运营中最常捅出的大面积客诉，是在遭受撞库或抢购刷单攻击时，直接按 `X-Forwarded-For` 或连接源 IP 下发低阈值限速甚至拉黑 `30 min`。在 IPv4 地址枯竭的现实互联网中，一所高校校园网、一家大型跨国企业办公网或移动运营商基站的 CGNAT（Carrier-Grade NAT） 网关背后，往往有 `10,000+` 名真实人类用户共享同一个公网出口 IPv4 地址。只要该校局域网有 `1` 台感染木马的笔记本跑起 Python/Go 刷接口脚本，按单 IP 封禁就会把同出口下正在正常上课、支付的上万名无辜用户全部拦在 HTTP `403/429` 门外。
 
 ![组合 TLS 指纹与租户身份限流避免封杀校园与运营商 NAT](assets/17-waf-bot-edge-guardrails/fig-07.svg)
 
-现代边缘抗机器人系统通过**网络协议栈指纹 + 密码学应用身份 + 隐私保护质询**三层机制彻底解开 NAT 连坐死结：
+现代边缘抗机器人系统通过网络协议栈指纹 + 密码学应用身份 + 隐私保护质询三层机制彻底解开 NAT 连坐死结：
 
-1. **从 `JA3` 升级至抗扩展乱序的 `JA4` 指纹** [[21]](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/) [[22]](https://blog.foxio.io/ja4%2B-network-fingerprinting)：早期 `JA3` 按原始顺序哈希 `ClientHello` 扩展 [[21]](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/)，在 Chrome `110+` 启用扩展随机化后频繁漂移。**`JA4`** [[22]](https://blog.foxio.io/ja4%2B-network-fingerprinting) 剔除 GREASE 噪声并对扩展字典序排序后取截断 SHA-256，保留可读前缀（如 `t13d1516h2_8daaf6152771_e5627efa2ab1`：TCP `t`、TLS `1.3`、SNI `d`、`15` 套件、`16` 扩展、ALPN `h2`）——共享出口下正常浏览器的标准 `h2` 指纹与 Python/Go 脚本的畸形扩展 `JA4` 瞬间分流。
-2. **分场景复合限流键**：**已认证流量**先轻量验签 JWT（见 `SEC-06`），按 `(UID, route_id)` 独立分桶，同 NAT 其余 `9,999` 名合法 `UID` 零误杀畅通；**未认证匿名入口**弃用单 IP，按 **`(JA4, /24_or_/48, ASN)`** 组合分桶，精准拦截 `429` 异常脚本栈。
-3. **`Privacy Pass`（`RFC 9576`）无感证明替代硬拦截** [[23]](https://petsymposium.org/2018/files/papers/issue3/popets-2018-0026.pdf) [[24]](https://datatracker.ietf.org/doc/html/rfc9576)：遇无头浏览器与正常 `JA4` 重合时，渐进下发前端 PoW、硬件设备证明与 **`RFC 9576` Privacy Pass 盲签名匿名令牌** [[24]](https://datatracker.ietf.org/doc/html/rfc9576)，真实终端一次后台证明换取多枚通行证无感直通，黑产并发农场因算力与硬件成本倒挂退场。
+1. **从 `JA3` 升级至抗扩展乱序的 `JA4` 指纹** [[21]](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/) [[22]](https://blog.foxio.io/ja4%2B-network-fingerprinting)：早期 `JA3` 按原始顺序哈希 `ClientHello` 扩展 [[21]](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/)，在 Chrome `110+` 启用扩展随机化后频繁漂移。`JA4` [[22]](https://blog.foxio.io/ja4%2B-network-fingerprinting) 剔除 GREASE 噪声并对扩展字典序排序后取截断 SHA-256，保留可读前缀（如 `t13d1516h2_8daaf6152771_e5627efa2ab1`：TCP `t`、TLS `1.3`、SNI `d`、`15` 套件、`16` 扩展、ALPN `h2`）——共享出口下正常浏览器的标准 `h2` 指纹与 Python/Go 脚本的畸形扩展 `JA4` 瞬间分流。
+2. **分场景复合限流键**：已认证流量先轻量验签 JWT（见 `SEC-06`），按 `(UID, route_id)` 独立分桶，同 NAT 其余 `9,999` 名合法 `UID` 零误杀畅通；未认证匿名入口弃用单 IP，按 `(JA4, /24_or_/48, ASN)` 组合分桶，精准拦截 `429` 异常脚本栈。
+3. **`Privacy Pass`（`RFC 9576`）无感证明替代硬拦截** [[23]](https://petsymposium.org/2018/files/papers/issue3/popets-2018-0026.pdf) [[24]](https://datatracker.ietf.org/doc/html/rfc9576)：遇无头浏览器与正常 `JA4` 重合时，渐进下发前端 PoW、硬件设备证明与 `RFC 9576` Privacy Pass 盲签名匿名令牌 [[24]](https://datatracker.ietf.org/doc/html/rfc9576)，真实终端一次后台证明换取多枚通行证无感直通，黑产并发农场因算力与硬件成本倒挂退场。
 
 下面给出在 Envoy 边缘代理中同时锁死 `HTTP/2 Rapid Reset` 连接配额，并提取客户端指纹与请求头组装多维本地/全局令牌桶描述子的生产级配置与核验命令：
 
@@ -237,7 +237,7 @@ curl -s http://127.0.0.1:9901/stats | grep -E "http2\.(rx_reset|tx_reset|streams
 
 ## 第 4 章 · 把 WAF 与 Bot 规则当生产代码发版：五道变更门禁、灰度放行与误杀自动熔断
 
-安全规则与业务代码唯一的不同，是许多组织至今允许安全运营人员在 Web 控制台点一下“保存并全网生效”，不经任何代码仓库评审与金丝雀烘烤，在 `3 s` 内改写全球入口流量行为。要把第 2 章复盘的三类全局灾难彻底清零，唯一的工程出路是实施 **Policy-as-Code（规则即生产代码）**：每一条 WAF 正则、每一张例外豁免单与每一份动态特征生成器，都必须受版本控制、静态复杂度门禁、渐进灰度与自动熔断器管辖。
+安全规则与业务代码唯一的不同，是许多组织至今允许安全运营人员在 Web 控制台点一下“保存并全网生效”，不经任何代码仓库评审与金丝雀烘烤，在 `3 s` 内改写全球入口流量行为。要把第 2 章复盘的三类全局灾难彻底清零，唯一的工程出路是实施 Policy-as-Code（规则即生产代码）：每一条 WAF 正则、每一张例外豁免单与每一份动态特征生成器，都必须受版本控制、静态复杂度门禁、渐进灰度与自动熔断器管辖。
 
 ### 4.1 五阶段安全规则持续交付流水线与误杀预算自动熔断
 
@@ -247,19 +247,19 @@ curl -s http://127.0.0.1:9901/stats | grep -E "http2\.(rx_reset|tx_reset|streams
 
 1. **PR 静态门禁（`0 回溯` 与体积硬卡点）**：规则统一提交 Git，CI 调用 `RE2` / Rust `regex` 编译器拒收含反向引用、环视断言或超 `max_program_size: 1024` 的表达式；动态特征文件硬卡条目波动 `< 20%` 且体积 `< 80%` 内存槽上限。
 2. **回放基准压测（单规则 `p99 <= 50 us`）**：回放百万条脱敏生产长尾请求与模糊测试样本，实测单规则 `p99 <= 50 us`、全链 `<= 500 us`，黄金正常样本误命中率为 `0`。
-3. **`Log-Only` 影子观察（`24 h` 浸泡并盯紧 CPU）**：新规则先设 `log_only` 观察至少 **`24 h`**；切记 **`Log-Only` 仍全量消耗正则算力**，故下发影子模式也须按 `1% POP` 阶梯推进，同时核验阳性预测值（见 `SEC-12`）。托管 OWASP CRS v4 [[8]](https://coreruleset.org/docs/) [[9]](https://coraza.io/docs/) 默认锁在低误报 `PL1` 异常累积评分模式（阈值 `>= 5`），对富文本参数用 `SecRuleUpdateTargetById 942100 "!ARGS:markdown_body"` 做字段级豁免，严禁整站关停 WAF。
-4. **`1% POP` 金丝雀灰度（`1%→10%→50%→100%`，每级 `>= 15 min`）**：转正阻断后严格按 **`1%` → `10%` → `50%` → `100%`** 四级滚动，每级强制烘烤 **`>= 15 min`**，严禁跳过 `1%` 首站。
-5. **误杀预算与算力自动熔断（`< 5 s` 秒退旧快照）**：控制面每 `5 s` 比对金丝雀与对照组指标；一旦 `403 + 429` 比例净跃升 **`> 0.2%`**、`5xx` 跃升 `> 0.05%` 或网关 CPU **`> 75%`**，无需人工审批，在 **`< 5 s`** 内自动将全局规则指针原子切回上一版快照 `v_{k-1}`。
+3. **`Log-Only` 影子观察（`24 h` 浸泡并盯紧 CPU）**：新规则先设 `log_only` 观察至少 `24 h`；切记 `Log-Only` 仍全量消耗正则算力，故下发影子模式也须按 `1% POP` 阶梯推进，同时核验阳性预测值（见 `SEC-12`）。托管 OWASP CRS v4 [[8]](https://coreruleset.org/docs/) [[9]](https://coraza.io/docs/) 默认锁在低误报 `PL1` 异常累积评分模式（阈值 `>= 5`），对富文本参数用 `SecRuleUpdateTargetById 942100 "!ARGS:markdown_body"` 做字段级豁免，严禁整站关停 WAF。
+4. **`1% POP` 金丝雀灰度（`1%→10%→50%→100%`，每级 `>= 15 min`）**：转正阻断后严格按 `1%` → `10%` → `50%` → `100%` 四级滚动，每级强制烘烤 `>= 15 min`，严禁跳过 `1%` 首站。
+5. **误杀预算与算力自动熔断（`< 5 s` 秒退旧快照）**：控制面每 `5 s` 比对金丝雀与对照组指标；一旦 `403 + 429` 比例净跃升 `> 0.2%`、`5xx` 跃升 `> 0.05%` 或网关 CPU `> 75%`，无需人工审批，在 `< 5 s` 内自动将全局规则指针原子切回上一版快照 `v_{k-1}`。
 
 ### 4.2 边缘网关延迟飙升或大面积误杀五分钟分级止血决策树
 
-收到入口 `5xx` 激增、CPU 飙红或业务转化率骤降告警时，严禁盲目重启边缘集群（重启清不掉坏配置，还会打断存量长连接引发 TLS 握手雪崩），须在 **`5 min`** 内按三类信号分级止血：
+收到入口 `5xx` 激增、CPU 飙红或业务转化率骤降告警时，严禁盲目重启边缘集群（重启清不掉坏配置，还会打断存量长连接引发 TLS 握手雪崩），须在 `5 min` 内按三类信号分级止血：
 
 ![边缘网关延迟飙升或大面积误杀五分钟应急止血决策树](assets/17-waf-bot-edge-guardrails/fig-09.svg)
 
-- **网关 CPU `100%` 伴随 `502/504`（规则回溯或坏特征文件）**：先查最近 `30 min` 规则发布与每 `5 min` 特征文件同步；于 **`5 s`** 内通过带外开关回退上一版规则与特征快照或启用紧急 `Bypass`，再在单台隔离机用 `perf` 抓火焰图定位慢 `rule_id`，改写为 `RE2 / Rust` 线性语法重发。
+- **网关 CPU `100%` 伴随 `502/504`（规则回溯或坏特征文件）**：先查最近 `30 min` 规则发布与每 `5 min` 特征文件同步；于 `5 s` 内通过带外开关回退上一版规则与特征快照或启用紧急 `Bypass`，再在单台隔离机用 `perf` 抓火焰图定位慢 `rule_id`，改写为 `RE2 / Rust` 线性语法重发。
 - **连接数平稳但新建流与 `rx_reset` 暴增（`HTTP/2 Rapid Reset` 洪泛）**：热收紧单连接并发流上限至 `100`，启用“累计流 `> 100` 且取消率 `> 50%` 立即发 `GOAWAY` 断连”，并聚合 Top 异常 `JA4` 指纹收紧令牌桶及叠加无感 PoW 质询。
-- **CPU 与 `5xx` 正常但转化率跌落且用户报 `403/429`（误杀或单 NAT IP 误封）**：定位 Top 阻断 `rule_id` 单独切回 **`Log-Only`** 或用 `SecRuleRemoveById` 按路径豁免；若集中在高校或运营商 CGNAT 段，立即将单 IP 限流键拆为 **`租户 UID + JA4`** 并解封误拉黑网段。
+- **CPU 与 `5xx` 正常但转化率跌落且用户报 `403/429`（误杀或单 NAT IP 误封）**：定位 Top 阻断 `rule_id` 单独切回 `Log-Only` 或用 `SecRuleRemoveById` 按路径豁免；若集中在高校或运营商 CGNAT 段，立即将单 IP 限流键拆为 `租户 UID + JA4` 并解封误拉黑网段。
 
 ```bash
 # 现场 60 秒快速定界三连敲：查最近规则版本、抓 Top 阻断 rule_id、抓网关进程热点函数

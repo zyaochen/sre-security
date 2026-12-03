@@ -6,7 +6,7 @@
 
 ## 导读 · 先给结论
 
-东西向零信任落地的真正难点不在双向 TLS 握手的几微秒 CPU 开销，而在于**身份脱离易变 IP、首枚凭证免预置签发、短周期轮换不压垮控制面也不锁死数据面**：
+东西向零信任落地的真正难点不在双向 TLS 握手的几微秒 CPU 开销，而在于身份脱离易变 IP、首枚凭证免预置签发、短周期轮换不压垮控制面也不锁死数据面：
 
 1. **网络位置不代表身份，每次调用都必须核验密码学工作负载身份与设备态势**：在容器网络中，Pod 销毁后 `5 s` 内旧 IP 即可被其他命名空间复用，节点 SNAT 更把数百个容器折叠为同一源地址。按 Google BeyondCorp 与 NIST SP 800-207 [[1]](https://csrc.nist.gov/pubs/sp/800/207/final) [[2]](https://www.usenix.org/system/files/login/articles/login_dec14_02_ward.pdf)，策略执行点（PEP）必须剥离 `10.0.0.0/8` 网段隐式特权，逐请求组合核验密码学身份、终端 `TPM 2.0` 证明与上下文风险。
 2. **SPIRE 用「节点硬件/平台证明 + 内核 `SO_PEERCRED` 反查」清零零号机密（Secret Zero）落盘**：SPIFFE 将身份编码为与 IP 解耦的 `spiffe://<trust-domain>/<path>` URI [[6]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md)。直连链路首选 `3600 s`（`1 h`）且仅含唯一 `1` 条 URI SAN 的 `X.509-SVID`（经 TLS 1.3 防重放）[[7]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)；穿透七层代理或消息队列时选用必填 `aud` 的 `300 s`（`5 min`）`JWT-SVID` [[8]](https://github.com/spiffe/spiffe/blob/main/standards/JWT-SVID.md)。容器挂载 `0` 个预置密钥，由本地套接字经 Linux 内核返回真实 `PID/UID` 取证 [[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/) [[13]](https://man7.org/linux/man-pages/man7/unix.7.html)。
@@ -43,9 +43,9 @@ kubectl get secrets -n prod-payments --field-selector type=kubernetes.io/tls -o 
 
 ### 1.2 BeyondCorp 与 NIST SP 800-207：从网络位置转向逐次请求动态评估
 
-2009 年极光行动暴露办公网隐式信任缺陷后，Google 于 2014–2017 年发表 BeyondCorp 系列论文，确立三条去边界公理 [[2]](https://www.usenix.org/system/files/login/articles/login_dec14_02_ward.pdf) [[3]](https://www.usenix.org/system/files/login/articles/login_spring16_06_osborn.pdf) [[4]](https://www.usenix.org/system/files/login/articles/login_summer17_09_cittadini.pdf)：**所连接的物理或逻辑网络不赋予任何访问特权**；**访问权限唯一取决于对人员身份、受管设备态势或工作负载密码学身份的核验**；**所有访问必须全链路加密并逐请求动态授权**。
+2009 年极光行动暴露办公网隐式信任缺陷后，Google 于 2014–2017 年发表 BeyondCorp 系列论文，确立三条去边界公理 [[2]](https://www.usenix.org/system/files/login/articles/login_dec14_02_ward.pdf) [[3]](https://www.usenix.org/system/files/login/articles/login_spring16_06_osborn.pdf) [[4]](https://www.usenix.org/system/files/login/articles/login_summer17_09_cittadini.pdf)：所连接的物理或逻辑网络不赋予任何访问特权；访问权限唯一取决于对人员身份、受管设备态势或工作负载密码学身份的核验；所有访问必须全链路加密并逐请求动态授权。
 
-NIST SP 800-207 §2.1 将该模型标准化为分离的**策略判定点（PDP，含策略引擎 PE 与策略管理器 PA）**和**策略执行点（PEP）** [[1]](https://csrc.nist.gov/pubs/sp/800/207/final)：
+NIST SP 800-207 §2.1 将该模型标准化为分离的策略判定点（PDP，含策略引擎 PE 与策略管理器 PA）和策略执行点（PEP） [[1]](https://csrc.nist.gov/pubs/sp/800/207/final)：
 
 ![BeyondCorp 与 NIST SP 800-207 按逐次请求动态评估信任](assets/07-spiffe-zero-trust/fig-02.svg)
 
@@ -58,13 +58,13 @@ NIST SP 800-207 §2.1 将该模型标准化为分离的**策略判定点（PDP�
 
 ### 1.3 网络微隔离与密码学工作负载身份的工程分工
 
-按 CISA《Zero Trust Maturity Model v2.0》纵深防御原则 [[5]](https://www.cisa.gov/zero-trust-maturity-model)，三四层 `NetworkPolicy` 与传输层密码学身份互不替代：**三四层微隔离**通过默认拒绝阻断容器对 `169.254.169.254` 元数据地址、宿主机网段及无关端口的扫描包，避免非法流量触发用户态 TLS 握手消耗 CPU（见 [SEC-02](./02-tls-mtls-handshake.md)、[SEC-14](./14-k8s-controlplane-security.md)）；**密码学工作负载身份**则在跨 NAT、多集群与多云专线上提供不可伪造的 `principal` 断言，驱动细粒度授权引擎（见 [SEC-08](./08-iam-rbac-policy.md)）[[6]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md)。
+按 CISA《Zero Trust Maturity Model v2.0》纵深防御原则 [[5]](https://www.cisa.gov/zero-trust-maturity-model)，三四层 `NetworkPolicy` 与传输层密码学身份互不替代：三四层微隔离通过默认拒绝阻断容器对 `169.254.169.254` 元数据地址、宿主机网段及无关端口的扫描包，避免非法流量触发用户态 TLS 握手消耗 CPU（见 [SEC-02](./02-tls-mtls-handshake.md)、[SEC-14](./14-k8s-controlplane-security.md)）；密码学工作负载身份则在跨 NAT、多集群与多云专线上提供不可伪造的 `principal` 断言，驱动细粒度授权引擎（见 [SEC-08](./08-iam-rbac-policy.md)）[[6]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md)。
 
 ---
 
 ## 第 2 章 · SPIFFE 标准与 SPIRE 两级证明：消灭零号机密落盘
 
-跨裸金属与多朵公有云运行时，AWS IAM ARN、GCP Service Account 与 Kubernetes SA 各自割裂。CNCF 毕业项目 **SPIFFE** 与其生产实现 **SPIRE** 统一了异构平台的工作负载命名法与零预置密钥自举机制 [[6]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md) [[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/) [[12]](https://spiffe.io/book/)。
+跨裸金属与多朵公有云运行时，AWS IAM ARN、GCP Service Account 与 Kubernetes SA 各自割裂。CNCF 毕业项目 SPIFFE 与其生产实现 SPIRE 统一了异构平台的工作负载命名法与零预置密钥自举机制 [[6]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE-ID.md) [[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/) [[12]](https://spiffe.io/book/)。
 
 ### 2.1 SPIFFE ID 命名法与 X.509-SVID / JWT-SVID 密码学契约
 
@@ -74,13 +74,13 @@ $$
 \texttt{spiffe://}\underbrace{\texttt{prod-aws.example.internal}}_{\text{信任域 Trust Domain}}\texttt{/}\underbrace{\texttt{ns/payments/sa/checkout-api}}_{\text{域内工作负载路径}}
 $$
 
-**信任域（Trust Domain）** 对应一套独立根 CA，生产域与预发域必须硬隔离 [[10]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Trust_Domain_and_Bundle.md)。SPIFFE 定义三类密码学构件：
+信任域（Trust Domain） 对应一套独立根 CA，生产域与预发域必须硬隔离 [[10]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Trust_Domain_and_Bundle.md)。SPIFFE 定义三类密码学构件：
 
 ![X.509-SVID 与 JWT-SVID 按传输层是否透传分场景选型](assets/07-spiffe-zero-trust/fig-03.svg)
 
 协议实现必须严守四项硬约束 [[7]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md) [[8]](https://github.com/spiffe/spiffe/blob/main/standards/JWT-SVID.md) [[16]](https://datatracker.ietf.org/doc/html/rfc5280)：
 
-1. **直连与网格优先选 `X.509-SVID`（推荐 TTL `3600 s` 即 `1 h`）**：叶子证书 SAN 扩展**必须包含且仅包含唯一 `1` 条 URI 条目**（若塞入 `2` 条 URI SAN，验签端无法判定当前主体）[[7]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)。验签器忽略 `Subject CN`，强校验 `CA:FALSE` 与 `digitalSignature`，借 TLS 1.3 `CertificateVerify` 私钥签名天然防截获重放 [[24]](https://datatracker.ietf.org/doc/html/rfc8446)。
+1. **直连与网格优先选 `X.509-SVID`（推荐 TTL `3600 s` 即 `1 h`）**：叶子证书 SAN 扩展必须包含且仅包含唯一 `1` 条 URI 条目（若塞入 `2` 条 URI SAN，验签端无法判定当前主体）[[7]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)。验签器忽略 `Subject CN`，强校验 `CA:FALSE` 与 `digitalSignature`，借 TLS 1.3 `CertificateVerify` 私钥签名天然防截获重放 [[24]](https://datatracker.ietf.org/doc/html/rfc8446)。
 2. **跨七层代理终止 TLS、消息队列或兑换云 OIDC 角色才用 `JWT-SVID`（推荐 TTL `300 s` 即 `5 min`）**：Bearer 令牌无传输通道绑定，规范强制携带短 `exp` 与精确消费方 `aud` 列表，验签端严禁跳过 `aud` 核验 [[8]](https://github.com/spiffe/spiffe/blob/main/standards/JWT-SVID.md)。
 3. **`Trust Bundle` 合装 X.509 根与 JWT 公钥并独立刷新（`24–168 h`）**：扩展 RFC 7517 JWK Set 的 `spiffe_sequence` 与 `spiffe_refresh_hint`，仅含公开材料、不含任何私钥字节 [[10]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Trust_Domain_and_Bundle.md)。
 4. **用短周期续签替代在线 CRL / OCSP**：将叶子证书压至 `3600 s`，靠摘除注册条目停止续签规避 OCSP 软硬失败风暴（见 [SEC-03](./03-pki-ca-revocation.md)）[[7]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)。
@@ -99,9 +99,9 @@ openssl x509 -in /run/spire/certs/svid.0.pem -noout \
 
 ### 2.2 破解「零号机密（Secret Zero）」死结：第一级节点证明（Node Attestation）
 
-业务容器想领短期证书，若依赖预置静态 Bootstrap Token 自证身份，偷走这枚「零号机密」即可无限换签短期凭证 [[12]](https://spiffe.io/book/)。SPIRE 用**两级证明链**剪断静态初始密钥：集中式 **SPIRE Server** 管注册表与中间 CA，每节点运行 **SPIRE Agent**；先由硬件或云底座证明「节点是谁」，再由本机内核证明「进程是谁」[[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/)。
+业务容器想领短期证书，若依赖预置静态 Bootstrap Token 自证身份，偷走这枚「零号机密」即可无限换签短期凭证 [[12]](https://spiffe.io/book/)。SPIRE 用两级证明链剪断静态初始密钥：集中式 SPIRE Server 管注册表与中间 CA，每节点运行 SPIRE Agent；先由硬件或云底座证明「节点是谁」，再由本机内核证明「进程是谁」[[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/)。
 
-第一级 **节点证明** 依据宿主环境采用三类免预置信任根 [[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/)：
+第一级 节点证明 依据宿主环境采用三类免预置信任根 [[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/)：
 
 1. **裸金属 `TPM 2.0` 硬件证明**：芯片出厂内置不可导出背书密钥（`EK`）或 `DevID` [[15]](https://trustedcomputinggroup.org/resource/tpm-library-specification/)。Agent 在芯片内派生证明密钥 `AK`，Server 用 `EK` 公钥加密挑战（`MakeCredential`），唯有真机 `TPM 2.0` 能 `ActivateCredential` 解密回传，并可联检安全启动 PCR 度量值。
 2. **公有云实例身份文档（`aws_iid` / `gcp_iit`）**：AWS 节点经强制 `IMDSv2` 拉取超管签名的实例身份文档 [[21]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)，Server 离线验签并反查 EC2 API 标签且限制首次注册（防克隆重放）。
@@ -109,7 +109,7 @@ openssl x509 -in /run/spire/certs/svid.0.pem -noout \
 
 ### 2.3 内核态无欺骗鉴别：第二级工作负载证明与 `SO_PEERCRED` 机制
 
-按照 SPIFFE Workload API 规范 [[9]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_API.md)，业务容器经本地 Unix Domain Socket（UDS）调用 `FetchX509SVID` 时**无需传递任何密钥或身份参数**，因为 Linux 内核协议栈直接提供不可伪造的调用方进程描述符 [[13]](https://man7.org/linux/man-pages/man7/unix.7.html)：
+按照 SPIFFE Workload API 规范 [[9]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_API.md)，业务容器经本地 Unix Domain Socket（UDS）调用 `FetchX509SVID` 时无需传递任何密钥或身份参数，因为 Linux 内核协议栈直接提供不可伪造的调用方进程描述符 [[13]](https://man7.org/linux/man-pages/man7/unix.7.html)：
 
 ![节点硬件证明与内核凭据反查消除零号机密落盘](assets/07-spiffe-zero-trust/fig-04.svg)
 
@@ -118,7 +118,7 @@ openssl x509 -in /run/spire/certs/svid.0.pem -noout \
 1. **内核态 `SO_PEERCRED` 提取**：容器连接 `/run/spire/sockets/agent.sock` 后，`SPIRE Agent` 调用 `getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &ucred, &len)`。据 `unix(7)` 手册，内核在握手瞬间填入调用方真实 `pid / uid / gid`，普通容器进程无法伪造 [[13]](https://man7.org/linux/man-pages/man7/unix.7.html)。
 2. **`SO_PEERPIDFD` 封堵 PID 回绕竞态**：防止恶意短命进程连接后瞬间退出诱发 `PID` 复用错配，新版 SPIRE 结合内核 `SO_PEERPIDFD`（锁死特定内核 `struct pid` 实例）与进程单调启动时钟戳比对，彻底消除 TOCTOU 窗口 [[13]](https://man7.org/linux/man-pages/man7/unix.7.html)。
 3. **Cgroup 与 Kubelet 交叉验真**：Agent 读取 `/proc/<pid>/cgroup` 定位容器 ID，向本机 Kubelet `10250` 安全端口与 CRI 接口核实命名空间、SA、Pod 标签与镜像摘要，产出选择器集（如 `k8s:ns:payments`、`k8s:sa:checkout-api`、`unix:uid:10001`）[[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/)。
-4. **交集匹配下发 SVID**：实测选择器满足注册条目**全部**要求（逻辑 `AND`）时，Agent 从本地内存流式返回 `3600 s` SVID、私钥与 `Trust Bundle`；失配直返 `PermissionDenied` [[9]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_API.md)。
+4. **交集匹配下发 SVID**：实测选择器满足注册条目全部要求（逻辑 `AND`）时，Agent 从本地内存流式返回 `3600 s` SVID、私钥与 `Trust Bundle`；失配直返 `PermissionDenied` [[9]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_API.md)。
 
 注册复合选择器条目并在 `0` 预置密钥容器内拉取 SVID 的实操命令：
 
@@ -158,7 +158,7 @@ $$
 | `300 s` (`5 min`) | `150 s` | `333.33 sign/s` | `2.5 min` (`150 s`) | `1666.7 sign/s` | 容灾窗过窄，控制面抖动 `3 min` 即拒连 |
 | `900 s` (`15 min`) | `450 s` | `111.11 sign/s` | `7.5 min` (`450 s`) | `1666.7 sign/s` | 仅限极高敏短任务，数据库维护窗偏紧 |
 | `1800 s` (`30 min`) | `900 s` | `55.56 sign/s` | `15.0 min` (`900 s`) | `1666.7 sign/s` | 扛得住滚动升级，难容忍人工介入排障 |
-| **`3600 s` (`1 h`)** | **`1800 s`** | **`27.78 sign/s`** | **`30.0 min` (`1800 s`)** | **`1666.7 sign/s`** | **工程甜点：开销极微且留足半小时抢修窗** |
+| `3600 s` (`1 h`) | `1800 s` | `27.78 sign/s` | `30.0 min` (`1800 s`) | `1666.7 sign/s` | 工程甜点：开销极微且留足半小时抢修窗 |
 | `7200 s` (`2 h`) | `3600 s` | `13.89 sign/s` | `60.0 min` (`3600 s`) | `1666.7 sign/s` | 跨地域弱网优选，失控暴露扩至 `2 h` |
 
 ![五万工作负载一小时 SVID 稳态仅需 27.78 次每秒签发](assets/07-spiffe-zero-trust/fig-05.svg)
@@ -175,11 +175,11 @@ $$
 
 ![半数周期续期配随机抖动与本地热推实现零重启轮换](assets/07-spiffe-zero-trust/fig-06.svg)
 
-针对最高危的**上游信任根（Root / Intermediate CA）轮换**，SPIRE 以三阶段状态机杜绝 `UNKNOWN_CA` 断流 [[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/)：**Prepare（预备）** 阶段提前生成 `CA_new` 并追加进 `Trust Bundle`（`[CA_old, CA_new]` 并存），等待全网与联邦域完成至少 `2` 轮同步；**Activate（激活）** 阶段切换 `CA_new` 为主签发密钥，存量旧叶子证书仍由 `CA_old` 正常验真；**Prune（修剪）** 阶段待最后一张 `CA_old` 叶子证书自然过期后再摘除 `CA_old`。
+针对最高危的上游信任根（Root / Intermediate CA）轮换，SPIRE 以三阶段状态机杜绝 `UNKNOWN_CA` 断流 [[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/)：Prepare（预备） 阶段提前生成 `CA_new` 并追加进 `Trust Bundle`（`[CA_old, CA_new]` 并存），等待全网与联邦域完成至少 `2` 轮同步；Activate（激活） 阶段切换 `CA_new` 为主签发密钥，存量旧叶子证书仍由 `CA_old` 正常验真；Prune（修剪） 阶段待最后一张 `CA_old` 叶子证书自然过期后再摘除 `CA_old`。
 
 ### 3.3 Envoy SDS 本地套接字流式热推（告别 `inotify` 半写竞态）
 
-基于磁盘文件 + `inotify` 监听的传统轮换易在先写 `cert.pem`、后写 `key.pem` 的毫秒窗口读到失配密钥对。**Envoy SDS** 直接跨本地 UDS 订阅 `SPIRE Agent` [[9]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_API.md) [[17]](https://www.envoyproxy.io/docs/envoy/latest/configuration/security/secret)：私钥 `0` 落盘，每轮预刷后通过 gRPC 流成对推送并由工作线程原子切换指针，连接 `0` 重置、进程 `0` 重启：
+基于磁盘文件 + `inotify` 监听的传统轮换易在先写 `cert.pem`、后写 `key.pem` 的毫秒窗口读到失配密钥对。Envoy SDS 直接跨本地 UDS 订阅 `SPIRE Agent` [[9]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Workload_API.md) [[17]](https://www.envoyproxy.io/docs/envoy/latest/configuration/security/secret)：私钥 `0` 落盘，每轮预刷后通过 gRPC 流成对推送并由工作线程原子切换指针，连接 `0` 重置、进程 `0` 重启：
 
 ```yaml
 static_resources:
@@ -226,11 +226,11 @@ static_resources:
 
 ## 第 4 章 · 跨集群多云信任域联邦与 Istio Ambient 无代理零信任数据面
 
-扩展至混合多云与数万节点时，必须解决两个架构问题：**多集群如何不共享根 CA 私钥实现互信？数据面如何摆脱每 Pod Sidecar 的内存税？**
+扩展至混合多云与数万节点时，必须解决两个架构问题：多集群如何不共享根 CA 私钥实现互信？数据面如何摆脱每 Pod Sidecar 的内存税？
 
 ### 4.1 跨集群多云信任域联邦（Trust Domain Federation）：零私钥共享互通
 
-将同一把根 CA 签出的中间私钥铺到所有云与预发集群共享 `cluster.local`，会让边缘集群失守瞬间危及核心生产集群。**SPIFFE 信任域联邦**彻底隔离各域签发权 [[10]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Trust_Domain_and_Bundle.md) [[18]](https://spiffe.io/docs/latest/architecture/federation/readme/)：
+将同一把根 CA 签出的中间私钥铺到所有云与预发集群共享 `cluster.local`，会让边缘集群失守瞬间危及核心生产集群。SPIFFE 信任域联邦彻底隔离各域签发权 [[10]](https://github.com/spiffe/spiffe/blob/main/standards/SPIFFE_Trust_Domain_and_Bundle.md) [[18]](https://spiffe.io/docs/latest/architecture/federation/readme/)：
 
 ![跨信任域仅交换公开根证书包即可打通多云双向验真](assets/07-spiffe-zero-trust/fig-07.svg)
 
@@ -258,13 +258,13 @@ spire-server entry update -entryID 7c8e91a0-33b1-4d92-9f1a-001122334455 \
 
 ### 4.2 告别 Sidecar 资源税：Istio Ambient `ztunnel` 与 HBONE 四层隧道
 
-五万 Pod 规模下，每 Pod 伴生 Envoy Sidecar 会额外消耗 `3–5 TiB` 内存，且伴随 Job 退出挂起与 CVE 重启风暴。Istio Ambient 将四层安全与七层路由解耦，下沉至每节点单实例 Rust 守护进程 **`ztunnel`** [[19]](https://istio.io/latest/docs/ambient/architecture/) [[20]](https://istio.io/latest/docs/ambient/architecture/hbone/)：
+五万 Pod 规模下，每 Pod 伴生 Envoy Sidecar 会额外消耗 `3–5 TiB` 内存，且伴随 Job 退出挂起与 CVE 重启风暴。Istio Ambient 将四层安全与七层路由解耦，下沉至每节点单实例 Rust 守护进程 `ztunnel` [[19]](https://istio.io/latest/docs/ambient/architecture/) [[20]](https://istio.io/latest/docs/ambient/architecture/hbone/)：
 
 ![Istio Ambient ztunnel 在节点四层透明建立 HBONE 双向隧道](assets/07-spiffe-zero-trust/fig-08.svg)
 
 1. **命名空间透明劫持（`0 Sidecar`）**：`istio-cni` 在业务 Pod `netns` 内配置重定向套接字，业务容器零侵入、升级零重启。
 2. **节点代领但按 Pod 隔离私钥（省内存 `> 70%`）**：`ztunnel` 依据源 Pod UID 仅申领并隔离驻留本机真实运行 Pod 的专属 `X.509-SVID`，绝不混用节点级粗粒度证书，代理层内存直降 `> 70%` [[19]](https://istio.io/latest/docs/ambient/architecture/)。
-3. **`15008` 端口 HBONE 隧道**：跨节点流量统一经 **`15008` 端口**建立强制 TLS 1.3 双向 mTLS + HTTP/2 `CONNECT` 多路复用隧道 [[20]](https://istio.io/latest/docs/ambient/architecture/hbone/)。
+3. **`15008` 端口 HBONE 隧道**：跨节点流量统一经 `15008` 端口建立强制 TLS 1.3 双向 mTLS + HTTP/2 `CONNECT` 多路复用隧道 [[20]](https://istio.io/latest/docs/ambient/architecture/hbone/)。
 4. **四层 SAN 默认拒绝 + 按需 `Waypoint`**：`ztunnel` 解包时核验 URI SAN 执行 L4 策略（失配返 `403` 拒止）；需七层 HTTP/gRPC 鉴权时再按需部署 `Waypoint` 代理 [[19]](https://istio.io/latest/docs/ambient/architecture/)。
 
 生产命名空间强制双向 mTLS 与默认拒绝策略模板：
@@ -309,7 +309,7 @@ spec:
 
 ### 5.2 Capital One 云元数据 SSRF 跳板失陷（`2019.07`）与 `IMDSv2`
 
-2019 年 7 月披露的 Capital One 事件中，攻击者借边缘 WAF 的 SSRF 漏洞请求 `http://169.254.169.254/latest/meta-data/iam/security-credentials/`，盗走整机 EC2 IAM 临时密钥横向读取 S3 数据 [[21]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)。AWS 随后推出 **`IMDSv2`**，要求先发 `PUT` 获取默认 `hop limit = 1` 且 TTL `≤ 21600 s` 的会话令牌防跨跳代理 [[21]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)；容器侧更需借 SPIRE 内核 `SO_PEERCRED` 证明将云权限从粗粒度「节点角色」收敛至单个业务 Pod。
+2019 年 7 月披露的 Capital One 事件中，攻击者借边缘 WAF 的 SSRF 漏洞请求 `http://169.254.169.254/latest/meta-data/iam/security-credentials/`，盗走整机 EC2 IAM 临时密钥横向读取 S3 数据 [[21]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)。AWS 随后推出 `IMDSv2`，要求先发 `PUT` 获取默认 `hop limit = 1` 且 TTL `≤ 21600 s` 的会话令牌防跨跳代理 [[21]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)；容器侧更需借 SPIRE 内核 `SO_PEERCRED` 证明将云权限从粗粒度「节点角色」收敛至单个业务 Pod。
 
 ### 5.3 SolarWinds 与「黄金 SAML」签名根失守（`2020.12`）
 
@@ -317,7 +317,7 @@ spec:
 
 ### 5.4 微服务网格内部 PKI 非重叠过期断流（`2023.02` 前后系列故障）
 
-全网开启 `STRICT` mTLS 后，内部 CA 成为单点命门。2023 年初（如 Spotify 2023 年 1 月末流量与证书基础设施中断复盘及同期多起默认 `365 d` 网格根证书到期事故），多个团队虽开启了 `1 h` 叶子证书自动续签，却因**中间或根 CA 到期时未执行双根重叠预热（Prepare-Activate-Prune）**，导致新旧链切换瞬间全网东西向握手齐报 `CERTIFICATE_VERIFY_FAILED` [[23]](https://engineering.atspotify.com/2023/03/incident-report-spotify-outage-on-january-24-2023/)。零信任运维必须为内部 `Trust Bundle` 根证书配置 `< 30 d` 强告警，并严守 `1/2 TTL` 本地缓存宽限窗 [[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/)。
+全网开启 `STRICT` mTLS 后，内部 CA 成为单点命门。2023 年初（如 Spotify 2023 年 1 月末流量与证书基础设施中断复盘及同期多起默认 `365 d` 网格根证书到期事故），多个团队虽开启了 `1 h` 叶子证书自动续签，却因中间或根 CA 到期时未执行双根重叠预热（Prepare-Activate-Prune），导致新旧链切换瞬间全网东西向握手齐报 `CERTIFICATE_VERIFY_FAILED` [[23]](https://engineering.atspotify.com/2023/03/incident-report-spotify-outage-on-january-24-2023/)。零信任运维必须为内部 `Trust Bundle` 根证书配置 `< 30 d` 强告警，并严守 `1/2 TTL` 本地缓存宽限窗 [[11]](https://spiffe.io/docs/latest/spire-about/spire-concepts/)。
 
 ---
 
@@ -326,7 +326,7 @@ spec:
 推进 `STRICT` 双向 mTLS 切换、扩容 `SPIRE` 控制面或处置东西向握手拒连时，逐项核对以下 12 条量化门禁：
 
 - [ ] **清零网段隐式放行与长效静态 TLS Secret**：执行 `kubectl get secrets -A --field-selector type=kubernetes.io/tls` 与 `nft list ruleset`；判定阈值：核心命名空间仅凭 `10.0.0.0/8` 等源 IP 放行的接口数 `= 0`，手工挂载且 `TTL > 7 d` 的内部客户端证书数 `= 0`；超标项限期迁入 SPIFFE 动态签发。
-- [ ] **X.509-SVID 唯一 URI SAN 与扩展强校验**：抽检证书 `openssl x509 -in svid.pem -noout -ext basicConstraints,keyUsage,subjectAltName`；判定阈值：`CA:FALSE`、含且仅含**唯一 `1` 条** `spiffe://` URI SAN、`TTL ≤ 14400 s`（标准 `3600 s`），代码 `0` 处匹配 `Subject CN`；违例立即修正签发模板。
+- [ ] **X.509-SVID 唯一 URI SAN 与扩展强校验**：抽检证书 `openssl x509 -in svid.pem -noout -ext basicConstraints,keyUsage,subjectAltName`；判定阈值：`CA:FALSE`、含且仅含唯一 `1` 条 `spiffe://` URI SAN、`TTL ≤ 14400 s`（标准 `3600 s`），代码 `0` 处匹配 `Subject CN`；违例立即修正签发模板。
 - [ ] **JWT-SVID 受众 `aud` 必填与短周期门禁**：核查跨七层代理或消息队列的 `JWT-SVID`；判定阈值：`exp - iat ≤ 300 s`（`5 min`），`aud` 精确指定目标服务 URI，跳过 `aud` 校验的接口数 `= 0`；可建直连隧道处一律改用 `X.509-SVID`。
 - [ ] **节点证明去静态 Token 与 `IMDSv2` / `PSAT` 加固**：核查 `SPIRE Agent` 配置与云主机元数据；判定阈值：生产禁用静态 `join_token`，K8s 启用 `TTL ≤ 600 s` 的 `k8s_psat`，AWS 强制 `IMDSv2`（`hop limit = 1`），裸金属启用 `TPM 2.0` 证明；不合规节点立即收紧配置。
 - [ ] **工作负载复合选择器与 UDS 只读挂载审计**：导出 `spire-server entry show -output json`；判定阈值：核心条目至少绑定 `≥ 2` 项正交选择器（`k8s:ns` + `k8s:sa` + `unix:uid`），经 `spire-csi-driver` 只读挂载 UDS 套接字，开启 `SO_PEERPIDFD` 防 PID 回绕。

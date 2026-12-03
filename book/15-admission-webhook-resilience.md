@@ -1,6 +1,6 @@
 # SEC-15｜云原生与供应链｜准入控制护栏与防死锁设计：CEL 原生准入、Kyverno/Gatekeeper failurePolicy 抉择与集群自锁复盘
 
-> 🎯 **这篇文档解决什么问题**：动态准入 Webhook 是 Kubernetes 拦截高危配置与未验签镜像的最后一道控制面闸门，却也是生产集群最常触发全局瘫痪的“自毁开关”：串行叠加 `4` 个可用性 `99.9%` 的强阻断钩子会把写路径可用性拉低至 `99.6006%`，单个下游钩子黑洞挂死在默认 `10 s` 超时与 `50 QPS` 写流量下会在 `4 s` 内积压 `500` 个挂起请求，打穿 `kube-apiserver` 默认 `200` 变更并发池上限；而 `failurePolicy: Fail` 配上空 `namespaceSelector: {}` 命中 `kube-system` 与钩子自身空间后，节点重启或副本崩溃时，集群将因“必须先调通 Webhook 才能审批创建新 Webhook Pod”陷入永久死锁。本文围绕**供应链与变更可信**、**检测响应与防自锁**、**最小权限与隔离**与**信任根与身份**四道维度，拆解动态准入损耗算术、集群自锁闭环、进程内原生 CEL（`ValidatingAdmissionPolicy` / `MutatingAdmissionPolicy`）架构、Kyverno / Gatekeeper 灰度门禁及公开自锁事故复盘。
+> 🎯 **这篇文档解决什么问题**：动态准入 Webhook 是 Kubernetes 拦截高危配置与未验签镜像的最后一道控制面闸门，却也是生产集群最常触发全局瘫痪的“自毁开关”：串行叠加 `4` 个可用性 `99.9%` 的强阻断钩子会把写路径可用性拉低至 `99.6006%`，单个下游钩子黑洞挂死在默认 `10 s` 超时与 `50 QPS` 写流量下会在 `4 s` 内积压 `500` 个挂起请求，打穿 `kube-apiserver` 默认 `200` 变更并发池上限；而 `failurePolicy: Fail` 配上空 `namespaceSelector: {}` 命中 `kube-system` 与钩子自身空间后，节点重启或副本崩溃时，集群将因“必须先调通 Webhook 才能审批创建新 Webhook Pod”陷入永久死锁。本文围绕供应链与变更可信、检测响应与防自锁、最小权限与隔离与信任根与身份四道维度，拆解动态准入损耗算术、集群自锁闭环、进程内原生 CEL（`ValidatingAdmissionPolicy` / `MutatingAdmissionPolicy`）架构、Kyverno / Gatekeeper 灰度门禁及公开自锁事故复盘。
 >
 > 使用方式：治理控制面长尾延迟的工程师按第 1→2 章核查超时并用 `python3 tools/arith.py webhook_avail` 复算并发水位；推进原生 CEL 迁移或选型策略引擎的架构师重点读第 3→4 章；线上正处置 API `429`/`500` 激增或冷启动死锁的值班 SRE 直接跳至第 2.4 节破窗命令、第 5.3 节排障树与第 6 章 Runbook。文中特性核对于 2026 年 12 月。
 
@@ -9,7 +9,7 @@
 把安全规则挂入 `kube-apiserver` 同步写路径，是在用控制面编排可用性置换安全阻断确定性。防止准入防线反噬生产可用性，必须守住四条硬边界：
 
 1. **收敛外置 Webhook 数量并将 `timeoutSeconds` 从默认 `10 s` 压至 `2 s–3 s`**：`kube-apiserver` 默认变更并发上限（`--max-mutating-requests-inflight`）仅为 `200` [[4]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)；`50 QPS` 准入写流量撞上 `10 s` 黑洞超时会积压 `500` 个挂起请求（占上限 `250.0%`），`4 s` 内触发全局 HTTP `429` [[5]](https://cloud.google.com/kubernetes-engine/docs/how-to/optimize-webhooks)。压至 `3 s`（挂起 `150`，占 `75.0%`）或 `2 s`（挂起 `100`，占 `50.0%`）才能保住控制面余量。
-2. **`80%` 字段级校验与默认上下文注入迁入进程内原生 CEL**：`v1.30+` GA 的 `ValidatingAdmissionPolicy` [[11]](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/) 与 `MutatingAdmissionPolicy` [[15]](https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/) 在 API Server 内存求值，`0` 外部 Pod、`0` 网络跳数，延迟从 HTTPS 的 `5 ms–35 ms` 降至 **`15 μs–80 μs`**，并以单次 `1,000,000` 步、整请求 `10,000,000` 步预算封死慢表达式 [[13]](https://kubernetes.io/docs/reference/using-api/cel/)，彻底免疫自锁。
+2. **`80%` 字段级校验与默认上下文注入迁入进程内原生 CEL**：`v1.30+` GA 的 `ValidatingAdmissionPolicy` [[11]](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/) 与 `MutatingAdmissionPolicy` [[15]](https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/) 在 API Server 内存求值，`0` 外部 Pod、`0` 网络跳数，延迟从 HTTPS 的 `5 ms–35 ms` 降至 `15 μs–80 μs`，并以单次 `1,000,000` 步、整请求 `10,000,000` 步预算封死慢表达式 [[13]](https://kubernetes.io/docs/reference/using-api/cel/)，彻底免疫自锁。
 3. **保留在外置 Webhook 的强阻断策略（如 Cosign 验签）必须硬编码豁免系统生命线**：严禁对 `failurePolicy: Fail` 使用空 `namespaceSelector: {}` [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/#avoiding-deadlocks-in-self-hosted-webhooks)；必须用不可变标签 `kubernetes.io/metadata.name` 排除 `kube-system`、`kube-node-lease` 与钩子自身空间，禁拦 `leases`、`endpoints` 与 `endpointslices`，且服务端配齐 `3` 副本反亲和与 `system-cluster-critical` 优先级 [[16]](https://kyverno.io/docs/installation/customization/) [[18]](https://open-policy-agent.github.io/gatekeeper/website/docs/exempt-namespaces/)。
 4. **准入新规严禁直接以 `Enforce` / `Fail` 上线**：必须依次穿过 CI 离线回放、`7 d` `Audit` 静默盘点、`7 d` `Warn`（HTTP `299`）告警清零与 `24 h` 金丝雀烘烤，确认系统组件 `0` 误报、p99 `< 50 ms` 且误杀率 `0%` 后再转强拦。
 
@@ -17,22 +17,22 @@
 
 ## 第 1 章 · 动态准入控制链的延迟与可用性算术：Mutating 重入循环、Validating 木桶效应与并发池耗尽
 
-在 [`SEC-14`](./14-k8s-controlplane-security.md) 拆解的 `kube-apiserver` 访问控制链中，认证与鉴权均在本地内存或微秒级缓存中完成；唯独**动态准入控制（Dynamic Admission Control）**会将未落盘对象序列化为 `AdmissionReview` JSON，同步发起 HTTPS `POST` 调外部服务端 [[1]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)。一旦跨网调用链失控，安全护栏会直接演变为控制面拒绝服务源。
+在 [`SEC-14`](./14-k8s-controlplane-security.md) 拆解的 `kube-apiserver` 访问控制链中，认证与鉴权均在本地内存或微秒级缓存中完成；唯独动态准入控制（Dynamic Admission Control）会将未落盘对象序列化为 `AdmissionReview` JSON，同步发起 HTTPS `POST` 调外部服务端 [[1]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)。一旦跨网调用链失控，安全护栏会直接演变为控制面拒绝服务源。
 
 ### 1.1 两阶段准入流水线：`Mutating` 串行打补丁重入与 `Validating` 并行木桶效应
 
-写请求通过 RBAC 后，写入 `etcd`（经 `KMS v2` 落盘）前须依次穿过**变更准入**与**验证准入**两阶段 [[2]](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/)：
+写请求通过 RBAC 后，写入 `etcd`（经 `KMS v2` 落盘）前须依次穿过变更准入与验证准入两阶段 [[2]](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/)：
 
 ![动态准入两阶段串联让最慢钩子卡死整条写路径](assets/15-admission-webhook-resilience/fig-01.svg)
 
 两个阶段在执行拓扑与故障传播上存在本质差异：
 
-1. **变更准入链（`MutatingAdmissionWebhook`，串行改写 + 二次重入）**：前序钩子输出的 `JSONPatch`（RFC 6902）会直接改写对象（如先注入边车容器再补齐 `securityContext`），因此 `kube-apiserver` 按字典序**串行调用**匹配的变更钩子 [[1]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)。为防后注入的边车漏掉前置安全加固，**KEP-536** 引入 `reinvocationPolicy: IfNeeded` [[3]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-api-machinery/536-webhook-reinvocation)：后续插件改写对象时触发重入，且源码限制**单钩子最多重入 `1` 次（即最多触发 `2` 轮调用）**防死循环。$`m`$ 个串行钩子在最坏重入下产生 $`2m`$ 次网络往返；非法补丁则在随后的内存 OpenAPI **Schema 校验**阶段当场返回 HTTP `400`。
-2. **验证准入链（`ValidatingAdmissionWebhook`，并发扇出 + `AND` 木桶阻塞）**：Schema 校验后禁止再改字段，`kube-apiserver` 向匹配的 $`v`$ 个验证钩子**并发扇出** HTTPS 请求 [[1]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)，但必须等全部钩子放行才能经 `KMS v2` 落盘 `etcd` 并异步投递 WORM 审计。设第 $`i`$ 个变更钩子耗时 $`T_{\text{mut},i}`$（轮次 $`r_i \in \{1, 2\}`$）、第 $`j`$ 个验证钩子耗时 $`T_{\text{val},j}`$，总准入附加延迟为：
+1. **变更准入链（`MutatingAdmissionWebhook`，串行改写 + 二次重入）**：前序钩子输出的 `JSONPatch`（RFC 6902）会直接改写对象（如先注入边车容器再补齐 `securityContext`），因此 `kube-apiserver` 按字典序串行调用匹配的变更钩子 [[1]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)。为防后注入的边车漏掉前置安全加固，KEP-536 引入 `reinvocationPolicy: IfNeeded` [[3]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-api-machinery/536-webhook-reinvocation)：后续插件改写对象时触发重入，且源码限制单钩子最多重入 `1` 次（即最多触发 `2` 轮调用）防死循环。$`m`$ 个串行钩子在最坏重入下产生 $`2m`$ 次网络往返；非法补丁则在随后的内存 OpenAPI Schema 校验阶段当场返回 HTTP `400`。
+2. **验证准入链（`ValidatingAdmissionWebhook`，并发扇出 + `AND` 木桶阻塞）**：Schema 校验后禁止再改字段，`kube-apiserver` 向匹配的 $`v`$ 个验证钩子并发扇出 HTTPS 请求 [[1]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)，但必须等全部钩子放行才能经 `KMS v2` 落盘 `etcd` 并异步投递 WORM 审计。设第 $`i`$ 个变更钩子耗时 $`T_{\text{mut},i}`$（轮次 $`r_i \in \{1, 2\}`$）、第 $`j`$ 个验证钩子耗时 $`T_{\text{val},j}`$，总准入附加延迟为：
 
 $$T_{\text{admission}} = \sum_{i=1}^{m} r_i \cdot T_{\text{mut},i} \;+\; T_{\text{schema}} \;+\; \max_{1 \le j \le v} T_{\text{val},j}$$
 
-只要**任意 `1` 个** `failurePolicy: Fail` 钩子发生连接黑洞，写请求就会被钉死在其 `timeoutSeconds`（默认高达 **`10 s`** [[1]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)）上限上。
+只要任意 `1` 个 `failurePolicy: Fail` 钩子发生连接黑洞，写请求就会被钉死在其 `timeoutSeconds`（默认高达 `10 s` [[1]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)）上限上。
 
 ### 1.2 串行可用性乘积与 `kube-apiserver` 并发队列打满算术
 
@@ -40,7 +40,7 @@ $$T_{\text{admission}} = \sum_{i=1}^{m} r_i \cdot T_{\text{mut},i} \;+\; T_{\tex
 
 $$A_{\text{chain}} = \prod_{k=1}^{n} A_k = a^n, \qquad U_{\text{chain}} = 1 - a^n \approx n(1 - a)$$
 
-更凶险的是**阻塞并发放大效应**。`kube-apiserver` 默认只读并发上限 `--max-requests-inflight=400`，而全部写操作共享的变更并发池 `--max-mutating-requests-inflight` 默认仅为 **`200`** [[4]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)。当某钩子黑洞挂起 $`\tau`$ 秒、匹配写流量为 $`\lambda`$（`admission_qps`）时，由利特尔法则得挂起请求数 $`L_{\text{hung}}`$ 与并发池饱和度 $`S_{\text{inflight}}`$：
+更凶险的是阻塞并发放大效应。`kube-apiserver` 默认只读并发上限 `--max-requests-inflight=400`，而全部写操作共享的变更并发池 `--max-mutating-requests-inflight` 默认仅为 `200` [[4]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)。当某钩子黑洞挂起 $`\tau`$ 秒、匹配写流量为 $`\lambda`$（`admission_qps`）时，由利特尔法则得挂起请求数 $`L_{\text{hung}}`$ 与并发池饱和度 $`S_{\text{inflight}}`$：
 
 $$L_{\text{hung}} = \lambda \cdot \tau, \qquad S_{\text{inflight}} = \frac{\lambda \cdot \tau}{C_{\text{mutating}}} \times 100\%$$
 
@@ -65,8 +65,8 @@ chain avail 99.6006%, hung inflight 100 (50.0% of API server cap)
 
 复算结果揭示了两条反直觉的生产悬崖：
 
-1. **三个九叠成两个九**：`4` 个 `99.9%` 钩子串联后写路径可用性跌至 **`99.6006%`**，年均不可用时长从 `8.77 h` 放大 `4` 倍至 `35.01 h`；将 `2` 个字段校验迁入 CEL，仅留 `2` 个 `99.95%`（`0.9995`）外置钩子配 `3 s` 超时，可用性即回升至 **`99.9000%`**。
-2. **`10 s` 默认超时在 `4 s` 内打瘫全局控制面**：`50 QPS` 下 `10 s` 超时会积压 **`500`** 个挂起请求（上限的 **`250.0%`**）；故障满 **`4 s`**（$`200 / 50 = 4\text{ s}`$）即占满 `200` 变更席位，连无关命名空间的 `ConfigMap` 更新也无差别收到 HTTP **`429`**！`5 s` 半程超时（积压 **`250`**，占 **`125.0%`**）仍越过 `200` 红线；唯有压至 **`3 s`**（积压 **`150`**，占 **`75.0%`**，留出 **`25.0%`** 余量）或 **`2 s`**（积压 **`100`**，占 **`50.0%`**），并配合 **APF** [[4]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/) 隔离控制器与租户队列，才能阻断级联拥塞。
+1. **三个九叠成两个九**：`4` 个 `99.9%` 钩子串联后写路径可用性跌至 `99.6006%`，年均不可用时长从 `8.77 h` 放大 `4` 倍至 `35.01 h`；将 `2` 个字段校验迁入 CEL，仅留 `2` 个 `99.95%`（`0.9995`）外置钩子配 `3 s` 超时，可用性即回升至 `99.9000%`。
+2. **`10 s` 默认超时在 `4 s` 内打瘫全局控制面**：`50 QPS` 下 `10 s` 超时会积压 `500` 个挂起请求（上限的 `250.0%`）；故障满 `4 s`（$`200 / 50 = 4\text{ s}`$）即占满 `200` 变更席位，连无关命名空间的 `ConfigMap` 更新也无差别收到 HTTP `429`。`5 s` 半程超时（积压 `250`，占 `125.0%`）仍越过 `200` 红线；唯有压至 `3 s`（积压 `150`，占 `75.0%`，留出 `25.0%` 余量）或 `2 s`（积压 `100`，占 `50.0%`），并配合 APF [[4]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/) 隔离控制器与租户队列，才能阻断级联拥塞。
 
 ### 1.3 控制面准入指标巡检：定位慢钩子、拒绝率与重入次数
 
@@ -92,7 +92,7 @@ kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations -o jso
 
 ## 第 2 章 · 经典 Kubernetes 集群自锁机理：`failurePolicy: Fail` 叠加空命名空间选择器如何锁死自身重建
 
-若说 `timeoutSeconds: 10` 只是暂时拖慢控制面，不当的准入范围则会制造永久性故障——**集群控制面冷启动自锁（Cluster Self-Deadlock）** [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/#avoiding-deadlocks-in-self-hosted-webhooks)。最凶险之处在于：**自锁配置在 `kubectl apply` 当下及数周稳态期内 `100%` 正常，直到凌晨节点重启或升级才突然引爆。**
+若说 `timeoutSeconds: 10` 只是暂时拖慢控制面，不当的准入范围则会制造永久性故障——集群控制面冷启动自锁（Cluster Self-Deadlock） [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/#avoiding-deadlocks-in-self-hosted-webhooks)。最凶险之处在于：自锁配置在 `kubectl apply` 当下及数周稳态期内 `100%` 正常，直到凌晨节点重启或升级才突然引爆。
 
 ### 2.1 鸡生蛋死锁闭环：为什么稳态完全正常的钩子会在节点重启后永久瘫痪？
 
@@ -122,7 +122,7 @@ webhooks:
 
 1. **Webhook 副本归零**：节点排空或崩溃使 `image-policy-svc` 存活 `Endpoints` 归 `0`。
 2. **`ReplicaSet` 补建 Pod**：控制器向 `kube-apiserver` 提交 `POST /api/v1/namespaces/sec-webhook/pods` 重建副本。
-3. **API Server 拦截外呼**：空 `namespaceSelector: {}` 命中 `sec-webhook` 自身空间，同步回调 `image-policy-svc:443`——**要求用 Webhook 审批创建它自己**！
+3. **API Server 拦截外呼**：空 `namespaceSelector: {}` 命中 `sec-webhook` 自身空间，同步回调 `image-policy-svc:443`——要求用 Webhook 审批创建它自己。
 4. **超时触发 `Fail` 拒单**：因 `0` 存活端点连接失败，`failurePolicy: Fail` 当场拒单，新 Pod 永远无法落盘 `etcd` 进入调度，集群彻底锁死：
 
 ```text
@@ -132,21 +132,21 @@ failed calling webhook "image-policy.sec.example.internal": Post "https://image-
 
 ### 2.2 四种隐蔽的跨组件间接自锁变种：Lease 心跳、CNI 鸡生蛋、证书注入与边车循环
 
-就算在 `namespaceSelector` 中排除了钩子自身的 `sec-webhook` 空间，若忽视底层启动依赖图，仍会触发四类**间接传递死锁**：
+就算在 `namespaceSelector` 中排除了钩子自身的 `sec-webhook` 空间，若忽视底层启动依赖图，仍会触发四类间接传递死锁：
 
 1. **拦截 `coordination.k8s.io/leases` 导致节点失联与选主停摆** [[8]](https://kubernetes.io/docs/concepts/architecture/leases/)：宽泛规则（如 `apiGroups: ["*"]`、`resources: ["*"]`）会把 `kube-node-lease` 与 `kube-system` 的 `Lease` 卷入外置 Webhook。节点 `kubelet` 默认每 `10 s` 续期心跳租约，核心控制器每 `2 s` 续期选主租约（`renewDeadline: 10 s`，`leaseDuration: 15 s`）。一旦 Webhook 抖动超 `15 s`，控制器选主失败自杀重启，节点 `40 s` 后批量变 `NotReady` 驱逐 Webhook Pod，彻底焊死恢复通道。
 2. **托管集群 CNI 与 Konnectivity 反向隧道互锁** [[5]](https://cloud.google.com/kubernetes-engine/docs/how-to/optimize-webhooks) [[20]](https://aws.github.io/aws-eks-best-practices/reliability/docs/controlplane/) [[21]](https://learn.microsoft.com/en-us/troubleshoot/azure/azure-kubernetes/error-code-admission-webhook-denied)：EKS / GKE / AKS 控制面依赖 `kube-system` 内的 `konnectivity-agent` 反向隧道与 CNI DaemonSet 分配可达 Pod IP。冷启动时若未豁免 `kube-system`，CNI 与隧道代理创建被 Webhook 拒单；而没有 CNI 与隧道，Webhook Pod 自身也无法联网应答。
 3. **`cert-manager` `cainjector` 证书失步双锁** [[7]](https://cert-manager.io/docs/concepts/webhook/)：`kube-apiserver` 靠 `caBundle` 验证 Webhook HTTPS 证书，`cainjector` 则需先在 `kube-system` 拿到 `Lease` 选主锁才能刷新 `caBundle`。一旦旧证书过期报 `x509: certificate signed by unknown authority`，且钩子又拦住了 `cert-manager` 的 `Pod`/`Secret` 或 `kube-system` `Lease`，修复证书的写操作本身会被旧证书失败强拦。
-4. **`Mutating` 边车自我注入与状态对象绕过**：`istio-sidecar-injector` 或 `vault-agent-injector` 未排除自身空间时会给自身注入未就绪边车形成死锁；同时如 **CVE-2021-25735** [[9]](https://github.com/kubernetes/kubernetes/issues/100096) 所示，对 `Node` 更新编写有状态钩子还可能因内部轮次交互引发校验绕过或状态卡死。
+4. **`Mutating` 边车自我注入与状态对象绕过**：`istio-sidecar-injector` 或 `vault-agent-injector` 未排除自身空间时会给自身注入未就绪边车形成死锁；同时如 CVE-2021-25735 [[9]](https://github.com/kubernetes/kubernetes/issues/100096) 所示，对 `Node` 更新编写有状态钩子还可能因内部轮次交互引发校验绕过或状态卡死。
 
 ### 2.3 拒绝“全 Fail”与“全 Ignore”非黑即白：四象限 `failurePolicy` 决策矩阵
 
-遭遇自锁后把全部钩子一刀切改为 `failurePolicy: Ignore`（Fail-Open）同样危险 [[23]](https://media.defense.gov/2022/Aug/29/2003066362/-1/-1/0/CTR_KUBERNETES_HARDENING_GUIDANCE_1.2_20220829.PDF)：攻击者只需发包打挂 Webhook Pod，就能在降级窗口内拉起挂载 `hostPath: /` 与未验签镜像的特权容器。必须按**安全后果**（纵轴）与**故障爆炸半径**（横轴）四象限分层（对应本文第 2.3 节矩阵）：
+遭遇自锁后把全部钩子一刀切改为 `failurePolicy: Ignore`（Fail-Open）同样危险 [[23]](https://media.defense.gov/2022/Aug/29/2003066362/-1/-1/0/CTR_KUBERNETES_HARDENING_GUIDANCE_1.2_20220829.PDF)：攻击者只需发包打挂 Webhook Pod，就能在降级窗口内拉起挂载 `hostPath: /` 与未验签镜像的特权容器。必须按安全后果（纵轴）与故障爆炸半径（横轴）四象限分层（对应本文第 2.3 节矩阵）：
 
 ![按安全后果与爆炸半径四象限决策 failurePolicy](assets/15-admission-webhook-resilience/fig-04.svg)
 
 - **右上（高安全后果 × 高爆炸半径）→ 迁入 API Server 原生 CEL**：禁特权、禁危险 `hostPath`、强制非 root 等全局红线迁入内置 PSS（见 [`SEC-14`](./14-k8s-controlplane-security.md)）与原生 CEL：`0` 外部网络跳数根除自锁，保持 `Fail` 零绕过暴露窗口。
-- **左上（高安全后果 × 低爆炸半径）→ 外置 `Fail` + 严格豁免系统空间**：需外呼透明日志与 KMS 的 **Cosign 镜像签名验签钩子**（见 [`SEC-16`](./16-supply-chain-slsa-sigstore.md)）保留外置 `Fail`，但 `timeoutSeconds` 压至 `3 s`，强制排除 `kube-system`、`kube-node-lease` 与自身空间。
+- **左上（高安全后果 × 低爆炸半径）→ 外置 `Fail` + 严格豁免系统空间**：需外呼透明日志与 KMS 的 Cosign 镜像签名验签钩子（见 [`SEC-16`](./16-supply-chain-slsa-sigstore.md)）保留外置 `Fail`，但 `timeoutSeconds` 压至 `3 s`，强制排除 `kube-system`、`kube-node-lease` 与自身空间。
 - **左下（低安全后果 × 低爆炸半径）→ `failurePolicy: Ignore` + 异步巡检**：部门标签与默认注解补齐设 `Ignore`、`2 s` 超时放行不阻塞发布，靠后台 `Audit` 报表异步追平。
 - **右下（低安全后果 × 高爆炸半径）→ 严禁上线**：`namespaceSelector` 空匹配全局或拦截 `Lease`/`Endpoints`，必须在 CI 阶段直接封禁。
 
@@ -164,13 +164,13 @@ kubectl patch validatingwebhookconfiguration deny-latest-tag-global --type='json
 kubectl get pods,endpoints -n sec-webhook
 ```
 
-> ⚠️ **绝境逃生**：若连 `admissionregistration.k8s.io` 都被误拦或 `200` 并发池已 `100%` 报 `429`：① 自建集群经应急 SSH CA（见 [`SEC-13`](./13-bastion-ssh-audit.md)）改 `1` 台控制面 `/etc/kubernetes/manifests/kube-apiserver.yaml` 的 `--disable-admission-plugins` 短暂摘除钩子后还原；② 托管集群使用离线封存的 `system:masters` 破窗凭据（在 APF 中归入最高优 `exempt` 免排队通道 [[4]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)）穿透 `429` 删掉畸形配置。
+> ⚠️ 绝境逃生：若连 `admissionregistration.k8s.io` 都被误拦或 `200` 并发池已 `100%` 报 `429`：① 自建集群经应急 SSH CA（见 [`SEC-13`](./13-bastion-ssh-audit.md)）改 `1` 台控制面 `/etc/kubernetes/manifests/kube-apiserver.yaml` 的 `--disable-admission-plugins` 短暂摘除钩子后还原；② 托管集群使用离线封存的 `system:masters` 破窗凭据（在 APF 中归入最高优 `exempt` 免排队通道 [[4]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)）穿透 `429` 删掉畸形配置。
 
 ---
 
 ## 第 3 章 · 根除跨网自锁：将进程外 Webhook 迁入原生 CEL（`ValidatingAdmissionPolicy` 与 `MutatingAdmissionPolicy`）
 
-消灭“调集群内 Pod 才能创建 Pod”死锁的最彻底手段是消除跨网调用。Kubernetes `v1.30` GA 的 **KEP-3488 `ValidatingAdmissionPolicy`** [[10]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-api-machinery/3488-cel-admission-control) [[11]](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/) 与 `v1.32+` **KEP-3962 `MutatingAdmissionPolicy`** [[14]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-api-machinery/3962-mutating-admission-policies) [[15]](https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/) 将 Google **CEL** [[12]](https://github.com/google/cel-spec) 求值器嵌入 `kube-apiserver` 进程内。
+消灭“调集群内 Pod 才能创建 Pod”死锁的最彻底手段是消除跨网调用。Kubernetes `v1.30` GA 的 KEP-3488 `ValidatingAdmissionPolicy` [[10]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-api-machinery/3488-cel-admission-control) [[11]](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/) 与 `v1.32+` KEP-3962 `MutatingAdmissionPolicy` [[14]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-api-machinery/3962-mutating-admission-policies) [[15]](https://kubernetes.io/docs/reference/access-authn-authz/mutating-admission-policy/) 将 Google CEL [[12]](https://github.com/google/cel-spec) 求值器嵌入 `kube-apiserver` 进程内。
 
 ### 3.1 进程内 CEL 三层求值架构与确定性 CPU 成本预算（Cost Budget）
 
@@ -179,8 +179,8 @@ kubectl get pods,endpoints -n sec-webhook
 ![进程内 CEL 将准入求值从跨网毫秒级压至微秒级](assets/15-admission-webhook-resilience/fig-05.svg)
 
 1. **编译缓存层（AST 静态类型推导与字节码驻留）**：策略写入时即对照 OpenAPI Schema 做静态类型推导拦下字段拼写错，AST 编译后驻留内存复用，省去 JSON 序列化与 TLS 握手。
-2. **成本预算层（非图灵完备与两级步数熔断）**：CEL 保持**非图灵完备** [[12]](https://github.com/google/cel-spec)，禁无界循环与递归，正则 `matches()` 绑定线性时间 RE2 引擎（$`O(n)`$）；`kube-apiserver` 限制单次表达式上限 **`1,000,000`** 步（常规规则仅耗 `50–2,000` 步）、整请求总预算 **`10,000,000`** 步与 **`3 s`** 硬截止 [[13]](https://kubernetes.io/docs/reference/using-api/cel/)，单次求值仅需 **`15 μs–80 μs`**。
-3. **绑定执行层（`0` 网络跳数与 `paramKind` 本地缓存）**：同一策略可按空间绑定 `Deny` / `Warn` / `Audit`，通过 `paramKind` 读取本地 Informer 缓存 CRD，全程 **`0` 网络跳数、`0` 外部 Pod 依赖**，工作节点全挂亦零死锁。
+2. **成本预算层（非图灵完备与两级步数熔断）**：CEL 保持非图灵完备 [[12]](https://github.com/google/cel-spec)，禁无界循环与递归，正则 `matches()` 绑定线性时间 RE2 引擎（$`O(n)`$）；`kube-apiserver` 限制单次表达式上限 `1,000,000` 步（常规规则仅耗 `50–2,000` 步）、整请求总预算 `10,000,000` 步与 `3 s` 硬截止 [[13]](https://kubernetes.io/docs/reference/using-api/cel/)，单次求值仅需 `15 μs–80 μs`。
+3. **绑定执行层（`0` 网络跳数与 `paramKind` 本地缓存）**：同一策略可按空间绑定 `Deny` / `Warn` / `Audit`，通过 `paramKind` 读取本地 Informer 缓存 CRD，全程 `0` 网络跳数、`0` 外部 Pod 依赖，工作节点全挂亦零死锁。
 
 ### 3.2 生产级原生 CEL 校验与变更策略实战清单
 
@@ -261,12 +261,12 @@ spec:
 
 ### 3.3 原生 CEL、Kyverno 与 OPA Gatekeeper 的能力边界与协同演进
 
-引入原生 CEL 后，准入护栏收敛为**“进程内快路径 + 进程外重 I/O 路径”**双层架构 [[17]](https://kyverno.io/docs/writing-policies/validating-admission-policy/) [[19]](https://open-policy-agent.github.io/gatekeeper/website/docs/validating-admission-policy/)：
+引入原生 CEL 后，准入护栏收敛为“进程内快路径 + 进程外重 I/O 路径”双层架构 [[17]](https://kyverno.io/docs/writing-policies/validating-admission-policy/) [[19]](https://open-policy-agent.github.io/gatekeeper/website/docs/validating-admission-policy/)：
 
 ![字段级准入迁入原生 CEL 仅外调验签保留外置钩子](assets/15-admission-webhook-resilience/fig-06.svg)
 
-- **原生 CEL 准入策略（覆盖 `80%` 字段级护栏）**：仅依赖请求对象（`object`/`oldObject`）、`namespaceObject`、`request.userInfo` 及静态参数 CRD 的规则（禁特权、禁 `NodePort`、锁镜像摘要、补默认上下文）一律下沉原生 CEL，延迟锁在 **`15 μs–80 μs`**，`0` 外部 Pod 免疫死锁。
-- **Kyverno（HTTPS p99 `8 ms–35 ms`）** [[16]](https://kyverno.io/docs/installation/customization/) [[17]](https://kyverno.io/docs/writing-policies/validating-admission-policy/)：强于 **Cosign 镜像签名验签（`verifyImages`）**与新空间资源自动克隆（`generate`）；纯校验策略可直接编译导出为原生 VAP CEL，仅外网验签走 HTTPS Webhook（配 `3` 副本 + 系统豁免）。
+- **原生 CEL 准入策略（覆盖 `80%` 字段级护栏）**：仅依赖请求对象（`object`/`oldObject`）、`namespaceObject`、`request.userInfo` 及静态参数 CRD 的规则（禁特权、禁 `NodePort`、锁镜像摘要、补默认上下文）一律下沉原生 CEL，延迟锁在 `15 μs–80 μs`，`0` 外部 Pod 免疫死锁。
+- **Kyverno（HTTPS p99 `8 ms–35 ms`）** [[16]](https://kyverno.io/docs/installation/customization/) [[17]](https://kyverno.io/docs/writing-policies/validating-admission-policy/)：强于 Cosign 镜像签名验签（`verifyImages`）与新空间资源自动克隆（`generate`）；纯校验策略可直接编译导出为原生 VAP CEL，仅外网验签走 HTTPS Webhook（配 `3` 副本 + 系统豁免）。
 - **OPA Gatekeeper（HTTPS p99 `5 ms–25 ms`）** [[18]](https://open-policy-agent.github.io/gatekeeper/website/docs/exempt-namespaces/) [[19]](https://open-policy-agent.github.io/gatekeeper/website/docs/validating-admission-policy/)：基于 Rego（见 [`SEC-08`](./08-iam-rbac-policy.md)），擅长跨平台策略复用、跨资源缓存校验与 `External Data Provider` 扩展；开启 `K8sNativeValidation` 双引擎后可优先下推 CEL 求值。
 
 ---
@@ -277,7 +277,7 @@ spec:
 
 ### 4.1 四道控制面生命线强制豁免规则（用不可变标签取代手工标签）
 
-自定义标签（如 `webhook-ignore: "true"`）易被 GitOps 误冲掉引爆死锁；`v1.21+` 由 API Server 强制维护不可篡改的内置标签 **`kubernetes.io/metadata.name`** [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/#avoiding-deadlocks-in-self-hosted-webhooks)。外置 `Fail` 钩子必须落实四条硬豁免 [[24]](https://www.cisecurity.org/benchmark/kubernetes)：
+自定义标签（如 `webhook-ignore: "true"`）易被 GitOps 误冲掉引爆死锁；`v1.21+` 由 API Server 强制维护不可篡改的内置标签 `kubernetes.io/metadata.name` [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/#avoiding-deadlocks-in-self-hosted-webhooks)。外置 `Fail` 钩子必须落实四条硬豁免 [[24]](https://www.cisecurity.org/benchmark/kubernetes)：
 
 1. **命名空间硬豁免**：用 `kubernetes.io/metadata.name` `NotIn` 排除 `kube-system`、`kube-public`、`kube-node-lease`、`kyverno`、`gatekeeper-system` 与 `cert-manager`，并在引擎 `Config` / `resourceFilters` 双重声明。
 2. **心跳与发现资源硬豁免**：严禁 `apiGroups: ["*"]` 或 `resources: ["*"]`；显式禁拦 `coordination.k8s.io/leases`、`endpoints`、`endpointslices`、`events`、`tokenreviews` 与 `subjectaccessreviews`。
@@ -302,7 +302,7 @@ spec:
             - { labelSelector: { matchLabels: { app: admission-webhook } }, topologyKey: kubernetes.io/hostname }
 ```
 
-同时绑定 `PodDisruptionBudget`（`minAvailable: 2`），确保节点排水至少保留 `2` 个就绪端点；并将**后台审计扫描 Pod 与实时准入 Pod 拆分为独立 Deployment**，防止周期全量扫描触发内存毛刺连累准入接口。
+同时绑定 `PodDisruptionBudget`（`minAvailable: 2`），确保节点排水至少保留 `2` 个就绪端点；并将后台审计扫描 Pod 与实时准入 Pod 拆分为独立 Deployment，防止周期全量扫描触发内存毛刺连累准入接口。
 
 ### 4.3 准入策略变更的四阶段渐进灰度门禁
 
@@ -310,10 +310,10 @@ spec:
 
 ![准入新规四阶段灰度门禁将线上变更误杀率压至零](assets/15-admission-webhook-resilience/fig-07.svg)
 
-1. **① CI 离线左移（每次 PR 必跑）**：用 `kyverno test` 或 `gator verify` 回放线上历史清单与系统样例，单测通过率 **`100%`** 且耗步远低于 `1,000,000` 步。
-2. **② 静默盘点期（`Audit / Ignore`，`7 d`）**：线上 `0` 阻断，违例写入 `PolicyReport`，观察满 **`7 d`** 确认系统组件 **`0` 误报**并识别存量债务。
-3. **③ 终端告警期（`Warn`，HTTP `299`，`7 d`）**：返回 HTTP `299 Warning` 在 `kubectl` 与流水线打印黄字告警，要求增量发布连续 **`7 d`** 违例告警归 **`0`**。
-4. **④ 金丝雀转强拦（`Enforce / Deny`，`24 h` 金丝雀后全量）**：单业务空间烘烤 **`24 h`**，确认 **p99 `< 50 ms`** 且误杀率 **`0%`** 后推向全量生产空间：
+1. **① CI 离线左移（每次 PR 必跑）**：用 `kyverno test` 或 `gator verify` 回放线上历史清单与系统样例，单测通过率 `100%` 且耗步远低于 `1,000,000` 步。
+2. **② 静默盘点期（`Audit / Ignore`，`7 d`）**：线上 `0` 阻断，违例写入 `PolicyReport`，观察满 `7 d` 确认系统组件 `0` 误报并识别存量债务。
+3. **③ 终端告警期（`Warn`，HTTP `299`，`7 d`）**：返回 HTTP `299 Warning` 在 `kubectl` 与流水线打印黄字告警，要求增量发布连续 `7 d` 违例告警归 `0`。
+4. **④ 金丝雀转强拦（`Enforce / Deny`，`24 h` 金丝雀后全量）**：单业务空间烘烤 `24 h`，确认 p99 `< 50 ms` 且误杀率 `0%` 后推向全量生产空间：
 
 ```bash
 kyverno apply ./policies/require-digest.yaml --resource ./snapshots/prod-deployments.yaml --policy-report
@@ -332,25 +332,25 @@ gator test --filename=./gatekeeper/templates/ --filename=./gatekeeper/constraint
 
 ![未豁免系统空间的 Fail 钩子在 180 s 内锁死集群](assets/15-admission-webhook-resilience/fig-08.svg)
 
-- **`0–2 min`（副本双双离线）**：升级并发排空两台宿主机，`2` 个副本同时终止致 Service 剩 **`0` 端点**；`ReplicaSet` 新建 Pod 被自身 `Fail` 规则拒单，死锁咬合。
-- **`1–3 min`（`180 s` 队列打爆）**：`50 QPS` 变更与心跳撞上 `10 s` 超时，挂起数冲至 **`500`**，在第 **`3 min`（`180 s`）** 打穿 **`200`** 并发上限，全局返回 HTTP **`429`**。
+- **`0–2 min`（副本双双离线）**：升级并发排空两台宿主机，`2` 个副本同时终止致 Service 剩 `0` 端点；`ReplicaSet` 新建 Pod 被自身 `Fail` 规则拒单，死锁咬合。
+- **`1–3 min`（`180 s` 队列打爆）**：`50 QPS` 变更与心跳撞上 `10 s` 超时，挂起数冲至 `500`，在第 `3 min`（`180 s`） 打穿 `200` 并发上限，全局返回 HTTP `429`。
 - **`2–8 min`（`Lease` 断流雪崩）**：节点 `Lease` 续期与 `kube-system` CNI 创建受阻，节点批量变 `NotReady` 触发重调度洪流，反过来死顶 `200` 队列上限。
-- **`6–12 min`（破窗与加固）**：第 `6 min` SRE 穿透拥塞 `patch` 切 `Ignore` 破锁；第 **`8 min`** 队列排空、恢复 **`3` 副本反亲和**就绪；第 **`9 min`** 至 **`12 min`** 补齐 `kubernetes.io/metadata.name` 豁免、剔除 `leases` 并压超时至 `3 s` 后切回 `Fail`。
+- **`6–12 min`（破窗与加固）**：第 `6 min` SRE 穿透拥塞 `patch` 切 `Ignore` 破锁；第 `8 min` 队列排空、恢复 `3` 副本反亲和就绪；第 `9 min` 至 `12 min` 补齐 `kubernetes.io/metadata.name` 豁免、剔除 `leases` 并压超时至 `3 s` 后切回 `Fail`。
 
 ### 5.2 复盘二：托管私有集群防火墙黑洞与 `cert-manager` 选主租约双锁
 
 1. **GKE / EKS / AKS 私有集群防火墙黑洞** [[5]](https://cloud.google.com/kubernetes-engine/docs/how-to/optimize-webhooks) [[20]](https://aws.github.io/aws-eks-best-practices/reliability/docs/controlplane/) [[21]](https://learn.microsoft.com/en-us/troubleshoot/azure/azure-kubernetes/error-code-admission-webhook-denied)：托管控制面默认仅放通工作节点 `443` 与 `10250` 端口；当第三方 Webhook 容器监听 `8443`/`9443` 时，DNAT 后流量被安全组静默 `DROP`，每次请求挂满 `10 s` 报 `context deadline exceeded`。上线前必须实测控制面 CIDR 到 `targetPort` 的双向连通性。
-2. **`cert-manager` `cainjector` 租约与 `caBundle` 死锁** [[7]](https://cert-manager.io/docs/concepts/webhook/)：冷启动重签 Webhook `Secret` 后，`cainjector` 需在 `kube-system` 获取 `Lease` 才能将新根证书刷入 `caBundle`；若宽泛钩子拦住 `kube-system`，`cainjector` 失锁而 `kube-apiserver` 持旧根证书报 `x509: certificate signed by unknown authority` 拒单。必须监控证书剩余寿命 **`> 720 h`（`30 d`）**（见 [`SEC-04`](./04-cert-rotation-outages.md)）并永久豁免选主租约。
+2. **`cert-manager` `cainjector` 租约与 `caBundle` 死锁** [[7]](https://cert-manager.io/docs/concepts/webhook/)：冷启动重签 Webhook `Secret` 后，`cainjector` 需在 `kube-system` 获取 `Lease` 才能将新根证书刷入 `caBundle`；若宽泛钩子拦住 `kube-system`，`cainjector` 失锁而 `kube-apiserver` 持旧根证书报 `x509: certificate signed by unknown authority` 拒单。必须监控证书剩余寿命 `> 720 h`（`30 d`）（见 [`SEC-04`](./04-cert-rotation-outages.md)）并永久豁免选主租约。
 
 ### 5.3 五分钟准入阻塞与集群自锁应急排障决策树
 
-收到准入超时或全局 HTTP `429` 告警时，按三分支决策树在 **`5 min`** 内定界破窗：
+收到准入超时或全局 HTTP `429` 告警时，按三分支决策树在 `5 min` 内定界破窗：
 
 ![准入控制阻塞或集群死锁五分钟应急排障决策树](assets/15-admission-webhook-resilience/fig-09.svg)
 
 - **Webhook 存活 Pod 数为 `0`** → 临时 `patch` 切为 `Ignore` 破锁拉起 `3` 副本与 CNI，补齐 `kubernetes.io/metadata.name` 系统空间不可变标签豁免并剔除 `leases` 后切回 `Fail`。
-- **报 `unknown authority` 错** → 核查 `kube-system` `Lease` 是否被拦以恢复 `cainjector` 选主，必要时从 `Secret` 手工回填根证书至 `caBundle` 并确认剩余寿命 **`> 720 h`**。
-- **端点存活但耗时逼近 `10 s`** → 收紧 `timeoutSeconds` 至 **`3 s`** 将挂起数由 **`500`** 压至 **`150`** 保住 `200` 并发池，并将字段规则热迁原生 CEL（**`15 μs–80 μs`** 内存求值）。
+- **报 `unknown authority` 错** → 核查 `kube-system` `Lease` 是否被拦以恢复 `cainjector` 选主，必要时从 `Secret` 手工回填根证书至 `caBundle` 并确认剩余寿命 `> 720 h`。
+- **端点存活但耗时逼近 `10 s`** → 收紧 `timeoutSeconds` 至 `3 s` 将挂起数由 `500` 压至 `150` 保住 `200` 并发池，并将字段规则热迁原生 CEL（`15 μs–80 μs` 内存求值）。
 
 ---
 
