@@ -2,7 +2,7 @@
   "type": "table",
   "title": "模型供应链四大失陷向量穿透解析器与令牌边界",
   "subtitle": "从反序列化字节码、C++ 解析器堆溢出到远程动态代码与读写令牌泄露的真实攻击面",
-  "source": "来源：CVE-2024-34359、CVE-2024-3660 与 Hugging Face 安全公告汇总",
+  "source": "来源：CVE-2024-21802、CVE-2024-3660 与 Hugging Face 安全公告汇总",
   "columns": [
     "失陷向量",
     "触发入口",
@@ -21,7 +21,7 @@
     [
       "C++ 解析器溢出",
       "GGUF / ONNX 头解析",
-      { "text": "llama.cpp CVE-2024-34359", "tone": "risk" },
+      { "text": "llama.cpp CVE-2024-21802", "tone": "risk" },
       "篡改 n_dims 触发堆写越界",
       { "text": "沙箱解析 + 边界预检", "tone": "good", "bold": true }
     ],

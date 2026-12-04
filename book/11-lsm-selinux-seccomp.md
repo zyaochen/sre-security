@@ -6,11 +6,11 @@
 
 ## 导读 · 先给结论
 
-把单容器失守后的爆炸半径封死在内核边界内，必须沿“能访问哪些内核客体”与“能调用哪些内核函数”两条正交轴同时收口：
+把单容器失守后的爆炸半径封死在内核边界内，需沿“能访问哪些内核客体”与“能调用哪些内核函数”两条正交轴同时收口：
 
 1. **LSM 钩子嵌在内核对象解引用前，对 `UID 0` 实施不可绕过的一票否决**：x86_64 Linux 暴露约 `350+` 个系统调用，内核在 VFS `inode`、套接字与任务控制块上布设 `220+` 个 `security_*` 钩子 [[1]](https://www.usenix.org/legacy/event/sec02/full_papers/wright/wright.pdf) [[2]](https://docs.kernel.org/security/lsm-development.html)。请求先过 DAC 预检，再串行遍历 `security_hook_heads` 挂载模块；依托访问向量缓存（AVC），SELinux 热路径命中耗时 `< 50 ns`，任一模块拒绝即返回 `-13`（`-EACCES`）。
-2. **SELinux 靠 `inode` 标签与 MCS 双范畴隔离 `523,776` 个容器，百万文件卷卡死 `600 s` 靠 `seLinuxMount` 根治**：`container-selinux` 将普通容器锁在 `container_t`，并从 `1,024` 个范畴中抽取两个（如 `s0:c123,c456`）生成 $`\binom{1024}{2} = 523,776`$ 种唯一组合，阻断跨读隔壁容器卷（`s0:c789,c012`）与宿主机 `shadow_t` [[6]](https://github.com/containers/container-selinux) [[7]](https://www.redhat.com/en/blog/itty-bitty-containers-selinux)。对含 `1,000,000` 个小文件的云盘卷启用 `ReadWriteOncePod` + `seLinuxMount`（`mount -o context=...`），可将挂载耗时从 `600 s` 压至 `0.15 s`，提速 `4,000` 倍 [[8]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-storage/1710-selinux-relabeling)。
-3. **Seccomp-BPF 默认封禁 `44+` 个高危调用，未知新系统调用必须返 `ENOSYS (-38)`**：`RuntimeDefault` 经 JIT BPF 字节码（`< 20 ns`）拦截 `kexec_load`、`bpf`、`userfaultfd`、`keyctl`、`unshare` 等 `44+` 个提权入口，仅放行约 `300+` 个稳态调用 [[14]](https://docs.docker.com/engine/security/seccomp/)。定制白名单对未知新调用必须返 `ENOSYS (-38)`，否则 `glibc 2.34` 探测 `clone3 (435)` 收到 `EPERM (-1)` 会放弃回退 `clone (56)` 直接导致 JVM 崩溃 [[15]](https://github.com/moby/moby/pull/42681)。
+2. **SELinux 靠 `inode` 标签与 MCS 双范畴隔离 `523,776` 个容器，百万文件卷卡死 `600 s` 靠 `seLinuxMount` 消除**：`container-selinux` 将普通容器锁在 `container_t`，并从 `1,024` 个范畴中抽取两个（如 `s0:c123,c456`）生成 $`\binom{1024}{2} = 523,776`$ 种唯一组合，阻断跨读隔壁容器卷（`s0:c789,c012`）与宿主机 `shadow_t` [[6]](https://github.com/containers/container-selinux) [[7]](https://www.redhat.com/en/blog/why-you-should-be-using-multi-category-security-your-linux-containers)。对含 `1,000,000` 个小文件的云盘卷启用 `ReadWriteOncePod` + `seLinuxMount`（`mount -o context=...`），可将挂载耗时从 `600 s` 压至 `0.15 s`，提速 `4,000` 倍 [[8]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-storage/1710-selinux-relabeling)。
+3. **Seccomp-BPF 默认封禁 `44+` 个高危调用，未知新系统调用需返 `ENOSYS (-38)`**：`RuntimeDefault` 经 JIT BPF 字节码（`< 20 ns`）拦截 `kexec_load`、`bpf`、`userfaultfd`、`keyctl`、`unshare` 等 `44+` 个提权入口，仅放行约 `300+` 个稳态调用 [[14]](https://docs.docker.com/engine/security/seccomp/)。定制白名单对未知新调用须返回 `ENOSYS (-38)`，否则 `glibc 2.34` 探测 `clone3 (435)` 收到 `EPERM (-1)` 会放弃回退 `clone (56)` 直接导致 JVM 崩溃 [[15]](https://github.com/moby/moby/pull/42681)。
 4. **Landlock 让普通进程免特权自锁目录与 TCP 端口**：Linux `5.13` 至 `6.10`（ABI `v1`–`v5`，其中 Linux `6.7` ABI `v4` 补齐 TCP `bind`/`connect` 端口控制）的 Landlock LSM [[19]](https://docs.kernel.org/userspace-api/landlock.html) [[20]](https://landlock.io/)，允许进程置位 `PR_SET_NO_NEW_PRIVS` 后叠加最多 `64` 层单调递减规则集，在初始化完成后自断后路。
 
 ---
@@ -25,7 +25,7 @@ Linux Security Modules（LSM） 框架 [[1]](https://www.usenix.org/legacy/event
 
 ![LSM 钩子在 DAC 通过后执行不可绕过的内核裁决](assets/11-lsm-selinux-seccomp/fig-01.svg)
 
-以 `openat()` 打开文件为例，内核 `path_openat()` 严格执行三步流水线：
+以 `openat()` 打开文件为例，内核 `path_openat()` 执行三步流水线：
 
 1. **内核对象锁定防 TOCTOU**：VFS 先将路径拷入内核并解析出真实 `struct inode *` 指针。困扰用户态代理或 `kprobe` 参数嗅探的检查时与使用时竞态（TOCTOU）（见 [`SEC-12`](./12-ebpf-runtime-detection.md)）在 LSM 层天然失效，因为钩子直接查验即将被解引用的内核对象本尊 [[1]](https://www.usenix.org/legacy/event/sec02/full_papers/wright/wright.pdf)。
 2. **传统 DAC 先行过滤**：先调 `inode_permission()` 检查 `UID/GID`、`rwx` 与 Capabilities；DAC 拒绝则直接短路返回 `-EACCES`，避免无效请求污染 MAC 审计日志。
@@ -72,14 +72,14 @@ awk 'NR>1 {l+=$1; h+=$2; m+=$3} END {printf "lookups=%d hit_rate=%.4f%%\n", l, h
 
 ### 2.1 SELinux 类型强制（TE）与多范畴安全（MCS）的 `523,776` 组隔离算术
 
-SELinux 为进程和文件赋予 `user:role:type:level` 四段式标签（持久化在 `inode` 的 `security.selinux` 扩展属性中）[[5]](https://github.com/SELinuxProject/selinux-notebook)。[`container-selinux`](https://github.com/containers/container-selinux) [[6]](https://github.com/containers/container-selinux) 用两道正交防线锁死容器 [[7]](https://www.redhat.com/en/blog/itty-bitty-containers-selinux)：
+SELinux 为进程和文件赋予 `user:role:type:level` 四段式标签（持久化在 `inode` 的 `security.selinux` 扩展属性中）[[5]](https://github.com/SELinuxProject/selinux-notebook)。[`container-selinux`](https://github.com/containers/container-selinux) [[6]](https://github.com/containers/container-selinux) 用两道正交防线隔离容器 [[7]](https://www.redhat.com/en/blog/why-you-should-be-using-multi-category-security-your-linux-containers)：
 
 ![SELinux MCS 双范畴标签将逃逸进程锁死在同容器卷](assets/11-lsm-selinux-seccomp/fig-02.svg)
 
 1. **类型强制（TE 保卫宿主机，`spc_t` 特权豁免是红线）**：普通容器进程运行在 `container_t` 域，仅允许读写标为 `container_file_t` 的镜像层与容器卷；宿主机 `/etc/shadow`（`shadow_t`）、容器运行时套接字（`container_var_run_t`）及宿主机 `/usr/bin/runc`（`container_runtime_exec_t` / `bin_t`）均对 `container_t` 封死写权限乃至读权限。一旦 Pod 开启 `privileged: true`，进程域会切换为超级特权容器 `spc_t`，直接豁免全部 TE 隔离 [[6]](https://github.com/containers/container-selinux)。
-2. **多范畴安全（MCS 隔离同机容器）**：为防止同属 `container_t` 的容器 A 偷读容器 B 的 `container_file_t` 卷，SELinux 在 `s0` 等级下定义 `c0..c1023` 共 $`1,024`$ 个范畴，通过 `mlsconstrain` 强制主体与客体的范畴集合完全一致 [[5]](https://github.com/SELinuxProject/selinux-notebook) [[7]](https://www.redhat.com/en/blog/itty-bitty-containers-selinux)。运行时为每个新 Pod 无放回随机抽取两个范畴（如容器 A 赋 `s0:c123,c456`，容器 B 赋 `s0:c789,c012`），单节点正交双范畴组合上限为：
+2. **多范畴安全（MCS 隔离同机容器）**：为防止同属 `container_t` 的容器 A 偷读容器 B 的 `container_file_t` 卷，SELinux 在 `s0` 等级下定义 `c0..c1023` 共 $`1,024`$ 个范畴，通过 `mlsconstrain` 要求主体与客体的范畴集合完全一致 [[5]](https://github.com/SELinuxProject/selinux-notebook) [[7]](https://www.redhat.com/en/blog/why-you-should-be-using-multi-category-security-your-linux-containers)。运行时为每个新 Pod 无放回随机抽取两个范畴（如容器 A 赋 `s0:c123,c456`，容器 B 赋 `s0:c789,c012`），单节点正交双范畴组合上限为：
    $$C_{\text{MCS}} = \binom{1024}{2} = \frac{1024 \times 1023}{2} = 523,776$$
-   持 `s0:c123,c456` 的逃逸进程既过不了 `shadow_t:s0` 的 TE 检查，也在触碰隔壁卷 `s0:c789,c012` 时因范畴失配被当场拒以 `-13`（`-EACCES`）：
+   持 `s0:c123,c456` 的逃逸进程既过不了 `shadow_t:s0` 的 TE 检查，也在触碰隔壁卷 `s0:c789,c012` 时因范畴失配被拒以 `-13`（`-EACCES`）：
 
 ```bash
 getenforce && ps -efZ | grep -E 'nginx|postgres' | head -n 2
@@ -92,12 +92,12 @@ getenforce && ps -efZ | grep -E 'nginx|postgres' | head -n 2
 
 由于 Pod 重建后分配的 MCS 范畴动态变化，传统运行时挂载持久卷（对应 `:z` / `:Z`）默认递归遍历全盘文件逐一调用 `lsetxattr` 重写 `inode` 标签 [[8]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-storage/1710-selinux-relabeling)。当模型检查点或缓存卷包含 $`N_{\text{files}} = 1,000,000`$ 个小文件时，按 $`T_{\text{relabel}} = N_{\text{files}} / \text{IOPS}_{\text{xattr}}`$ 核算：
 
-- **网络云盘递归 `relabel (:Z)`**：受限于约 `1,667 files/s` 的元数据刷盘速率，遍历耗时达 `600 s`（`10 min`），直接冲破 kubelet 默认卷挂载超时线 `120 s`，导致 Pod 死循环卡在 `ContainerCreating`；
+- **网络云盘递归 `relabel (:Z)`**：受限于约 `1,667 files/s` 的元数据刷盘速率，遍历耗时达 `600 s`（`10 min`），超出 kubelet 默认卷挂载超时线 `120 s`，导致 Pod 反复卡在 `ContainerCreating`；
 - **本地 NVMe 递归 `lsetxattr`**：按 `11,765 files/s` 仍需 `85 s`；注意 `fsGroupChangePolicy: OnRootMismatch` 仅跳过 DAC `chown`，不会跳过 SELinux 递归打标 [[8]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-storage/1710-selinux-relabeling) [[9]](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)。
 
 ![seLinuxMount 挂载直赋标签省掉百万文件 600 s 遍历](assets/11-lsm-selinux-seccomp/fig-03.svg)
 
-Kubernetes `KEP-1710`（`SELinuxMountReadWriteOncePod` / `SELinuxMount`）[[8]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-storage/1710-selinux-relabeling) 用内核级挂载参数 `mount -o context="system_u:object_r:container_file_t:s0:c123,c456"` 彻底省掉磁盘遍历：内核直接在内存超级块上覆盖整棵树的 SID（`0` 次 `lsetxattr` 写盘），将 `1,000,000` 个文件的挂载耗时从 `600 s` 压至 `0.15 s`，提速 `4,000` 倍（远优于人工写死 `seLinuxOptions` 预打标静态卷的 `1.2 s`）。因同一底层超级块不能以冲突 `context=` 二次挂载，需声明 `ReadWriteOncePod` 与 `seLinuxChangePolicy: MountOption` [[9]](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)：
+Kubernetes `KEP-1710`（`SELinuxMountReadWriteOncePod` / `SELinuxMount`）[[8]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-storage/1710-selinux-relabeling) 用内核级挂载参数 `mount -o context="system_u:object_r:container_file_t:s0:c123,c456"` 省掉磁盘遍历：内核直接在内存超级块上覆盖整棵树的 SID（`0` 次 `lsetxattr` 写盘），将 `1,000,000` 个文件的挂载耗时从 `600 s` 压至 `0.15 s`，提速 `4,000` 倍（优于人工写死 `seLinuxOptions` 预打标静态卷的 `1.2 s`）。因同一底层超级块不能以冲突 `context=` 二次挂载，需声明 `ReadWriteOncePod` 与 `seLinuxChangePolicy: MountOption` [[9]](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)：
 
 ```yaml
 apiVersion: v1
@@ -158,13 +158,13 @@ profile k8s-nginx-hardened flags=(attach_disconnected,mediate_deleted) {
 
 ![SELinux 绑 inode 防绕过而 AppArmor 按路径易维护](assets/11-lsm-selinux-seccomp/fig-04.svg)
 
-对比三者边界：① 防链接绕过：SELinux 标签焊在 `inode` 上，创建硬链接或重命名目录存在 `0` 路径混淆绕过风险；AppArmor 按路径匹配，可写目录若漏配 `link` 约束可能被硬链接借道访问同盘 `inode`；② 容器间横向隔离：SELinux MCS 原生切出 `523,776` 个互斥域，而 AppArmor 默认共享同一 `container-default`；③ 运维门槛：AppArmor 语法直观且支持 `aa-complain` 单配置灰度，适合快速定制应用边界。但二者均位于系统调用进入内核子系统之后——要防住内核入口自身的内存破坏漏洞，必须在系统调用最前端直接裁剪接口。
+对比三者边界：① 防链接绕过：SELinux 标签焊在 `inode` 上，创建硬链接或重命名目录存在 `0` 路径混淆绕过风险；AppArmor 按路径匹配，可写目录若漏配 `link` 约束可能被硬链接借道访问同盘 `inode`；② 容器间横向隔离：SELinux MCS 原生切出 `523,776` 个互斥域，而 AppArmor 默认共享同一 `container-default`；③ 运维门槛：AppArmor 语法直观且支持 `aa-complain` 单配置灰度，适合快速定制应用边界。但二者均位于系统调用进入内核子系统之后——要防住内核入口自身的内存破坏漏洞，需在系统调用最前端直接裁剪接口。
 
 ---
 
 ## 第 3 章 · Seccomp-BPF 系统调用裁剪：封禁 `44+` 高危入口、`ENOSYS` 兼容故障复盘与 SPO 自动录制
 
-x86_64 Linux 内核暴露约 `350+` 个系统调用，而常规 Go/Java/Rust 微服务终生仅用到 `60–90` 个；余下两百多个陈旧或管理接口潜伏着大量内核内存破坏漏洞。Seccomp-BPF [[12]](https://docs.kernel.org/userspace-api/seccomp_filter.html) [[13]](https://lwn.net/Articles/656307/) 的作用是在进入具体内核服务例程之前，直接把用不着的系统调用焊死在入口处。
+x86_64 Linux 内核暴露约 `350+` 个系统调用，而常规 Go/Java/Rust 微服务终生仅用到 `60–90` 个；余下两百多个陈旧或管理接口潜伏着大量内核内存破坏漏洞。Seccomp-BPF [[12]](https://docs.kernel.org/userspace-api/seccomp_filter.html) [[13]](https://lwn.net/Articles/656307/) 的作用是在进入具体内核服务例程之前，直接把用不着的系统调用拦截在入口处。
 
 ### 3.1 `__secure_computing` 内核入口、`< 20 ns` 过滤开销与 `RuntimeDefault` 封禁拆解
 
@@ -179,26 +179,26 @@ struct seccomp_data {
 };
 ```
 
-两条安全边界缺一不可：① 过滤器首条指令必须校验 `arch`（防止攻击者用 `int $0x80` 切 IA-32 调用号错位绕过）[[12]](https://docs.kernel.org/userspace-api/seccomp_filter.html)；② BPF 不能解引用用户态字符串指针（否则多线程改写内存即可完成 TOCTOU 绕过 [[13]](https://lwn.net/Articles/656307/)），路径级控制须交由 LSM 或 Landlock。JIT 字节码单次判定耗时 `< 20 ns`（按 `ebpf_budget` 在 `64` 核节点 `2,000,000 events/s` 下仅占整机 CPU 的 `0.06%`）。
+两条安全边界缺一不可：① 过滤器首条指令须校验 `arch`（防止攻击者用 `int $0x80` 切 IA-32 调用号错位绕过）[[12]](https://docs.kernel.org/userspace-api/seccomp_filter.html)；② BPF 不能解引用用户态字符串指针（否则多线程改写内存即可完成 TOCTOU 绕过 [[13]](https://lwn.net/Articles/656307/)），路径级控制交由 LSM 或 Landlock。JIT 字节码单次判定耗时 `< 20 ns`（按 `ebpf_budget` 在 `64` 核节点 `2,000,000 events/s` 下仅占整机 CPU 的 `0.06%`）。
 
 ![RuntimeDefault 封禁 44+ 高危调用切掉内核提权主入口](assets/11-lsm-selinux-seccomp/fig-05.svg)
 
-容器运行时 `RuntimeDefault` 白名单 [[14]](https://docs.docker.com/engine/security/seccomp/) [[18]](https://kubernetes.io/docs/tutorials/security/seccomp/) 放行约 `300+` 个稳态调用，按权能门控 `chown`/`setuid`/`chroot` 等管理调用，并将 `44+` 个高危调用硬封禁：
+容器运行时 `RuntimeDefault` 白名单 [[14]](https://docs.docker.com/engine/security/seccomp/) [[18]](https://kubernetes.io/docs/tutorials/security/seccomp/) 放行约 `300+` 个稳态调用，按权能门控 `chown`/`setuid`/`chroot` 等管理调用，并将 `44+` 个高危调用封禁：
 
 - **内核热替换与驱动注入**：封禁 `kexec_load`、`kexec_file_load`、`init_module`、`finit_module`、`delete_module`，阻断加载恶意内核模块。
 - **内核竞态漏洞“时间暂停器”**：封禁 `userfaultfd`、`bpf`、`perf_event_open`。攻击者常借 `userfaultfd` 在 `copy_from_user()` 缺页时挂起内核线程数秒以稳定触发 UAF 堆喷 [[24]](https://www.willsroot.io/2022/01/cve-2022-0185.html)。
-- **嵌套名字空间提权跳板**：封禁 `unshare`、带 `CLONE_NEW*` 的 `clone`、`mount`、`umount2`、`pivot_root`、`keyctl`、`add_key` [[14]](https://docs.docker.com/engine/security/seccomp/)，防止非特权容器自建 `CLONE_NEWUSER` 白拿局部 `CAP_SYS_ADMIN` 触发内核子系统漏洞。
+- **嵌套名字空间提权跳板**：封禁 `unshare`、带 `CLONE_NEW*` 的 `clone`、`mount`、`umount2`、`pivot_root`、`keyctl`、`add_key` [[14]](https://docs.docker.com/engine/security/seccomp/)，防止非特权容器自建 `CLONE_NEWUSER` 取得局部 `CAP_SYS_ADMIN` 触发内核子系统漏洞。
 - **宿主状态篡改**：封禁 `settimeofday`、`clock_settime`、`swapon`、`swapoff`、`acct`、`quotactl`、`ioperm`、`iopl`。
 
-注意 Kubernetes 默认曾长期保持 `Unconfined`；生产节点必须在 kubelet 配置开启 `seccompDefault: true`，或在 Pod Spec 显式声明 `seccompProfile.type: RuntimeDefault` [[18]](https://kubernetes.io/docs/tutorials/security/seccomp/)。
+注意 Kubernetes 默认曾长期保持 `Unconfined`；生产节点宜在 kubelet 配置开启 `seccompDefault: true`，或在 Pod Spec 显式声明 `seccompProfile.type: RuntimeDefault` [[18]](https://kubernetes.io/docs/tutorials/security/seccomp/)。
 
 ### 3.2 `EPERM (-1)` 与 `ENOSYS (-38)` 兼容事故复盘：为什么 `glibc 2.34` 调 `clone3` 会撞崩 JVM
 
-2021 年众多团队将容器基础镜像升至 Ubuntu `21.10` / `22.04`（内置 `glibc 2.34` [[16]](https://sourceware.org/pipermail/libc-alpha/2021-August/129718.html)）后，在 Docker `< 20.10.9` 节点上启动 OpenJDK 或 Node.js 瞬间抛 `pthread_create failed (EPERM)` 崩溃：
+2021 年不少团队将容器基础镜像升至 Ubuntu `21.10` / `22.04`（内置 `glibc 2.34` [[16]](https://sourceware.org/pipermail/libc-alpha/2021-August/129718.html)）后，在 Docker `< 20.10.9` 节点上启动 OpenJDK 或 Node.js 随即抛出 `pthread_create failed (EPERM)` 崩溃：
 
 ![未知系统调用返 ENOSYS 才能触发 glibc 回退路径](assets/11-lsm-selinux-seccomp/fig-06.svg)
 
-根因在于未知系统调用的错误码契约失配 [[15]](https://github.com/moby/moby/pull/42681)：`glibc 2.34` 的 `pthread_create()` 优先探测新接口 `clone3 (435)`，约定仅当收到 `ENOSYS (-38)`（内核未实现）时才自动回退旧接口 `clone (56)` [[16]](https://sourceware.org/pipermail/libc-alpha/2021-August/129718.html)。旧版白名单顶层默认返回 `EPERM (-1)`（权限拒绝）且未收录 `clone3 (435)`，导致 `glibc 2.34` 放弃回退直接报错退出。自 Moby PR `#42681` [[15]](https://github.com/moby/moby/pull/42681) 起，定制白名单必须遵守双错误码规范——顶层未知调用设 `defaultErrnoRet: 38`（`ENOSYS`），仅对已知高危调用显式设 `errnoRet: 1`（`EPERM`）：
+根因在于未知系统调用的错误码契约失配 [[15]](https://github.com/moby/moby/pull/42681)：`glibc 2.34` 的 `pthread_create()` 优先探测新接口 `clone3 (435)`，约定仅当收到 `ENOSYS (-38)`（内核未实现）时才自动回退旧接口 `clone (56)` [[16]](https://sourceware.org/pipermail/libc-alpha/2021-August/129718.html)。旧版白名单顶层默认返回 `EPERM (-1)`（权限拒绝）且未收录 `clone3 (435)`，导致 `glibc 2.34` 放弃回退直接报错退出。自 Moby PR `#42681` [[15]](https://github.com/moby/moby/pull/42681) 起，定制白名单需遵守双错误码规范——顶层未知调用设 `defaultErrnoRet: 38`（`ENOSYS`），仅对已知高危调用显式设 `errnoRet: 1`（`EPERM`）：
 
 ```json
 {
@@ -235,7 +235,7 @@ struct seccomp_data {
 
 ### 3.3 基于 Security Profiles Operator（SPO）的零手写录制与 `7 d` 灰度闭环
 
-对公网网关与高危解析器，可借助 Security Profiles Operator（SPO）[[17]](https://security-profiles-operator.sigs.k8s.io/) 将允许调用从 `300+` 进一步收敛至约 `65` 个：
+对公网网关与高危解析器，可借助 Security Profiles Operator（SPO）[[17]](https://github.com/kubernetes-sigs/security-profiles-operator) 将允许调用从 `300+` 进一步收敛至约 `65` 个：
 
 ![SPO 录制灰度闭环将业务白名单收敛至 65 个调用](assets/11-lsm-selinux-seccomp/fig-07.svg)
 
@@ -254,7 +254,7 @@ spec:
 ```
 
 2. **聚合生成 CRD**：结束录制后自动去重生成约 `65` 个调用的 `SeccompProfile` 对象。
-3. **`7 d` 仅记录灰度**：先设 `SCMP_ACT_LOG` 在生产观察 `7 d` 完整周期 [[12]](https://docs.kernel.org/userspace-api/seccomp_filter.html) [[17]](https://security-profiles-operator.sigs.k8s.io/)，补齐低频定时任务调用。
+3. **`7 d` 仅记录灰度**：先设 `SCMP_ACT_LOG` 在生产观察 `7 d` 完整周期 [[12]](https://docs.kernel.org/userspace-api/seccomp_filter.html) [[17]](https://github.com/kubernetes-sigs/security-profiles-operator)，补齐低频定时任务调用。
 4. **同步强拦截**：切换为 `SCMP_ACT_ERRNO`（`defaultErrnoRet: 38`）同步至节点 `/var/lib/kubelet/seccomp/operator/`，实现 `0` 误杀上线。
 
 ---
@@ -316,17 +316,19 @@ int lock_down_worker(void) {
 
 ## 第 5 章 · 纵深防御逃逸拦截复盘与线上拒绝报错五分钟归因
 
-### 5.1 公开容器逃逸漏洞的纵深阻断复盘（`CVE-2019-5736` 与 `CVE-2022-0185`）
+### 5.1 容器逃逸与业务入侵的纵深阻断复盘（`CVE-2019-5736` 与 `CVE-2022-0185`）
 
-复盘两起里程碑式容器逃逸漏洞，可见多层内核防线如何在未打补丁前盲防 0-day：
+> 说明：本节 1–2 为公开披露的容器与内核漏洞（`CVE-2019-5736`、`CVE-2022-0185`），3 按 Landlock 与 SELinux MCS 隔离机制构造，路径与端口为示意。
 
-1. **`CVE-2019-5736`（`runc` `/proc/self/exe` 宿主机二进制覆写）**[[22]](https://nvd.nist.gov/vuln/detail/CVE-2019-5736)：恶意容器将入口指向 `#!/proc/self/exe`，趁宿主机 `runc` 进入容器名字空间时通过 `/proc/<runc-pid>/fd` 以写模式覆盖宿主机 `/usr/bin/runc`。在开启 SELinux Enforcing 的节点上，容器处于 `container_t` 而宿主机 `runc` 标为 `container_runtime_exec_t` [[6]](https://github.com/containers/container-selinux)，`security_file_open` 钩子当场拒绝 `write` 并返回 `-13`（`AVC denied`），零补丁截断逃逸。
-2. **`CVE-2022-0185`（Linux `fsconfig` `4 KiB` 内核堆越界写）**[[23]](https://nvd.nist.gov/vuln/detail/CVE-2022-0185) [[24]](https://www.willsroot.io/2022/01/cve-2022-0185.html)：`legacy_parse_param()` 无符号整数回绕可篡改内核 `modprobe_path` 逃逸，但入口要求 `CAP_SYS_ADMIN`。公开 Exploit 必须先调 `unshare(CLONE_NEWUSER | CLONE_NEWNS)` 自建用户名字空间骗取局部权能，再借 `userfaultfd` 稳定堆布局 [[24]](https://www.willsroot.io/2022/01/cve-2022-0185.html)。开启 Seccomp `RuntimeDefault` 后，`unshare` 与 `userfaultfd` 在系统调用入口直接被拒以 `EPERM (-1)`，连漏洞函数首行代码都无法触达。
-3. **业务层 RCE 横向渗透拦截**：即便攻击者利用应用反序列化接管进程，Landlock ABI `v4` 封死除 `5432` 外的全部外连端口（阻断访问 `169.254.169.254:80` 元数据与 `4444` 反弹连接）及 `/srv/www` 外的 ServiceAccount Token 读取，配合 SELinux MCS 保护同机其他容器卷，将失陷半径锁死在空壳进程内。
+复盘两起公开容器逃逸漏洞与业务层入侵场景，可见多层内核防线如何在未打补丁前拦截未知利用：
+
+1. **`CVE-2019-5736`（`runc` `/proc/self/exe` 宿主机二进制覆写）**[[22]](https://nvd.nist.gov/vuln/detail/cve-2019-5736)：恶意容器将入口指向 `#!/proc/self/exe`，趁宿主机 `runc` 进入容器名字空间时通过 `/proc/<runc-pid>/fd` 以写模式覆盖宿主机 `/usr/bin/runc`。在开启 SELinux Enforcing 的节点上，容器处于 `container_t` 而宿主机 `runc` 标为 `container_runtime_exec_t` [[6]](https://github.com/containers/container-selinux)，`security_file_open` 钩子拒绝 `write` 并返回 `-13`（`AVC denied`），零补丁阻断逃逸。
+2. **`CVE-2022-0185`（Linux `fsconfig` `4 KiB` 内核堆越界写）**[[23]](https://nvd.nist.gov/vuln/detail/cve-2022-0185) [[24]](https://www.willsroot.io/2022/01/cve-2022-0185.html)：`legacy_parse_param()` 无符号整数回绕可篡改内核 `modprobe_path` 逃逸，但入口要求 `CAP_SYS_ADMIN`。公开 Exploit 需先调 `unshare(CLONE_NEWUSER | CLONE_NEWNS)` 自建用户名字空间获取局部权能，再借 `userfaultfd` 稳定堆布局 [[24]](https://www.willsroot.io/2022/01/cve-2022-0185.html)。开启 Seccomp `RuntimeDefault` 后，`unshare` 与 `userfaultfd` 在系统调用入口直接被拒以 `EPERM (-1)`，无法触达漏洞函数。
+3. **业务层 RCE 横向渗透拦截**：即便攻击者利用应用反序列化接管进程，Landlock ABI `v4` 封死除 `5432` 外的全部外连端口（阻断访问 `169.254.169.254:80` 元数据与 `4444` 反弹连接）及 `/srv/www` 外的 ServiceAccount Token 读取，配合 SELinux MCS 保护同机其他容器卷，将失陷半径限制在受限进程内。
 
 ### 5.2 线上容器报 `Permission denied`（`EACCES` / `EPERM`）五分钟归因分流树
 
-线上突发权限拒绝报错时，严禁盲目敲 `setenforce 0` 或加 `privileged: true`；应按内核审计事件号在 `5 min` 内精准定位拦截层：
+线上突发权限拒绝报错时，避免盲目执行 `setenforce 0` 或添加 `privileged: true`；应按内核审计事件号在 `5 min` 内定位拦截层：
 
 ![线上权限拒绝报错按审计码在 5 min 内精准归因](assets/11-lsm-selinux-seccomp/fig-09.svg)
 
@@ -361,14 +363,14 @@ aa-status 2>/dev/null | head -n 12 && dmesg -T | grep -E 'apparmor="DENIED"|land
 - [ ] **宿主机 LSM 强制态巡检**：核查 `/sys/kernel/security/lsm`，确认生产节点启用 `selinux`（`getenforce == Enforcing`）或 `apparmor`（`aa-enabled == Yes`）其一，并同时激活 `landlock` 与 `yama`（`ptrace_scope >= 1`）。
 - [ ] **SELinux AVC 缓存命中率监控**：采集 `/sys/fs/selinux/avc/cache_stats`，确认命中率 `> 99.9%`（单次 `< 50 ns`，`2,000,000 events/s` 整机 CPU `< 0.2%`），异常缺失时排查高频 `chcon` 抖动。
 - [ ] **封堵 `spc_t` 与 `Unconfined` 豁免**：通过 PSA 或 CEL 准入策略拦截非系统组件声明 `privileged: true`、`spc_t` 或 `Unconfined`，确保业务容器 `100%` 受 `container_t` + MCS（`523,776` 组合池）约束。
-- [ ] **大文件数持久卷 `seLinuxMount` 门禁**：文件数 `> 100,000` 的单 Pod 独占卷统一采用 `ReadWriteOncePod` + `seLinuxChangePolicy: MountOption`，将打标耗时从 `85–600 s` 压至 `0.15 s`，杜绝 `120 s` 挂载超时。
+- [ ] **大文件数持久卷 `seLinuxMount` 门禁**：文件数 `> 100,000` 的单 Pod 独占卷统一采用 `ReadWriteOncePod` + `seLinuxChangePolicy: MountOption`，将打标耗时从 `85–600 s` 压至 `0.15 s`，避免 `120 s` 挂载超时。
 - [ ] **kubelet 默认开启 `SeccompDefault`**：确认全节点 `/var/lib/kubelet/config.yaml` 设 `seccompDefault: true`，默认挂载 `RuntimeDefault` 封禁 `kexec_load`、`bpf`、`userfaultfd`、`keyctl`、`unshare` 等 `44+` 个高危调用。
-- [ ] **定制 Seccomp 架构锁与 `ENOSYS (-38)` 门禁**：CI 静态校验自定义 JSON 必含架构映射且顶层设 `"defaultErrnoRet": 38`（`ENOSYS`），仅显式黑名单设 `"errnoRet": 1`（`EPERM`），防止升级 `glibc 2.34+` 调 `clone3 (435)` 崩溃。
-- [ ] **高危负载 SPO 录制与 `7 d` 灰度**：边缘网关与解析服务经 SPO `ProfileRecording` 收敛至约 `65` 个调用，上线前强制跑满 `7 d` `SCMP_ACT_LOG` 零新增告警观察期。
+- [ ] **定制 Seccomp 架构锁与 `ENOSYS (-38)` 门禁**：CI 静态校验自定义 JSON 含架构映射且顶层设 `"defaultErrnoRet": 38`（`ENOSYS`），仅显式黑名单设 `"errnoRet": 1`（`EPERM`），防止升级 `glibc 2.34+` 调 `clone3 (435)` 崩溃。
+- [ ] **高危负载 SPO 录制与 `7 d` 灰度**：边缘网关与解析服务经 SPO `ProfileRecording` 收敛至约 `65` 个调用，上线前跑满 `7 d` `SCMP_ACT_LOG` 零新增告警观察期。
 - [ ] **AppArmor Profile 双标志与防硬链接核查**：确认 `/etc/apparmor.d/` 容器配置均含 `flags=(attach_disconnected,mediate_deleted)`，显式 `deny network raw`、`deny mount`、`deny /proc/sys/kernel/core_pattern w` 并约束可写目录链接规则。
 - [ ] **解析器进程接入 Landlock 自沙箱**：推动高危服务升级至 Linux `6.7+`（ABI `v4`） 节点，初始化后通过 `LANDLOCK_CREATE_RULESET_VERSION` 动态协商并调 `landlock_restrict_self` 锁死最小目录树与外连 TCP 端口。
 - [ ] **内核审计防丢包与高危调用告警**：确认 `auditctl -s` 中 `backlog_limit >= 8192` 且 `lost == 0`，对 `type=1326`（`SECCOMP`）与 `type=1400`（`AVC`）中命中 `unshare`、`userfaultfd`、`core_pattern` 的拒绝事件分钟级告警。
-- [ ] **`Permission denied` 五分钟无损排障**：严禁全局 `setenforce 0`；按 `/proc/<pid>/status`（查 `Seccomp: 2`）→ `ausearch -m SECCOMP` → `ausearch -m AVC | audit2why` → `aa-status` 在 `5 min` 内定界，临时放行仅限单域 `aa-complain` 并绑 24h 回滚单。
+- [ ] **`Permission denied` 五分钟无损排障**：避免全局 `setenforce 0`；按 `/proc/<pid>/status`（查 `Seccomp: 2`）→ `ausearch -m SECCOMP` → `ausearch -m AVC | audit2why` → `aa-status` 在 `5 min` 内定界，临时放行仅限单域 `aa-complain` 并绑 24h 回滚单。
 - [ ] **季度容器逃逸拦截回归演练**：每季度在演练节点实测跨卷读 `s0:c789,c012`、写 `container_runtime_exec_t`、调 `unshare`/`userfaultfd` 及未授权端口外连，验证阻断率与审计留痕率均为 `100%`。
 
 ---
@@ -377,8 +379,8 @@ aa-status 2>/dev/null | head -n 12 && dmesg -T | grep -E 'apparmor="DENIED"|land
 
 - 本文所有强制访问控制与无特权沙箱均叠加在 Linux 基础权限模型之上：关于 User Namespace UID/GID 映射、SUID 提权面清理、Capabilities 四集合演进公式以及 `PR_SET_NO_NEW_PRIVS` 的底层语义，回看上一篇 [`SEC-10｜Linux 权限模型与最小特权`](./10-linux-dac-capabilities.md)。
 - 静态 SELinux/AppArmor 与 Seccomp-BPF 只能按固定标签或纯数值寄存器过滤；若需在运行时结合进程祖先链、二进制哈希与动态上下文做毫微秒级行为检测与同步拦截（LSM-BPF），接续阅读下一篇 [`SEC-12｜eBPF 运行时入侵检测与阻断`](./12-ebpf-runtime-detection.md)。
-- 如何在集群入口处用 Pod Security Admission（PSA）与 CEL 原生准入策略强制拦截漏配 `RuntimeDefault` 或偷偷申请 `spc_t` 特权容器的变更单，同时避免 Webhook 超时锁死集群，详见 [`SEC-14｜Kubernetes 控制面安全加固`](./14-k8s-controlplane-security.md) 与 [`SEC-15｜准入控制护栏与防死锁设计`](./15-admission-webhook-resilience.md)。
-- 当业务需要隔离多租户任意不可信代码或 AI Agent 生成的工具脚本，仅共享同一宿主机内核的容器级 LSM/Seccomp 仍存在残余内核攻击面，何时必须升级到 KVM 微虚机（Firecracker / Kata）与硬件 TEE，参阅 [`SEC-20｜AI 推理网关与 Agent 执行护栏`](./20-agent-sandbox-llm-guardrails.md) 以及兄弟系列 [`SRE-System`](https://zyaochen.github.io/sre-system/)；本文引用的 `ebpf_budget` 开销核算公式汇总见 [`SEC-22｜安全工程算术速查`](./22-security-arithmetic.md)。
+- 如何在集群入口处用 Pod Security Admission（PSA）与 CEL 原生准入策略拦截漏配 `RuntimeDefault` 或申请 `spc_t` 特权容器的变更单，同时避免 Webhook 超时锁死集群，详见 [`SEC-14｜Kubernetes 控制面安全加固`](./14-k8s-controlplane-security.md) 与 [`SEC-15｜准入控制护栏与防死锁设计`](./15-admission-webhook-resilience.md)。
+- 当业务需要隔离多租户任意不可信代码或 AI Agent 生成的工具脚本，仅共享同一宿主机内核的容器级 LSM/Seccomp 仍存在残余内核攻击面，何时需要升级到 KVM 微虚机（Firecracker / Kata）与硬件 TEE，参阅 [`SEC-20｜AI 推理网关与 Agent 执行护栏`](./20-agent-sandbox-llm-guardrails.md) 以及兄弟系列 [`SRE-System`](https://zyaochen.github.io/sre-system/)；本文引用的 `ebpf_budget` 开销核算公式汇总见 [`SEC-22｜安全工程算术速查`](./22-security-arithmetic.md)。
 
 ## 参考文献
 
@@ -388,7 +390,7 @@ aa-status 2>/dev/null | head -n 12 && dmesg -T | grep -E 'apparmor="DENIED"|land
 [4] Loscocco, P., & Smalley, S. *Integrating Flexible Support for Security Policies into the Linux Operating System* (USENIX ATC FREENIX Track, 2001) [https://www.usenix.org/legacy/events/usenix01/freenix01/full_papers/loscocco/loscocco.pdf](https://www.usenix.org/legacy/events/usenix01/freenix01/full_papers/loscocco/loscocco.pdf)
 [5] Haines, R., & SELinux Project. *The SELinux Notebook (Open Edition)* (2023) [https://github.com/SELinuxProject/selinux-notebook](https://github.com/SELinuxProject/selinux-notebook)
 [6] Containers Organization. *container-selinux: SELinux policy for container runtimes* (2024) [https://github.com/containers/container-selinux](https://github.com/containers/container-selinux)
-[7] Walsh, D. *Visual Walkthrough of SELinux and Containers (Multi-Category Security)* (Red Hat Blog, 2019) [https://www.redhat.com/en/blog/itty-bitty-containers-selinux](https://www.redhat.com/en/blog/itty-bitty-containers-selinux)
+[7] Walsh, D. *Why you should be using Multi-Category Security for your Linux containers* (Red Hat Blog) [https://www.redhat.com/en/blog/why-you-should-be-using-multi-category-security-your-linux-containers](https://www.redhat.com/en/blog/why-you-should-be-using-multi-category-security-your-linux-containers)
 [8] Kubernetes Enhancement Proposals. *KEP-1710: Speed up recursive SELinux label change (SELinuxMountReadWriteOncePod)* (2024) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-storage/1710-selinux-relabeling](https://github.com/kubernetes/enhancements/tree/master/keps/sig-storage/1710-selinux-relabeling)
 [9] Kubernetes Documentation. *Configure a Security Context for a Pod or Container* (2024) [https://kubernetes.io/docs/tasks/configure-pod-container/security-context/](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/)
 [10] Linux Kernel Documentation. *AppArmor — Application Armor LSM* (2024) [https://docs.kernel.org/admin-guide/LSM/apparmor.html](https://docs.kernel.org/admin-guide/LSM/apparmor.html)
@@ -398,13 +400,13 @@ aa-status 2>/dev/null | head -n 12 && dmesg -T | grep -E 'apparmor="DENIED"|land
 [14] Docker / Moby Documentation. *Seccomp security profiles for Docker* (2024) [https://docs.docker.com/engine/security/seccomp/](https://docs.docker.com/engine/security/seccomp/)
 [15] Moby Project. *PR #42681: seccomp: return ENOSYS for unknown syscalls* (2021) [https://github.com/moby/moby/pull/42681](https://github.com/moby/moby/pull/42681)
 [16] GNU C Library (glibc). *The GNU C Library version 2.34 Release Announcement (clone3 in pthread_create)* (2021) [https://sourceware.org/pipermail/libc-alpha/2021-August/129718.html](https://sourceware.org/pipermail/libc-alpha/2021-August/129718.html)
-[17] Kubernetes SIG-Security. *Security Profiles Operator (SPO) Official Documentation* (2024) [https://security-profiles-operator.sigs.k8s.io/](https://security-profiles-operator.sigs.k8s.io/)
+[17] Kubernetes SIG-Security. *Security Profiles Operator (SPO)* (2024) [https://github.com/kubernetes-sigs/security-profiles-operator](https://github.com/kubernetes-sigs/security-profiles-operator)
 [18] Kubernetes Documentation. *Restrict a Container's Syscalls with seccomp* (2024) [https://kubernetes.io/docs/tutorials/security/seccomp/](https://kubernetes.io/docs/tutorials/security/seccomp/)
 [19] Salaün, M., & Linux Kernel Documentation. *Landlock: unprivileged access control* (2024) [https://docs.kernel.org/userspace-api/landlock.html](https://docs.kernel.org/userspace-api/landlock.html)
 [20] Landlock Project. *Landlock LSM Official Specification & ABI Versions* (2024) [https://landlock.io/](https://landlock.io/)
 [21] Corbet, J. *Network-access control with Landlock (Linux 6.7)* (LWN.net, 2023) [https://lwn.net/Articles/935722/](https://lwn.net/Articles/935722/)
-[22] NIST National Vulnerability Database. *CVE-2019-5736: runc container breakout via /proc/self/exe overwrite* (2019) [https://nvd.nist.gov/vuln/detail/CVE-2019-5736](https://nvd.nist.gov/vuln/detail/CVE-2019-5736)
-[23] NIST National Vulnerability Database. *CVE-2022-0185: Linux kernel legacy_parse_param heap overflow in File System Context* (2022) [https://nvd.nist.gov/vuln/detail/CVE-2022-0185](https://nvd.nist.gov/vuln/detail/CVE-2022-0185)
+[22] NIST National Vulnerability Database. *CVE-2019-5736: runc container breakout via /proc/self/exe overwrite* (2019) [https://nvd.nist.gov/vuln/detail/cve-2019-5736](https://nvd.nist.gov/vuln/detail/cve-2019-5736)
+[23] NIST National Vulnerability Database. *CVE-2022-0185: Linux kernel legacy_parse_param heap overflow in File System Context* (2022) [https://nvd.nist.gov/vuln/detail/cve-2022-0185](https://nvd.nist.gov/vuln/detail/cve-2022-0185)
 [24] Chen, W. (willsroot) & Crusaders of Rust. *CVE-2022-0185: Winning a $31337 Bounty After Pwning Ubuntu and Escaping Google's kCTF Containers* (2022) [https://www.willsroot.io/2022/01/cve-2022-0185.html](https://www.willsroot.io/2022/01/cve-2022-0185.html)
 
 ---

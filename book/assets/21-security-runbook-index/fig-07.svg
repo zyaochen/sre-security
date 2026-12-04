@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
 <rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">十六年 18 起公开安全与控制面大故障的六个演进断代</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">十六年 18 起安全与控制面故障案例的六个演进断代</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">串联 2008-2024 年密码熵源、证书吊销、供应链投毒与内核失控标志事件</text>
 <line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
 <line x1="133.3" y1="269" x2="133.3" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
@@ -46,5 +46,5 @@
 <text x="893.5" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">上游潜伏与内核蓝屏</text>
 <text x="893.5" y="382.6" font-size="13" fill="#646A73">xz 500 ms 后门 · ShadowRay 沦陷</text>
 <text x="893.5" y="402.6" font-size="13" fill="#646A73">CrowdStrike 850 万台主机死锁</text>
-<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：本文第 5 章 18 起公开安全与可用性故障案例库</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：本文第 5 章 18 起安全与可用性故障案例库</text>
 </svg>

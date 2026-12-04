@@ -8,10 +8,10 @@
 
 身份认证系统的线上事故极少源于椭圆曲线签名被数学攻破，九成以上出在边界混用、状态悖论、缓存击穿与人机交互失守四个工程断层：
 
-1. **OAuth 2.1 管授权委托，OIDC 管身份断言，两类令牌严禁混用**：OAuth 2.1 废除隐式流与明文密码流（ROPC），强制全量启用 PKCE `S256`（`256-bit` 随机 `code_verifier`）[[1]](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1) [[3]](https://datatracker.ietf.org/doc/html/rfc7636)。`id_token` 受众（`aud`）为客户端 `client_id`；资源服务 API 只能接受符合 RFC 9068（`typ: at+jwt`）且 `aud` 精确命中自身服务 URI 的 `access_token` [[4]](https://openid.net/specs/openid-connect-core-1_0.html) [[5]](https://datatracker.ietf.org/doc/html/rfc9068)。
+1. **OAuth 2.1 管授权委托，OIDC 管身份断言，两类令牌不应混用**：OAuth 2.1 废除隐式流与明文密码流（ROPC），全量启用 PKCE `S256`（`256-bit` 随机 `code_verifier`）[[1]](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1) [[3]](https://datatracker.ietf.org/doc/html/rfc7636)。`id_token` 受众（`aud`）为客户端 `client_id`；资源服务 API 只能接受符合 RFC 9068（`typ: at+jwt`）且 `aud` 精确命中自身服务 URI 的 `access_token` [[4]](https://openid.net/specs/openid-connect-core-1_0.html) [[5]](https://datatracker.ietf.org/doc/html/rfc9068)。
 2. **无状态 JWT 用可控暴露窗口换取控制面百倍降载**：按 `tools/arith.py jwt_window` 复算，在 `300,000` 活跃用户、`150,000 QPS` 流量与 `200` 个验签节点下，`300 s`（`5 min`）TTL 将平均失控暴露压至 `150.0 s`，同时把 IdP 负载压到 `1000.33 QPS`（较逐请求 Introspection 降载 `150.0x`）；配合有状态 Refresh Token 单次轮换与 `family_id` 追踪，旧令牌重放 `1 次` 即整族吊销 [[6]](https://datatracker.ietf.org/doc/html/rfc9700) [[10]](https://datatracker.ietf.org/doc/html/rfc8725)。
-3. **「遇未知 `kid` 即回源拉 JWKS」是控制面放大器**：无保护回源会让 `5,000 QPS` 随机 `kid` 请求直接打穿 IdP。生产验签器必须组合同进程 `Singleflight`、未知 `kid` 冷却窗（单机 `≤ 1 次 / 60 s`，将 `200` 节点集群回源峰值锁在 `3.33 QPS`）与 `stale-if-error`（`24 h`）兜底 [[9]](https://datatracker.ietf.org/doc/html/rfc7517) [[16]](https://datatracker.ietf.org/doc/html/rfc5861)。
-4. **短信、TOTP 与普通 Push 防不住实时反向代理钓鱼，特权身份必须强制源绑定 FIDO2**：AiTM 代理可在 `< 200 ms` 内透传口令与 `30 s` 窗口的 `6 位`动态码并截留会话 Cookie；WebAuthn / FIDO2 由浏览器内核将真实 `origin` 签入 `clientDataJSON` 并经硬件私钥做 `ES256` 签名，从协议层阻断跨域中继 [[17]](https://www.w3.org/TR/webauthn-3/) [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html)。
+3. **「遇未知 `kid` 即回源拉 JWKS」是控制面放大器**：无保护回源会让 `5,000 QPS` 随机 `kid` 请求直接冲击 IdP。生产验签器需组合同进程 `Singleflight`、未知 `kid` 冷却窗（单机 `≤ 1 次 / 60 s`，将 `200` 节点集群回源峰值锁在 `3.33 QPS`）与 `stale-if-error`（`24 h`）兜底 [[9]](https://datatracker.ietf.org/doc/html/rfc7517) [[16]](https://datatracker.ietf.org/doc/html/rfc5861)。
+4. **短信、TOTP 与普通 Push 防不住实时反向代理钓鱼，特权身份应采用源绑定 FIDO2**：AiTM 代理可在 `< 200 ms` 内透传口令与 `30 s` 窗口的 `6 位`动态码并截留会话 Cookie；WebAuthn / FIDO2 由浏览器内核将真实 `origin` 签入 `clientDataJSON` 并经硬件私钥做 `ES256` 签名，从协议层阻断跨域中继 [[17]](https://www.w3.org/TR/webauthn-3/) [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html)。
 
 ---
 
@@ -322,7 +322,7 @@ $$
 \text{TOTP} = \text{Truncate}\!\left(\text{HMAC-SHA-1}\!\left(K_{\text{shared}}, \left\lfloor \frac{T_{\text{unix}}}{30} \right\rfloor\right)\right) \bmod 10^6
 $$
 
-短信与 TOTP 与当前浏览器 TLS 会话和源域名（Origin）零密码学绑定 [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html) [[20]](https://datatracker.ietf.org/doc/html/rfc6238)。受害者误入钓鱼域 `https://login-evil.example` 输入口令与 `6 位`动态码后，Evilginx2 在 `< 200 ms` 内（远小于 `30 s` 窗口）透传给真实 IdP 并截获 `Set-Cookie` 会话凭证，自此持久接管账户 [[21]](https://www.twilio.com/en-us/blog/august-2022-social-engineering-attack)。普通移动端 Push 同样既怕 AiTM 同步透传，又怕攻击者凭泄露口令高频刷弹窗诱导误触 [[22]](https://www.uber.com/newsroom/security-update/)。因此 NIST SP 800-63B 将无源绑定 TOTP/Push 归为 `AAL1` / `AAL2`，明确最高等级 `AAL3` 必须采用硬件绑定的验证方假冒抗性非对称鉴别器 [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html)。
+短信与 TOTP 与当前浏览器 TLS 会话和源域名（Origin）零密码学绑定 [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html) [[20]](https://datatracker.ietf.org/doc/html/rfc6238)。受害者误入钓鱼域 `https://login-evil.example` 输入口令与 `6 位`动态码后，Evilginx2 在 `< 200 ms` 内（远小于 `30 s` 窗口）透传给真实 IdP 并截获 `Set-Cookie` 会话凭证，自此持久接管账户 [[21]](https://www.twilio.com/en-us/blog/archive/2022/august-2022-social-engineering-attack)。普通移动端 Push 同样既怕 AiTM 同步透传，又怕攻击者凭泄露口令高频刷弹窗诱导误触 [[22]](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)。因此 NIST SP 800-63B 将无源绑定 TOTP/Push 归为 `AAL1` / `AAL2`，明确最高等级 `AAL3` 需采用硬件绑定的验证方假冒抗性非对称鉴别器 [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html)。
 
 ![源绑定 FIDO2 硬件签名从协议层阻断实时反向代理钓鱼](assets/06-authn-oidc-token/fig-07.svg)
 
@@ -330,12 +330,12 @@ $$
 
 FIDO2 体系由两部分组成：浏览器向 Web 应用暴露的标准接口 W3C WebAuthn（Web Authentication Level 3）[[17]](https://www.w3.org/TR/webauthn-3/)，以及操作系统/浏览器通过 USB、NFC 或低功耗蓝牙（BLE，含跨设备混合传输 caBLE / Hybrid Transport）与硬件安全密钥（如 YubiKey 5）或平台内置安全芯片（Apple Secure Enclave、TPM 2.0）通信的 CTAP2（Client to Authenticator Protocol v2.2）[[18]](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html)。
 
-它之所以能从数学与协议层彻底杀死实时反向代理钓鱼，靠的是把「域名核对」这件事从容易走神的人眼转移到了不可绕过的浏览器内核 + 硬件私钥签名链上（W3C WebAuthn Level 3 规范 `§7.2` 断言验签流程）[[17]](https://www.w3.org/TR/webauthn-3/)：
+它之所以能从数学与协议层阻断实时反向代理钓鱼，靠的是把「域名核对」这件事从容易走神的人眼转移到了不可绕过的浏览器内核 + 硬件私钥签名链上（W3C WebAuthn Level 3 规范 `§7.2` 断言验签流程）[[17]](https://www.w3.org/TR/webauthn-3/)：
 
 1. **按依赖方标识（`RP ID`）隔离密钥对**：首次在真实域 `https://idp.example.com` 注册时声明 `rp.id = "idp.example.com"`，硬件认证器在芯片内生成不可导出的 P-256 椭圆曲线私钥（COSE `-7` `ES256`）并与该 `rp.id` 强绑定。
 2. **钓鱼代理 `< 200 ms` 透传挑战亦必败**：受害者误入 `https://login-evil.example` 时，即便反向代理在 `< 200 ms` 内中继真实 IdP 的 `32 B` 随机 `challenge` 并调用 `navigator.credentials.get({ publicKey })`：
    - **第一道死锁（RP ID 域边界拦截）**：若钓鱼页声称 `rpId: "idp.example.com"`，浏览器核对地址栏真实源 `https://login-evil.example` 发现跨域，直接抛出 `SecurityError` 拒不唤醒硬件密钥。
-   - **第二道死锁（`clientDataJSON.origin` 焊死真实钓鱼源）**：若钓鱼页改填 `rpId: "login-evil.example"`，认证器既查不到原凭证，且网页脚本无法伪造 `clientDataJSON`——该结构由浏览器内核亲自序列化，强制写入地址栏真实源：
+   - **第二道死锁（`clientDataJSON.origin` 焊死真实钓鱼源）**：若钓鱼页改填 `rpId: "login-evil.example"`，认证器既查不到原凭证，且网页脚本无法伪造 `clientDataJSON`——该结构由浏览器内核亲自序列化，固定写入地址栏真实源：
 
 ```json
 {
@@ -359,40 +359,42 @@ $$
 ### 4.3 同步通行密钥与硬件绑定密钥（`AAL3`）分层及恢复防降级
 
 - **同步 Passkeys（云端加密同步）**：具源绑定防钓鱼能力（满足 `AAL2` 增强要求），换机体验顺滑，适合全员日常办公 SSO 与外部用户。
-- **硬件绑定密钥（Device-Bound FIDO2 Security Keys）**：私钥永久封存在物理安全密钥芯片内不可导出，达 NIST `AAL3` 最高级 [[18]](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html) [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html)。生产 K8s 控制面、云根账号、KMS/Vault、CI 发布与 IdP 管理员必须通过 AAGUID 白名单强制绑定至少 `2 把`物理密钥（主力 + 异地冷备）。
-- **封死恢复降级旁路**：严禁「平时登录验 FIDO2、遗失恢复走短信或电话核身」；`AAL3` 恢复只能用备份硬件密钥或经多人审批 + 实时视频核身重签硬件凭证。
+- **硬件绑定密钥（Device-Bound FIDO2 Security Keys）**：私钥永久封存在物理安全密钥芯片内不可导出，达 NIST `AAL3` 最高级 [[18]](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html) [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html)。生产 K8s 控制面、云根账号、KMS/Vault、CI 发布与 IdP 管理员应通过 AAGUID 白名单绑定至少 `2 把`物理密钥（主力 + 异地冷备）。
+- **封死恢复降级旁路**：避免「平时登录验 FIDO2、遗失恢复走短信或电话核身」；`AAL3` 恢复仅允许使用备份硬件密钥或经多人审批 + 实时视频核身重签硬件凭证。
 
 ---
 
-## 第 5 章 · 公开身份与令牌控制面事故复盘（2022–2026）
+## 第 5 章 · 身份与令牌控制面故障复盘（2022–2026）
 
-2022–2026 年间四起公开事故精准对应了动态码被中继、推送轰炸、认证后 Cookie 被盗与签名私钥跨云越界四类失陷模式。
+> 说明：本章 5.1–5.4 均为公开披露的身份失陷与密钥外泄事故，细节以官方通报与 CISA 调查报告为准。
+
+2022–2026 年间四起公开事故对应了动态码被中继、推送轰炸、认证后 Cookie 被盗与签名私钥跨云越界四类失陷模式。
 
 ![四起公开身份失守事故倒逼防钓鱼鉴权与签名密钥隔离](assets/06-authn-oidc-token/fig-09.svg)
 
 ### 5.1 Twilio 短信钓鱼与 AiTM 实时中继（`2022.08`）
 
-攻击团伙向 Twilio 员工发送伪装「口令过期」的钓鱼短信，经实时反向代理在毫秒级透传 SSO 口令与 `6 位`动态码并截获会话，横向波及 `163` 家下游客户 [[21]](https://www.twilio.com/en-us/blog/august-2022-social-engineering-attack)。根因是非源绑定动态码无法识别反向代理域名；事后 Twilio 全员强制配发物理 FIDO2 硬件密钥 [[21]](https://www.twilio.com/en-us/blog/august-2022-social-engineering-attack)。
+攻击团伙向 Twilio 员工发送伪装「口令过期」的钓鱼短信，经实时反向代理在毫秒级透传 SSO 口令与 `6 位`动态码并截获会话，横向波及 `163` 家下游客户 [[21]](https://www.twilio.com/en-us/blog/archive/2022/august-2022-social-engineering-attack)。根因是非源绑定动态码无法识别反向代理域名；事后 Twilio 全员配发物理 FIDO2 硬件密钥 [[21]](https://www.twilio.com/en-us/blog/archive/2022/august-2022-social-engineering-attack)。
 
 ### 5.2 Uber 推送疲劳轰炸与 PAM 硬编码失陷（`2022.09`）
 
-攻击者凭窃密木马盗得的承包商口令连续 `> 1 h` 发起 MFA Push 弹窗轰炸，并冒充 IT 诱导点击确认；进入内部网络后从共享脚本中翻出硬编码的 PAM 特权凭据接管核心后台（机密治理见 [SEC-09](./09-secrets-vault-ha.md)）[[22]](https://www.uber.com/newsroom/security-update/)。对策是废除盲点式 Push、加上连续拒批冻结限流并切至本机物理触发的 FIDO2。
+攻击者凭窃密木马盗得的承包商口令连续 `> 1 h` 发起 MFA Push 弹窗轰炸，并冒充 IT 诱导点击确认；进入内部网络后从共享脚本中翻出硬编码的 PAM 特权凭据接管核心后台（机密治理见 [SEC-09](./09-secrets-vault-ha.md)）[[22]](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)。对策是停用盲点式 Push、加上连续拒批冻结限流并切至本机物理触发的 FIDO2。
 
 ### 5.3 CircleCI 已认证会话 Cookie 窃取（`2023.01`）
 
-工程师终端感染木马后，攻击者直接从浏览器库盗走已通过 2FA 的长效 SSO 会话 Cookie 异地重放，导出客户生产密钥 [[23]](https://circleci.com/blog/jan-4-2023-incident-report/)。这警示 FIDO2 只保登录瞬间：生产敏感操作必须叠加 `max_age=0` WebAuthn 二次断言、受管终端 mTLS 证明与 DPoP 硬件绑定会话 [[13]](https://datatracker.ietf.org/doc/html/rfc9449) [[23]](https://circleci.com/blog/jan-4-2023-incident-report/)。
+工程师终端感染木马后，攻击者直接从浏览器库盗走已通过 2FA 的长效 SSO 会话 Cookie 异地重放，导出客户生产密钥 [[23]](https://circleci.com/blog/jan-4-2023-incident-report/)。这警示 FIDO2 只保登录瞬间：生产敏感操作需叠加 `max_age=0` WebAuthn 二次断言、受管终端 mTLS 证明与 DPoP 硬件绑定会话 [[13]](https://datatracker.ietf.org/doc/html/rfc9449) [[23]](https://circleci.com/blog/jan-4-2023-incident-report/)。
 
 ### 5.4 Microsoft Storm-0558 签名密钥外泄与跨云伪造（`2023.07`）
 
-`Storm-0558` 利用一枚因进程崩溃转储（Crash Dump）外泄且多年未轮换的消费者域（MSA）签名私钥，结合企业域（Entra ID）验签库的跨域密钥范围校验缺陷，离线伪造令牌潜入 `25` 家机构邮箱 [[24]](https://www.cisa.gov/resources-tools/resources/cyber-safety-review-board-releases-report-microsoft-online-exchange-incident-summer-2023)。CISA CSRB 报告确立两条铁律：签名私钥必须全程封存在 HSM 内永不出卡（Crash Dump 零私钥字节，见 [SEC-05](./05-kms-hsm-envelope.md)），且消费者域、办公域与生产控制面的密钥集与 `iss` 必须物理硬隔离并自动轮换 [[24]](https://www.cisa.gov/resources-tools/resources/cyber-safety-review-board-releases-report-microsoft-online-exchange-incident-summer-2023)。
+`Storm-0558` 利用一枚因进程崩溃转储（Crash Dump）外泄且多年未轮换的消费者域（MSA）签名私钥，结合企业域（Entra ID）验签库的跨域密钥范围校验缺陷，离线伪造令牌潜入 `25` 家机构邮箱 [[24]](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)。CISA CSRB 报告总结出两条防线：签名私钥全程封存在 HSM 内永不出卡（Crash Dump 零私钥字节，见 [SEC-05](./05-kms-hsm-envelope.md)），且消费者域、办公域与生产控制面的密钥集与 `iss` 物理隔离并自动轮换 [[24]](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)。
 
 ---
 
 ## 第 6 章 · Runbook：认证协议、JWT 验签与 JWKS 高可用加固排障清单
 
-上线统一认证网关、整改微服务 JWT 验签库或处置线上 `401` 雪崩与可疑令牌重放时，逐项核对以下 12 条量化门禁（所有阻断变更先开影子日志观察 `24 h` 确认零误杀后再切强制）：
+上线统一认证网关、整改微服务 JWT 验签库或处置线上 `401` 波动与可疑令牌重放时，逐项核对以下 12 条量化门禁（所有阻断变更先开影子日志观察 `24 h` 确认零误杀后再切强制）：
 
-- [ ] **OAuth 2.1 授权流收敛与 PKCE S256 强制门禁**：扫描 IdP 元数据 `curl -fsS https://idp.example.com/.well-known/openid-configuration | jq '{grant_types_supported, response_types_supported, code_challenge_methods_supported}'`；判定阈值：`response_types_supported` 不含 `token`/`id_token token`（隐式流），`grant_types_supported` 不含 `password`（ROPC），`code_challenge_methods_supported` 仅含 `["S256"]`（禁 `plain`），单次 `code` TTL `≤ 60 s`；不达标则下线旧流并在客户端配置层开启强制 PKCE。
+- [ ] **OAuth 2.1 授权流收敛与 PKCE S256 门禁**：扫描 IdP 元数据 `curl -fsS https://idp.example.com/.well-known/openid-configuration | jq '{grant_types_supported, response_types_supported, code_challenge_methods_supported}'`；判定阈值：`response_types_supported` 不含 `token`/`id_token token`（隐式流），`grant_types_supported` 不含 `password`（ROPC），`code_challenge_methods_supported` 仅含 `["S256"]`（禁 `plain`），单次 `code` TTL `≤ 60 s`；不达标则下线旧流并在客户端配置层开启 PKCE。
 - [ ] **回调地址 `redirect_uri` 字节级精确匹配审计**：导出 IdP 全部注册客户端的回调白名单；判定阈值：含 `*` 通配符、正则模糊匹配或非本地明文 `http://` 的客户端数量 `= 0`；发现任意宽泛匹配立即收敛为精确 HTTPS URI。
 - [ ] **RFC 9068 显式类型化与 `aud` 受众硬隔离验证**：构造自动化集成测试，向受保护业务 API 发送同 IdP 签发的合法 `id_token`（`typ: JWT`, `aud: client_id`）及另一微服务的 `access_token`；判定阈值：两项越界请求均 `100%` 返回 HTTP `401`；若返回 `200` 则立即修补网关 `typ == "at+jwt"` 与精确 `aud` 断言。
 - [ ] **无状态 JWT 生命周期与控制面容量复算**：核查线上 `access_token` 的 `exp - iat` 差值并运行 `python3 tools/arith.py jwt_window <活跃用户> <业务QPS> <TTL> <验签节点数> <JWKS_TTL>`；判定阈值：常规业务 `access_token` TTL 落在 `300–900 s`（`5–15 min`），IdP `/token` 峰值利用率 `< 40%` 容量上限；超长 TTL（`> 3600 s`）令牌限期压缩。
@@ -401,7 +403,7 @@ $$
 - [ ] **时钟偏置容忍窗口（Leeway）与主机 NTP 巡检**：检查各语言 JWT 解析库 `leeway` / `clockSkew` 配置及节点 `chronyc tracking`；判定阈值：验签器 `leeway ≤ 30 s` 且全集群节点系统时钟偏移 `< 100 ms`；禁止用调大 `leeway`（如 `300 s`）掩盖主机 NTP 失步。
 - [ ] **未知 `kid` 洪泛防击穿压测**：在隔离压测环境向验签网关打入 `5,000 QPS` 随机 UUID `kid` 的伪造 Bearer 请求持续 `120 s`，抓取上游 IdP JWKS 访问计数；判定阈值：单验签实例回源请求率 `≤ 1 次 / 60 s`（`200` 节点集群总回源 `≤ 3.33 QPS`），网关内存增长 `< 10 MiB`（无无界负缓存泄漏）。
 - [ ] **IdP JWKS 控制面故障 `stale-if-error` 断网演练**：在混沌演练环境将上游 `/.well-known/jwks.json` 注入 `503` 错误持续 `30 min`；判定阈值：存量已缓存公钥在 `24 h` 宽限窗内正常维持验签，业务接口成功率保持 `100%`（零连带雪崩），同时触发 `jwks_refresh_error_total` 告警通知值班 SRE。
-- [ ] **非对称签名密钥零断流轮换门禁**：审查 KMS/IdP 密钥轮换流水线状态机；判定阈值：新公钥 `k2` 必须在切换主签名前提前发布 `≥ 24 h`（紧急轮换亦须 `> 2 × JWKS_TTL`），旧公钥 `k1` 在停签后保留 `> 1200 s`（常规 `24 h`）且确认 `jwt_verify_total{kid="k1"} == 0` 后再摘除。
+- [ ] **非对称签名密钥零断流轮换门禁**：审查 KMS/IdP 密钥轮换流水线状态机；判定阈值：新公钥 `k2` 在切换主签名前提前发布 `≥ 24 h`（紧急轮换亦须 `> 2 × JWKS_TTL`），旧公钥 `k1` 在停签后保留 `> 1200 s`（常规 `24 h`）且确认 `jwt_verify_total{kid="k1"} == 0` 后再摘除。
 - [ ] **签名私钥 HSM 硬件驻留与跨域隔离核查**：审计 IdP 签名密钥存储后端与 `iss` 路由表；判定阈值：生产签名私钥 `100%` 驻留于 HSM/KMS（不可导出明文，主机进程 Crash Dump 零私钥残留），办公网、客户消费者域与生产基础设施域使用完全独立的密钥集与 `iss` URI。
 - [ ] **特权身份防钓鱼 FIDO2 `AAL3` 覆盖率与恢复通道加固**：导出具备生产集群变更、云根账号、KMS/Vault 与 CI 发布权限的特权用户名单；判定阈值：`100%` 绑定至少 `2 把`硬件安全密钥（禁用短信、TOTP 与普通 Push 回退），自助恢复流程零短信/口令降级旁路。
 
@@ -435,10 +437,10 @@ $$
 [18] FIDO Alliance. *Client to Authenticator Protocol (CTAP) v2.2* (2025) [https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html)
 [19] NIST. *Special Publication 800-63B-4: Digital Identity Guidelines — Authentication and Authenticator Management* (2025) [https://pages.nist.gov/800-63-4/sp800-63b.html](https://pages.nist.gov/800-63-4/sp800-63b.html)
 [20] D. M'Raihi et al. *RFC 6238: TOTP: Time-Based One-Time Password Algorithm* (2011) [https://datatracker.ietf.org/doc/html/rfc6238](https://datatracker.ietf.org/doc/html/rfc6238)
-[21] Twilio Security. *Incident Report: Employee Spear Phishing Attack (August 2022)* (2022) [https://www.twilio.com/en-us/blog/august-2022-social-engineering-attack](https://www.twilio.com/en-us/blog/august-2022-social-engineering-attack)
-[22] Uber Security. *Security Update: September 2022 Incident* (2022) [https://www.uber.com/newsroom/security-update/](https://www.uber.com/newsroom/security-update/)
+[21] Twilio Security. *Incident Report: Employee Spear Phishing Attack (August 2022)* (2022) [https://www.twilio.com/en-us/blog/archive/2022/august-2022-social-engineering-attack](https://www.twilio.com/en-us/blog/archive/2022/august-2022-social-engineering-attack)
+[22] Uber Security. *Security Update: September 2022 Incident* (2022) [https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)
 [23] CircleCI Security. *CircleCI Incident Report for January 4, 2023 Security Incident* (2023) [https://circleci.com/blog/jan-4-2023-incident-report/](https://circleci.com/blog/jan-4-2023-incident-report/)
-[24] CISA Cyber Safety Review Board (CSRB). *Review of the Summer 2023 Microsoft Exchange Online Intrusion* (2024) [https://www.cisa.gov/resources-tools/resources/cyber-safety-review-board-releases-report-microsoft-online-exchange-incident-summer-2023](https://www.cisa.gov/resources-tools/resources/cyber-safety-review-board-releases-report-microsoft-online-exchange-incident-summer-2023)
+[24] CISA Cyber Safety Review Board (CSRB). *Review of the Summer 2023 Microsoft Exchange Online Intrusion* (2024) [https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)
 
 ---
 

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
 <rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四起公开授权事故印证最小权限与策略灰度的刚性边界</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">2019–2026 云角色越权、混淆代理、控制面误禁与匿名集群接管复盘及防御演进</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四类授权失守与自锁案例印证最小权限与灰度边界</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">2019–2026 云角色越权、混淆代理、令牌覆写自锁与匿名集群接管复盘及防御演进</text>
 <line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
 <line x1="152" y1="269" x2="152" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="40" y="128" width="245.2" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
@@ -22,7 +22,7 @@
 <circle cx="600" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
 <text x="493.4" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2023.01</text>
 <text x="493.4" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">Cloudflare 鉴权自锁</text>
-<text x="493.4" y="205.6" font-size="13" fill="#646A73">无 Dry-Run 误禁内部服务令牌</text>
+<text x="493.4" y="205.6" font-size="13" fill="#646A73">代码发布覆写内部服务令牌</text>
 <text x="493.4" y="225.6" font-size="13" fill="#646A73">核心 API 级联拒止达 121 min</text>
 <line x1="824" y1="285" x2="824" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="701.4" y="305" width="245.2" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>

@@ -1,8 +1,8 @@
 {
   "type": "milestones",
-  "title": "五起公开边界失守与网格中断事故确立零信任韧性铁律",
+  "title": "从边界失守事故到网格 PKI 轮换的零信任韧性演进",
   "subtitle": "2014–2026 从取消办公网特权、封堵云元数据跳板到防范网格 CA 根轮换断流",
-  "source": "来源：Google BeyondCorp、AWS IMDSv2、CISA 及公开事故复盘报告",
+  "source": "来源：Google BeyondCorp、AWS IMDSv2、CISA 通报与 Istio 证书管理文档",
   "items": [
     {
       "when": "2014–2019",
@@ -32,8 +32,8 @@
       "tone": "risk"
     },
     {
-      "when": "2023.02",
-      "title": "网格内部 PKI 过期断流",
+      "when": "1y 默认根",
+      "title": "网格自签根 CA 过期断流",
       "lines": [
         "根或中间 CA 未重叠轮换",
         "致东西向 mTLS 全集群拒连"

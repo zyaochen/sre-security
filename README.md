@@ -1,6 +1,6 @@
 # SRE-Security
 
-我写的一本面向 SRE 的安全与韧性工程电子书，用来把从工程密码学与全网 PKI/TLS、零信任工作负载身份与动态机密、Linux 内核最小特权与 eBPF 入侵检测、Kubernetes 准入防死锁与软件供应链签名，直到 GPU 机密计算与 AI Agent 安全沙箱的知识串成一套可排障、可复算、不自锁的工程体系。全书贯穿四个核心维度：信任根与身份、最小权限与隔离、供应链与变更可信、检测响应与防自锁；与讲可靠性闭环的 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)、讲通信网络的 [SRE-Network](https://zyaochen.github.io/sre-network/)、讲单机与集群内核的 [SRE-System](https://zyaochen.github.io/sre-system/)、讲有状态存储的 [SRE-Data](https://zyaochen.github.io/sre-data/) 和讲遥测诊断的 [SRE-Observability](https://zyaochen.github.io/sre-observability/) 共同组成六本 SRE 工程系列。每篇末尾附一份可直接照做的加固/排障清单；最后两篇是索引卷：SEC-21 汇总全书清单与公开安全故障案例库，SEC-22 汇总七组安全工程公式与标准库复算脚本。
+我写的一本面向 SRE 的安全与韧性工程电子书，用来把从工程密码学与全网 PKI/TLS、零信任工作负载身份与动态机密、Linux 内核最小特权与 eBPF 入侵检测、Kubernetes 准入防死锁与软件供应链签名，直到 GPU 机密计算与 AI Agent 安全沙箱的知识串成一套可排障、可复算、不自锁的工程体系。全书贯穿四个核心维度：信任根与身份、最小权限与隔离、供应链与变更可信、检测响应与防自锁；与讲可靠性闭环的 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)、讲通信网络的 [SRE-Network](https://zyaochen.github.io/sre-network/)、讲单机与集群内核的 [SRE-System](https://zyaochen.github.io/sre-system/)、讲有状态存储的 [SRE-Data](https://zyaochen.github.io/sre-data/) 和讲遥测诊断的 [SRE-Observability](https://zyaochen.github.io/sre-observability/) 共同组成六本 SRE 工程系列。每篇末尾附一份可直接照做的加固/排障清单；最后两篇是索引卷：SEC-21 汇总全书清单与安全故障案例库，SEC-22 汇总七组安全工程公式与标准库复算脚本。
 
 正文在 [`book/`](book/README.md)，从总览 SEC-00 读起；各篇末尾有上一篇、目录、下一篇的链接。
 
@@ -32,7 +32,7 @@ CI 在每次推送与 PR 上运行单测、`check_book.py --all`，并用 `mkdoc
 
 ## 限制
 
-- **事实只用公开来源**：密码与安全标准（NIST FIPS / SP 800、IETF RFC、W3C WebAuthn、SPIFFE、SLSA）、IEEE S&P / USENIX Security / CCS / NDSS 论文、Linux 内核与 Kubernetes 官方文档，以及各家公开的安全故障复盘，不包含任何特定雇主或私有系统的未公开信息。
+- **事实只用公开来源**：密码与安全标准（NIST FIPS / SP 800、IETF RFC、W3C WebAuthn、SPIFFE、SLSA）、IEEE S&P / USENIX Security / CCS / NDSS 论文、Linux 内核与 Kubernetes 官方文档，以及各家公开的安全故障复盘，不包含任何特定雇主或私有系统的未公开信息。各篇案例章节多数按公开文档描述的机制构造，场景与数字为示意，章首注明哪些是公开事故。
 - **聚焦防御工程与系统韧性**：所有机制拆解服务于安全加固、入侵检测、爆炸半径收敛与防控制面自锁，不提供针对真实目标的攻击载荷。
 - **算例为理论模型与示意参数**：可由 `tools/arith.py` 复算，正文写明前提条件与失效边界，不替代真实生产流量压测。
 - **Runbook 命令上线前需演练**：证书替换、KMS 轮换、SELinux/Seccomp 强制拦截、Kubernetes 准入 `failurePolicy: Fail` 与 WAF 阻断规则一旦配错会直接引发大面积断流，生产变更前请先在灰度环境核验。

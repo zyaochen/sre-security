@@ -51,5 +51,5 @@
 <line x1="1082" y1="372" x2="1082" y2="376" stroke="#8F959E" stroke-width="1.5"/>
 <text x="1082" y="396" font-size="12" fill="#646A73" text-anchor="middle">12</text>
 <text x="1118" y="380.5" font-size="12" fill="#646A73"> min</text>
-<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：公开 K8s Webhook 自锁事故时间线综合复盘（0–12 min）</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：K8s Webhook 自锁典型故障机制综合示意（0–12 min）</text>
 </svg>

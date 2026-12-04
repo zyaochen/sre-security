@@ -2,7 +2,7 @@
   "type": "timeline",
   "title": "未豁免系统空间的 Fail 钩子在 180 s 内锁死集群",
   "subtitle": "复盘节点滚动升级叠加上空 namespaceSelector 导致 CNI、节点 Lease 与并发池连环锁死过程",
-  "source": "来源：公开 K8s Webhook 自锁事故时间线综合复盘（0–12 min）",
+  "source": "来源：K8s Webhook 自锁典型故障机制综合示意（0–12 min）",
   "axis": {
     "min": 0,
     "max": 12,

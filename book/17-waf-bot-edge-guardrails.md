@@ -6,12 +6,12 @@
 
 ## 导读 · 先给结论
 
-应用边界安全控制面若缺乏算力硬预算与灰度熔断护栏，制造全局瘫痪的速度比业务代码发版快一个数量级。守住七层公网入口必须焊死四条铁律：
+应用边界安全控制面若缺乏算力硬预算与灰度熔断护栏，制造全局瘫痪的速度比业务代码发版快一个数量级。守住七层公网入口需把握四条工程边界：
 
 1. **淘汰裸跑回溯型 PCRE 正则，切向 `RE2` / Rust `regex` 线性自动机与 `Hyperscan` 多模预筛**：深度优先回溯 NFA 面对 `(a+)+b` 或 `.*(?:.*=.*)` 时最坏复杂度达 $`O(2^n)`$ [[1]](https://swtch.com/~rsc/regexp/regexp1.html)；按单步回溯 `5 ns` 对比线性引擎 `8 ns/B` 复算，`n=30` 字节输入即令回溯耗时飙至 `5.3687 s`，比 Thompson NFA 的 `0.240 us` 慢 `22,369,621` 倍，这正是 2019-07-02 Cloudflare 全球 CPU `100%` 瘫痪 `27 min` 的根因 [[4]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。
 2. **安全规则与机器学习特征文件必须视同不可信外部输入，强制读取侧体积边界校验与渐进灰度**：2024-07-19 CrowdStrike `Channel File 291` 因 `21` 字段越界读期望 `20` 字段的内核解释器致 `850 万台` Windows 主机蓝屏（`78 min` 回滚）[[10]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/) [[11]](https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/)，2025-11-18 Cloudflare 因数据库权限升级重复导出使 Bot 特征文件翻倍越界，引发全球 `346 min`（`5 h 46 min`）核心流量中断 [[12]](https://blog.cloudflare.com/18-november-2025-outage/)。一切规则与特征变更须历经“编译期静态拦截 → 回放压测 → `Log-Only` 观察 → `1% POP` 金丝雀 → 超阈值 `< 5 s` 自动回退”。
 3. **七层连接门禁双计量“活跃并发流”与“累计流取消率”，并用令牌桶锁死稳态放行上界**：2023 年 `HTTP/2 Rapid Reset`（`CVE-2023-44487`）连发 `HEADERS` 与 `RST_STREAM`，`0 RTT` 腾空 `100` 并发流配额打出 `398M RPS` 峰值 [[15]](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/) [[16]](https://cloud.google.com/blog/products/identity-security/how-it-works-the-novel-http2-rapid-reset-ddos-attack)；网关须在累计流 `> 100` 且取消率 `> 50%` 时发 `GOAWAY` 断连，后端辅以令牌桶（如 `r=1,000 RPS`、`b=500`，在 `3,500 RPS` 冲击下缓冲 `0.200 s` 后丢弃 `71.43%` 超额流量）[[18]](https://datatracker.ietf.org/doc/html/rfc2697)。
-4. **限流严禁以单公网 IP 为主键，升级为“租户 UID + `JA4` 指纹 + `/24` 子网/ASN”复合键**：企业 NAT、校园网与移动 CGNAT 常让 `10,000+` 终端共享同一出口 IP；结合 `JA4` 栈指纹 [[22]](https://blog.foxio.io/ja4%2B-network-fingerprinting)、已验签 UID 与 Privacy Pass 匿名凭证 [[24]](https://datatracker.ietf.org/doc/html/rfc9576)，才能零误杀拦截自动化脚本。
+4. **限流避免以单公网 IP 为主键，升级为“租户 UID + `JA4` 指纹 + `/24` 子网/ASN”复合键**：企业 NAT、校园网与移动 CGNAT 常让 `10,000+` 终端共享同一出口 IP；结合 `JA4` 栈指纹 [[22]](https://github.com/FoxIO-LLC/ja4)、已验签 UID 与 Privacy Pass 匿名凭证 [[24]](https://datatracker.ietf.org/doc/html/rfc9576)，才能低误杀拦截自动化脚本。
 
 ---
 
@@ -25,7 +25,7 @@
 
 ![应用边界五层安全关卡失配会直接放大为全网雪崩](assets/17-waf-bot-edge-guardrails/fig-01.svg)
 
-1. **TLS 指纹层（纳秒级）**：在握手期解析明文 `ClientHello` 的密码套件、扩展排列与 `ALPN`（区分 `h2` / `http/1.1`），即时计算 `JA3 / JA4` 指纹并校验 mTLS 证书声誉 [[21]](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/) [[22]](https://blog.foxio.io/ja4%2B-network-fingerprinting)。
+1. **TLS 指纹层（纳秒级）**：在握手期解析明文 `ClientHello` 的密码套件、扩展排列与 `ALPN`（区分 `h2` / `http/1.1`），即时计算 `JA3 / JA4` 指纹并校验 mTLS 证书声誉 [[21]](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/) [[22]](https://github.com/FoxIO-LLC/ja4)。
 2. **H2 流状态机（十纳秒级）**：解压 HPACK 前强控 `SETTINGS_MAX_CONCURRENT` 活跃流上限 `100`，监控单连接累计新建流与 `RST_STREAM` 取消比例，取消率 `> 50%` 立即发 `GOAWAY` 强拆连接 [[14]](https://datatracker.ietf.org/doc/html/rfc9113) [[15]](https://blog.cloudflare.com/technical-breakdown-http2-rapid-reset-ddos-attack/)。
 3. **多维限流层（百纳秒级）**：提取 `UID + JA4 + /24` 复合键（禁按单 NAT IP 一刀切），经令牌桶（如稳态 `1,000 RPS`、`500` 突发桶）限速；超限直接返回 HTTP `429` 与 `Retry-After` [[20]](https://datatracker.ietf.org/doc/html/rfc6585)，免除后续解压与正则扫描。
 4. **Bot 特征层（数十微秒级）**：执行行为评分与 WebAuthn / PoW 无感质询；读取侧硬卡特征文件体积与条目上限，遇损坏或膨胀文件秒退旧快照 [[12]](https://blog.cloudflare.com/18-november-2025-outage/)。
@@ -59,7 +59,7 @@ n=30 -> backtrack 5.3687 s vs linear 0.240 us (22,369,621x slowdown)
 
 ![回溯型 NFA 正则在 30 字节恶意输入下耗时飙升两千万倍](assets/17-waf-bot-edge-guardrails/fig-02.svg)
 
-这组曲线揭示了为什么单元测试永远抓不住 ReDoS 炸弹：安全研发编写测试用例时，正常与攻击样本长度多在 `n=15` 左右，此时 PCRE 回溯仅需 `0.0002 s`（`200 μs`），连 `n=20` 也不过 `0.0052 s`，CI 测试绿灯秒过；可一旦上线面对公网请求头，输入长度推到 `n=25` 即跳至 `0.1678 s`，跨过 `n=28`（`1.3422 s`）瞬间击穿网关工作线程 `0.5 s` 超时红线，到了仅仅 `n=30` 字节（还不到一条普通 `User-Agent` 或 `Cookie` 长度的三分之一），单次匹配耗时暴涨至 `5.3687 s`，而线性引擎处理同一串 `30 B` 输入仅耗时 `0.240 us`（`240 ns`），两者相差整整 `22,369,621` 倍。若攻击者把恶意字段拉长到 `40 B`，单核将被一条 HTTP 请求锁死超过 `90 min`。
+这组曲线揭示了为什么单元测试永远抓不住 ReDoS 炸弹：安全研发编写测试用例时，正常与攻击样本长度多在 `n=15` 左右，此时 PCRE 回溯仅需 `0.0002 s`（`200 μs`），连 `n=20` 也不过 `0.0052 s`，CI 测试绿灯秒过；可一旦上线面对公网请求头，输入长度推到 `n=25` 即跳至 `0.1678 s`，跨过 `n=28`（`1.3422 s`）瞬间击穿网关工作线程 `0.5 s` 超时红线，到了仅仅 `n=30` 字节（还不到一条普通 `User-Agent` 或 `Cookie` 长度的三分之一），单次匹配耗时升至 `5.3687 s`，而线性引擎处理同一串 `30 B` 输入仅耗时 `0.240 us`（`240 ns`），两者相差整整 `22,369,621` 倍。若攻击者把恶意字段拉长到 `40 B`，单核将被一条 HTTP 请求锁死超过 `90 min`。
 
 ### 1.3 三代 WAF 正则引擎工程选型：PCRE2 步数熔断、`RE2` / Rust `regex` 与 `Hyperscan` SIMD 预筛
 
@@ -69,9 +69,9 @@ n=30 -> backtrack 5.3687 s vs linear 0.240 us (22,369,621x slowdown)
 
 ![淘汰回溯型 PCRE 改用线性自动机根绝正则打满 CPU](assets/17-waf-bot-edge-guardrails/fig-03.svg)
 
-1. **`RE2` 与 Rust `regex` crate（单规则与云原生 WAF 默认底座）** [[2]](https://swtch.com/~rsc/regexp/regexp3.html) [[5]](https://docs.rs/regex/latest/regex/)：在编译期直接拒绝 `\1` 反向引用与环视断言，换取严格的 $`O(m \cdot n)`$ 线性上界与零栈溢出保证。Rust `regex` 内部融合了 Teddy / Aho-Corasick SIMD 字面量前缀提取与带固定内存上限（默认 `2 MiB`）的 Lazy DFA，即使遭遇状态爆炸导致缓存满，也会平滑回退至 PikeVM（Thompson NFA）保持线性推进 [[5]](https://docs.rs/regex/latest/regex/)。Envoy、Coraza（`re2` 标签）[[9]](https://coraza.io/docs/) 与重构后的 Cloudflare WAF 均以此为默认引擎。
+1. **`RE2` 与 Rust `regex` crate（单规则与云原生 WAF 默认底座）** [[2]](https://swtch.com/~rsc/regexp/regexp3.html) [[5]](https://docs.rs/regex/latest/regex/)：在编译期直接拒绝 `\1` 反向引用与环视断言，换取严格的 $`O(m \cdot n)`$ 线性上界与零栈溢出保证。Rust `regex` 内部融合了 Teddy / Aho-Corasick SIMD 字面量前缀提取与带固定内存上限（默认 `2 MiB`）的 Lazy DFA，即使遭遇状态爆炸导致缓存满，也会平滑回退至 PikeVM（Thompson NFA）保持线性推进 [[5]](https://docs.rs/regex/latest/regex/)。Envoy、Coraza（`re2` 标签）[[9]](https://www.coraza.io/docs/) 与重构后的 Cloudflare WAF 均以此为默认引擎。
 2. **Intel `Hyperscan` / `Vectorscan`（千条规则集全量单遍预筛）** [[6]](https://www.usenix.org/conference/nsdi19/presentation/wang-xiang)：挂载含 `500–3,000` 条规则的 OWASP CRS v4 时，即便单条 `RE2` 仅 `0.240 us`，串行跑完 `2,000` 条仍需近 `500 us`。NSDI 2019 发表的 Hyperscan [[6]](https://www.usenix.org/conference/nsdi19/presentation/wang-xiang)（及跨架构分支 `Vectorscan`）静态拆解规则图提取必需字面量，经 SIMD 位并行 FDR / Teddy 引擎在 L1 Cache 内单遍扫描请求体，亚微秒级淘汰未命中前缀的绝大多数规则，仅唤醒极少数候选自动机精确核验。
-3. **遗留 `PCRE2` 的防爆底线（严禁裸跑默认上限）** [[7]](https://www.pcre.org/current/doc/html/pcre2api.html) [[8]](https://coreruleset.org/docs/)：存量 ModSecurity 若暂未迁完，严禁保留默认的 `match_limit = 10,000,000`；必须显式收紧 `SecPcreMatchLimit` 与 `SecPcreMatchLimitRecursion` 至 `1,000–2,000` 步，并监控 `MSC_PCRE_LIMITS_EXCEEDED` 指标定位慢 `rule_id` 重写为线性语法。
+3. **遗留 `PCRE2` 的防爆底线（严禁裸跑默认上限）** [[7]](https://www.pcre2.org/doc/pcre2api/) [[8]](https://coreruleset.org/docs/)：存量 ModSecurity 若暂未迁完，严禁保留默认的 `match_limit = 10,000,000`；必须显式收紧 `SecPcreMatchLimit` 与 `SecPcreMatchLimitRecursion` 至 `1,000–2,000` 步，并监控 `MSC_PCRE_LIMITS_EXCEEDED` 指标定位慢 `rule_id` 重写为线性语法。
 
 下面用一段真实的命令行对比脚本，直观验证同一条含嵌套量词的 WAF 候选正则在 Python 回溯引擎与 Google `RE2` / PCRE2 限步模式下的天壤之别，以及如何在 CI 门禁中用静态与回放工具拦下慢规则：
 
@@ -107,7 +107,7 @@ grep -E "SecPcreMatchLimit|SecPcreMatchLimitRecursion" /etc/modsecurity/modsecur
 
 ## 第 2 章 · 为什么安全规则与特征推送比代码发布更致命：三起全球瘫痪复盘
 
-在成熟工程团队里，修改一行 C++/Rust/Go 网关二进制代码，往往要经历同伴代码评审、编译测试、测试环境浸泡以及耗时数天从 `1%` 单机房推向全网的分阶段滚动发布。然而，同样运行在这批网关进程甚至操作系统内核里的WAF 正则规则、EDR 快速响应内容配置与 Bot 机器学习特征文件，却长期披着“只是配置或数据更新”的外衣，走一条几秒钟直达全球 `100%` 机器的绿色快车道 [[13]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
+在成熟工程团队里，修改一行 C++/Rust/Go 网关二进制代码，往往要经历同伴代码评审、编译测试、测试环境浸泡以及耗时数天从 `1%` 单机房推向全网的分阶段滚动发布。然而，同样运行在这批网关进程甚至操作系统内核里的 WAF 正则规则、EDR 快速响应内容配置与 Bot 机器学习特征文件，却长期披着“只是配置或数据更新”的外衣，走一条几秒钟直达全球 `100%` 机器的绿色快车道 [[13]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
 ![绕过灰度的安全规则与特征推送酿成三起全球级瘫痪](assets/17-waf-bot-edge-guardrails/fig-04.svg)
 
@@ -174,7 +174,7 @@ incoming=10000 RPS -> burst absorbed 0.056 s, steady drop 90.00%, allowed 1000.0
 
 ![令牌桶在突发洪峰下仅缓冲 0.200 s 即将放行锁在稳态速率](assets/17-waf-bot-edge-guardrails/fig-06.svg)
 
-读懂这组数字才能设准线上参数：① 面对正常页面并发加载产生的 `1,250 RPS` 轻度业务毛刺，容量 `500` 的突发桶能无损吸收整整 `2.000 s`（若毛刺在 `2 s` 内回落则 `0` 误杀，持续超发稳态丢弃 `20.0%`，即 `20.00%`）；② 面对 `2,000 RPS` 翻倍冲击，桶在 `0.500 s` 内缓冲完毕后进入 `50.0%`（`50.00%`）稳态削峰；③ 面对 `3,500 RPS` 爬虫洪峰，突发余量在 `0.200 s`（`200 ms`）内即刻耗尽，随后以 `71.43%` 的丢弃率把透传给后端微服务的流量死死钉在 `1000.0 RPS`（`1,000 RPS`）；④ 即便遭遇 `10,000 RPS` 暴力刷接口，桶也在 `0.056 s`（`56 ms`）后拦截掉 `90.0%`（`90.00%`）的恶意请求，上游连接池纹丝不动。
+读懂这组数字才能设准线上参数：① 面对正常页面并发加载产生的 `1,250 RPS` 轻度业务毛刺，容量 `500` 的突发桶能无损吸收整整 `2.000 s`（若毛刺在 `2 s` 内回落则 `0` 误杀，持续超发稳态丢弃 `20.0%`，即 `20.00%`）；② 面对 `2,000 RPS` 翻倍冲击，桶在 `0.500 s` 内缓冲完毕后进入 `50.0%`（`50.00%`）稳态削峰；③ 面对 `3,500 RPS` 爬虫洪峰，突发余量在 `0.200 s`（`200 ms`）内即刻耗尽，随后以 `71.43%` 的丢弃率把透传给后端微服务的流量控制在 `1000.0 RPS`（`1,000 RPS`）；④ 即便遭遇 `10,000 RPS` 刷接口流量，桶也在 `0.056 s`（`56 ms`）后拦截掉 `90.0%`（`90.00%`）的超额请求，保护上游连接池稳定。
 
 在多节点分布式网关（如全球数十个 POP 节点共享某租户全局配额）落地时，经典双变量令牌桶需在 Redis 中同时读写 `(tokens, last_refill_ts)` 两个字段，高并发下极易因节点时钟微偏产生竞态。工程最佳实践是改用源自 ITU-T `I.371` 的 GCRA 虚拟调度时间（Theoretical Arrival Time，TAT）算法 [[19]](https://www.itu.int/rec/T-REC-I.371/)：令单请求发放间隔 $`T = 1 / r`$，突发容忍偏移量 $`\tau = b / r`$，每个限流键在 Redis 中只需存储唯一一个 `64-bit` 整型时间戳 `TAT`。当请求在服务端单调时间 $`t`$ 到达时，计算候选新状态 $`\text{TAT}' = \max(t, \text{TAT}) + T`$；仅当 $`\text{TAT}' - t \le \tau + T`$ 时原子更新 `TAT = TAT'` 并放行，否则返回 HTTP `429 Too Many Requests` [[20]](https://datatracker.ietf.org/doc/html/rfc6585)，并在响应头精确回填 `Retry-After`（取 $`\lceil \text{TAT}' - t - (\tau + T) \rceil`$ 秒），内存占用立减 `50%`。同时，为避免每次请求跨网同步 Redis 引入毫秒级尾延迟，边缘层应采用“节点本地内存令牌桶挡大头 + 异步批量向区域 Redis 申请配额分片（Quota Lease）”的双层架构；当区域 Redis 故障不可达时，自动降级为各边缘 Worker 按本地静态均值配额 `r / N_workers` 独立限流（Fail-Static-Local），绝不因限流存储抖动阻断全站请求。
 
@@ -186,7 +186,7 @@ incoming=10000 RPS -> burst absorbed 0.056 s, steady drop 90.00%, allowed 1000.0
 
 现代边缘抗机器人系统通过网络协议栈指纹 + 密码学应用身份 + 隐私保护质询三层机制彻底解开 NAT 连坐死结：
 
-1. **从 `JA3` 升级至抗扩展乱序的 `JA4` 指纹** [[21]](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/) [[22]](https://blog.foxio.io/ja4%2B-network-fingerprinting)：早期 `JA3` 按原始顺序哈希 `ClientHello` 扩展 [[21]](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/)，在 Chrome `110+` 启用扩展随机化后频繁漂移。`JA4` [[22]](https://blog.foxio.io/ja4%2B-network-fingerprinting) 剔除 GREASE 噪声并对扩展字典序排序后取截断 SHA-256，保留可读前缀（如 `t13d1516h2_8daaf6152771_e5627efa2ab1`：TCP `t`、TLS `1.3`、SNI `d`、`15` 套件、`16` 扩展、ALPN `h2`）——共享出口下正常浏览器的标准 `h2` 指纹与 Python/Go 脚本的畸形扩展 `JA4` 瞬间分流。
+1. **从 `JA3` 升级至抗扩展乱序的 `JA4` 指纹** [[21]](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/) [[22]](https://github.com/FoxIO-LLC/ja4)：早期 `JA3` 按原始顺序哈希 `ClientHello` 扩展 [[21]](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/)，在 Chrome `110+` 启用扩展随机化后频繁漂移。`JA4` [[22]](https://github.com/FoxIO-LLC/ja4) 剔除 GREASE 噪声并对扩展字典序排序后取截断 SHA-256，保留可读前缀（如 `t13d1516h2_8daaf6152771_e5627efa2ab1`：TCP `t`、TLS `1.3`、SNI `d`、`15` 套件、`16` 扩展、ALPN `h2`）——共享出口下正常浏览器的标准 `h2` 指纹与 Python/Go 脚本的畸形扩展 `JA4` 瞬间分流。
 2. **分场景复合限流键**：已认证流量先轻量验签 JWT（见 `SEC-06`），按 `(UID, route_id)` 独立分桶，同 NAT 其余 `9,999` 名合法 `UID` 零误杀畅通；未认证匿名入口弃用单 IP，按 `(JA4, /24_or_/48, ASN)` 组合分桶，精准拦截 `429` 异常脚本栈。
 3. **`Privacy Pass`（`RFC 9576`）无感证明替代硬拦截** [[23]](https://petsymposium.org/2018/files/papers/issue3/popets-2018-0026.pdf) [[24]](https://datatracker.ietf.org/doc/html/rfc9576)：遇无头浏览器与正常 `JA4` 重合时，渐进下发前端 PoW、硬件设备证明与 `RFC 9576` Privacy Pass 盲签名匿名令牌 [[24]](https://datatracker.ietf.org/doc/html/rfc9576)，真实终端一次后台证明换取多枚通行证无感直通，黑产并发农场因算力与硬件成本倒挂退场。
 
@@ -237,7 +237,7 @@ curl -s http://127.0.0.1:9901/stats | grep -E "http2\.(rx_reset|tx_reset|streams
 
 ## 第 4 章 · 把 WAF 与 Bot 规则当生产代码发版：五道变更门禁、灰度放行与误杀自动熔断
 
-安全规则与业务代码唯一的不同，是许多组织至今允许安全运营人员在 Web 控制台点一下“保存并全网生效”，不经任何代码仓库评审与金丝雀烘烤，在 `3 s` 内改写全球入口流量行为。要把第 2 章复盘的三类全局灾难彻底清零，唯一的工程出路是实施 Policy-as-Code（规则即生产代码）：每一条 WAF 正则、每一张例外豁免单与每一份动态特征生成器，都必须受版本控制、静态复杂度门禁、渐进灰度与自动熔断器管辖。
+安全规则与业务代码唯一的不同，是许多组织至今允许安全运营人员在 Web 控制台点一下“保存并全网生效”，不经任何代码仓库评审与金丝雀烘烤，在 `3 s` 内改写全球入口流量行为。要把第 2 章复盘的三类全局故障消解在发布前，核心工程路径是实施 Policy-as-Code（规则即生产代码）：每一条 WAF 正则、每一张例外豁免单与每一份动态特征生成器，都必须受版本控制、静态复杂度门禁、渐进灰度与自动熔断器管辖。
 
 ### 4.1 五阶段安全规则持续交付流水线与误杀预算自动熔断
 
@@ -247,7 +247,7 @@ curl -s http://127.0.0.1:9901/stats | grep -E "http2\.(rx_reset|tx_reset|streams
 
 1. **PR 静态门禁（`0 回溯` 与体积硬卡点）**：规则统一提交 Git，CI 调用 `RE2` / Rust `regex` 编译器拒收含反向引用、环视断言或超 `max_program_size: 1024` 的表达式；动态特征文件硬卡条目波动 `< 20%` 且体积 `< 80%` 内存槽上限。
 2. **回放基准压测（单规则 `p99 <= 50 us`）**：回放百万条脱敏生产长尾请求与模糊测试样本，实测单规则 `p99 <= 50 us`、全链 `<= 500 us`，黄金正常样本误命中率为 `0`。
-3. **`Log-Only` 影子观察（`24 h` 浸泡并盯紧 CPU）**：新规则先设 `log_only` 观察至少 `24 h`；切记 `Log-Only` 仍全量消耗正则算力，故下发影子模式也须按 `1% POP` 阶梯推进，同时核验阳性预测值（见 `SEC-12`）。托管 OWASP CRS v4 [[8]](https://coreruleset.org/docs/) [[9]](https://coraza.io/docs/) 默认锁在低误报 `PL1` 异常累积评分模式（阈值 `>= 5`），对富文本参数用 `SecRuleUpdateTargetById 942100 "!ARGS:markdown_body"` 做字段级豁免，严禁整站关停 WAF。
+3. **`Log-Only` 影子观察（`24 h` 浸泡并盯紧 CPU）**：新规则先设 `log_only` 观察至少 `24 h`；切记 `Log-Only` 仍全量消耗正则算力，故下发影子模式也须按 `1% POP` 阶梯推进，同时核验阳性预测值（见 `SEC-12`）。托管 OWASP CRS v4 [[8]](https://coreruleset.org/docs/) [[9]](https://www.coraza.io/docs/) 默认锁在低误报 `PL1` 异常累积评分模式（阈值 `>= 5`），对富文本参数用 `SecRuleUpdateTargetById 942100 "!ARGS:markdown_body"` 做字段级豁免，严禁整站关停 WAF。
 4. **`1% POP` 金丝雀灰度（`1%→10%→50%→100%`，每级 `>= 15 min`）**：转正阻断后严格按 `1%` → `10%` → `50%` → `100%` 四级滚动，每级强制烘烤 `>= 15 min`，严禁跳过 `1%` 首站。
 5. **误杀预算与算力自动熔断（`< 5 s` 秒退旧快照）**：控制面每 `5 s` 比对金丝雀与对照组指标；一旦 `403 + 429` 比例净跃升 `> 0.2%`、`5xx` 跃升 `> 0.05%` 或网关 CPU `> 75%`，无需人工审批，在 `< 5 s` 内自动将全局规则指针原子切回上一版快照 `v_{k-1}`。
 
@@ -306,9 +306,9 @@ perf report --stdio --no-children | head -n 25
 [4] Graham-Cumming, J. *Details of the Cloudflare outage on July 2, 2019* (2019) [https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)
 [5] Rust Project Developers. *regex crate Documentation: Linear-Time Finite Automata Guarantees & DoS Resistance* (2024) [https://docs.rs/regex/latest/regex/](https://docs.rs/regex/latest/regex/)
 [6] Wang, X., Hong, Y., Chang, H., Park, K., Langdale, G., Hu, J., & Zhu, H. *Hyperscan: A Fast Multi-pattern Regex Matcher for Modern CPUs*. USENIX NSDI (2019) [https://www.usenix.org/conference/nsdi19/presentation/wang-xiang](https://www.usenix.org/conference/nsdi19/presentation/wang-xiang)
-[7] PCRE2 Project. *PCRE2 Native API Specification: pcre2_set_match_limit & Backtracking Bounds* (2024) [https://www.pcre.org/current/doc/html/pcre2api.html](https://www.pcre.org/current/doc/html/pcre2api.html)
+[7] PCRE2 Project. *PCRE2 Native API Specification: pcre2_set_match_limit & Backtracking Bounds* (2024) [https://www.pcre2.org/doc/pcre2api/](https://www.pcre2.org/doc/pcre2api/)
 [8] OWASP Foundation. *OWASP ModSecurity Core Rule Set (CRS) v4 Documentation: Paranoia Levels & Anomaly Scoring* (2024) [https://coreruleset.org/docs/](https://coreruleset.org/docs/)
-[9] OWASP Coraza Project. *Coraza Cloud-Native WAF Engine Architecture & Proxy-Wasm Integration* (2024) [https://coraza.io/docs/](https://coraza.io/docs/)
+[9] OWASP Coraza Project. *Coraza Cloud-Native WAF Engine Architecture & Proxy-Wasm Integration* (2024) [https://www.coraza.io/docs/](https://www.coraza.io/docs/)
 [10] CrowdStrike. *Preliminary Post Incident Report & External Technical Root Cause Analysis: Falcon Content Update for Windows Hosts (Channel File 291)* (2024) [https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)
 [11] Weston, D. *Helping our customers through the CrowdStrike outage* (2024) [https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/](https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/)
 [12] Prince, M. *Cloudflare outage on November 18, 2025* (2025) [https://blog.cloudflare.com/18-november-2025-outage/](https://blog.cloudflare.com/18-november-2025-outage/)
@@ -321,7 +321,7 @@ perf report --stdio --no-children | head -n 25
 [19] ITU-T. *Recommendation I.371: Traffic Control and Congestion Control in B-ISDN (Generic Cell Rate Algorithm / GCRA)* (2004) [https://www.itu.int/rec/T-REC-I.371/](https://www.itu.int/rec/T-REC-I.371/)
 [20] Nottingham, M., & Fielding, R. *RFC 6585: Additional HTTP Status Codes (429 Too Many Requests)* (2012) [https://datatracker.ietf.org/doc/html/rfc6585](https://datatracker.ietf.org/doc/html/rfc6585)
 [21] Althouse, J., Cunningham, J., & Grimes, J. *TLS Fingerprinting with JA3 and JA3S* (2017) [https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/](https://engineering.salesforce.com/tls-fingerprinting-with-ja3-and-ja3s-247362855967/)
-[22] Althouse, J. *JA4+ Network Fingerprinting Technical Specification* (2023) [https://blog.foxio.io/ja4%2B-network-fingerprinting](https://blog.foxio.io/ja4%2B-network-fingerprinting)
+[22] Althouse, J. *JA4+ Network Fingerprinting Technical Specification* (2023) [https://github.com/FoxIO-LLC/ja4](https://github.com/FoxIO-LLC/ja4)
 [23] Davidson, A., Goldberg, I., Sullivan, N., Tsudik, G., & Wood, C. A. *Privacy Pass: Bypassing Internet Challenges Anonymously*. PoPETs (2018) [https://petsymposium.org/2018/files/papers/issue3/popets-2018-0026.pdf](https://petsymposium.org/2018/files/papers/issue3/popets-2018-0026.pdf)
 [24] Pauly, T., Valdez, S., & Wood, C. A. *RFC 9576: The Privacy Pass Architecture* (2024) [https://datatracker.ietf.org/doc/html/rfc9576](https://datatracker.ietf.org/doc/html/rfc9576)
 

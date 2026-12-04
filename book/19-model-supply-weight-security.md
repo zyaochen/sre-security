@@ -9,7 +9,7 @@
 大模型物料已从几十兆容器二进制转向百吉字节级浮点张量。模型文件既是外部不可信输入，又是单价最高的机密资产，守住防线须立下四条硬边界：
 
 1. **废止对外部模型调用 `weights_only=False` 的 Pickle 反序列化，全量切入 `safetensors`**：Python `pickle` 内置含 `GLOBAL`（`0x63`）与 `REDUCE`（`0x52`）操作码的栈式虚拟机 [[1]](https://docs.python.org/3/library/pickle.html)，`torch.load` 未读完张量即可通过 `__reduce__` 执行 `os.system` [[2]](https://blog.trailofbits.com/2021/03/15/never-a-dill-moment-exploiting-machine-learning-pickle-files/)，且静态黑名单扫描已被损坏压缩头（NullifAI）绕过 [[4]](https://www.reversinglabs.com/blog/nullifai-malicious-ml-models-evade-picklescan-on-hugging-face)。生产须强制 `safetensors`（`8 B` 长度前缀 + 上限 `100 MB` 纯 JSON 头 + `0` 可执行指令 + 禁区间重叠）[[11]](https://huggingface.co/docs/safetensors/index)，并锁死 `trust_remote_code=False`。
-2. **用 OpenSSF `model-signing`（Sigstore）绑定模型分片哈希树与训练短时身份**：仅靠仓库令牌无法防御令牌泄露后的静默覆写 [[10]](https://www.lasso.security/blog/exposed-hugging-face-tokens)。训练导出流水线须凭 OIDC 身份向 Fulcio 换取 `600 s` 短期证书，对分片 `SHA-256` 清单签名并写入 Rekor 透明日志 [[13]](https://github.com/sigstore/model-signing)；推理挂载前离线验签，单字节篡改当场阻断。
+2. **用 OpenSSF `model-signing`（Sigstore）绑定模型分片哈希树与训练短时身份**：仅靠仓库令牌无法防御令牌泄露后的静默覆写 [[10]](https://www.lasso.security/blog/1500-huggingface-api-tokens-were-exposed-leaving-millions-of-meta-llama-bloom-and-pythia-users-for-supply-chain-attacks)。训练导出流水线须凭 OIDC 身份向 Fulcio 换取 `600 s` 短期证书，对分片 `SHA-256` 清单签名并写入 Rekor 透明日志 [[13]](https://github.com/sigstore/model-transparency)；推理挂载前离线验签，单字节篡改当场阻断。
 3. **训练专网拔除 `0.0.0.0/0` 公网出口，审批摆渡硬限速 `10 Mbps` 配合 `5 GiB` DLP 熔断**：前沿权重高达 `140.0 GB–2,000.0 GB` [[15]](https://www.rand.org/pubs/research_reports/RRA2849-1.html)。万兆（`10,000 Mbps`）未限速出口下，`70B`（`BF16` 占 `140.0 GB`）模型 `0.03 h`（`1.87 min`）即被拖空；收口至 `10 Mbps` 审批网关后，全量外传拉长至 `31.11 h`，单流满 `5 GiB`（`71.6 min` / `1.19 h`）自动断网，泄露面锁在 `3.83%` 不可用残片内。
 4. **封死 Ray `8265` 免密端口，推理侧用 KMS 锁页内存流式解密直灌显存**：ShadowRay 攻击证明，暴露免密 Ray Dashboard（`CVE-2023-48022`）会让整座 GPU 集群沦为任意执行肉鸡 [[19]](https://www.oligo.security/blog/shadowray-attack-ai-workloads-actively-exploited-in-the-wild)。核心模型分发须采用 `AES-256-GCM` 分块加密，推理容器凭 SPIFFE SVID 或 GPU TEE 远程证明 [[22]](https://docs.nvidia.com/confidential-computing/index.html) 换取 `256-bit` DEK，在 `mlock` 锁页内存按 `64 MiB` 窗口解密直传 HBM 显存，宿主机 NVMe 全程 `0` 明文落盘。
 
@@ -17,7 +17,7 @@
 
 ## 第 1 章 · 模型供应链远程代码执行（RCE）解剖：为什么加载权重等价于裸跑任意字节码？
 
-研发人员拉取开源微调检查点并敲下 `torch.load("adapter_model.bin")` 时，往往以为只是在读取浮点矩阵。但在底层，传统 PyTorch `.pt` / `.bin` 是标准 ZIP 归档：除存放原始浮点流的 `archive/data/0..N` 外，核心索引 `archive/data.pkl` 由 Python `pickle` 解析 [[3]](https://pytorch.org/docs/stable/notes/serialization.html)。
+研发人员拉取开源微调检查点并敲下 `torch.load("adapter_model.bin")` 时，往往以为只是在读取浮点矩阵。但在底层，传统 PyTorch `.pt` / `.bin` 是标准 ZIP 归档：除存放原始浮点流的 `archive/data/0..N` 外，核心索引 `archive/data.pkl` 由 Python `pickle` 解析 [[3]](https://docs.pytorch.org/docs/stable/notes/serialization.html)。
 
 ### 1.1 `pickle` 栈式虚拟机原理：`GLOBAL` + `REDUCE` 操作码如何在张量就绪前触发 `execve`？
 
@@ -52,7 +52,7 @@ EOF
 #   45: .    STOP
 ```
 
-Trail of Bits 的 `fickling` 工具 [[2]](https://blog.trailofbits.com/2021/03/15/never-a-dill-moment-exploiting-machine-learning-pickle-files/) 与 JFrog 披露的在野样本 [[6]](https://jfrog.com/blog/data-scientists-targeted-by-malicious-hugging-face-ml-models-with-silent-backdoors/) 证实，攻击者可在 `data.pkl` 头部插入异步 `subprocess.Popen` 指令，随后正常调用 `_rebuild_tensor_v2` 重建全部真实权重——模型精度分毫不差，后台反向连接却已建立。
+Trail of Bits 的 `fickling` 工具 [[2]](https://blog.trailofbits.com/2021/03/15/never-a-dill-moment-exploiting-machine-learning-pickle-files/) 与 JFrog 披露的在野样本 [[6]](https://jfrog.com/blog/data-scientists-targeted-by-malicious-hugging-face-ml-models-with-silent-backdoor/) 证实，攻击者可在 `data.pkl` 头部插入异步 `subprocess.Popen` 指令，随后正常调用 `_rebuild_tensor_v2` 重建全部真实权重——模型精度分毫不差，后台反向连接却已建立。
 
 ### 1.2 为什么黑名单静态扫描拦不住？从 NullifAI 压缩绕过到 Keras `CVE-2024-3660`
 
@@ -60,17 +60,17 @@ Trail of Bits 的 `fickling` 工具 [[2]](https://blog.trailofbits.com/2021/03/1
 
 ![模型供应链四大失陷向量穿透解析器与令牌边界](assets/19-model-supply-weight-security/fig-02.svg)
 
-一是归档解析器差异绕过（Parser Differential）。2025 年披露的 NullifAI 投毒事件 [[4]](https://www.reversinglabs.com/blog/nullifai-malicious-ml-models-evade-picklescan-on-hugging-face) 中，攻击者上传篡改了尾部校验字节的 `7z` / ZIP 模型：静态扫描器遇解压异常跳过检查，而加载脚本逐段解出首部 `data.pkl` 送入 `_pickle.Unpickler` 时，恶意 `REDUCE` 已在报错前执行完毕。二是间接调用链逃逸：标准库与框架导出了海量合法辅助函数（如 `pydoc.locate`、`operator.attrgetter` 乃至 Keras `Lambda` 层字节码漏洞 `CVE-2024-3660` [[5]](https://hiddenlayer.com/research/weaponizing-machine-learning-models-with-ransomware/)），黑名单无法穷尽所有可达路径。
+一是归档解析器差异绕过（Parser Differential）。2025 年披露的 NullifAI 投毒事件 [[4]](https://www.reversinglabs.com/blog/nullifai-malicious-ml-models-evade-picklescan-on-hugging-face) 中，攻击者上传篡改了尾部校验字节的 `7z` / ZIP 模型：静态扫描器遇解压异常跳过检查，而加载脚本逐段解出首部 `data.pkl` 送入 `_pickle.Unpickler` 时，恶意 `REDUCE` 已在报错前执行完毕。二是间接调用链逃逸：标准库与框架导出了海量合法辅助函数（如 `pydoc.locate`、`operator.attrgetter` 乃至 Keras `Lambda` 层字节码漏洞 `CVE-2024-3660` [[5]](https://www.hiddenlayer.com/research/weaponizing-machine-learning-models-with-ransomware)），黑名单无法穷尽所有可达路径。
 
-因此 PyTorch 2.6 正式将 `torch.load(..., weights_only=True)` 设为默认 [[3]](https://pytorch.org/docs/stable/notes/serialization.html)，仅放行标量与张量重建函数 `_rebuild_tensor_v2`。但只要代码库某处残留一行 `weights_only=False`、`joblib.load` 或 `numpy.load(..., allow_pickle=True)`，防线即刻归零。
+因此 PyTorch 2.6 正式将 `torch.load(..., weights_only=True)` 设为默认 [[3]](https://docs.pytorch.org/docs/stable/notes/serialization.html)，仅放行标量与张量重建函数 `_rebuild_tensor_v2`。但只要代码库某处残留一行 `weights_only=False`、`joblib.load` 或 `numpy.load(..., allow_pickle=True)`，防线即刻归零。
 
-### 1.3 没有字节码也未必免疫：`GGUF` 与 C++ 原生解析器堆溢出（`CVE-2024-34359`）
+### 1.3 没有字节码也未必免疫：`GGUF` 原生解析器堆溢出（`CVE-2024-21802`）与元数据模板注入（`CVE-2024-34359`）
 
-改用无脚本二进制格式（如端侧量化常用的 `GGUF` [[8]](https://github.com/ggerganov/ggml/blob/master/docs/gguf.md) 或 `ONNX`）消除了字节码虚拟机，但仍面临 C/C++ 解析器处理不可信文件头时的内存越界漏洞。以 `llama.cpp` 高危漏洞 `CVE-2024-34359`（"Llama Drama"，CVSS `8.8`） [[7]](https://nvd.nist.gov/vuln/detail/CVE-2024-34359) 为例：`GGUF` 头部含张量计数 `tensor_count`、维度 `n_dims` 与键值元数据；旧版加载器直接信任攻击者可控的维度与偏移字段，未做整数乘法溢出校验，触发堆缓冲区写越界并执行任意机器码。因此哪怕采用无脚本格式，解析外部未验签模型头也必须关进启用 `Seccomp-BPF`、`no_new_privs` 与只读根文件系统的非特权沙箱（见 `SEC-11`）。
+改用无脚本二进制格式（如端侧量化常用的 `GGUF` [[8]](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md) 或 `ONNX`）消除了字节码虚拟机，但仍面临两类解析面风险：一是 C/C++ 解析器处理不可信文件头时的内存越界漏洞，以 `llama.cpp` 漏洞 `CVE-2024-21802` / `CVE-2024-21836`（CVSS `8.8`）[[7]](https://nvd.nist.gov/vuln/detail/cve-2024-21802) 为例，`GGUF` 头部含张量计数 `tensor_count`、维度 `n_dims` 与键值元数据，旧版加载器直接信任外部可控的维度与计数字段，触发整数溢出与堆缓冲区写越界；二是上层绑定渲染元数据引发的注入，如 `llama-cpp-python` 漏洞 `CVE-2024-34359`（"Llama Drama"，CVSS `9.7`）在未沙箱化环境下用 Jinja2 渲染 `GGUF` 头部的 `tokenizer.chat_template` 字段导致任意代码执行。因此即便采用无脚本格式，解析外部未验签模型头也需关进启用 `Seccomp-BPF`、`no_new_privs` 与只读根文件系统的非特权沙箱（见 `SEC-11`）。
 
 ### 1.4 `trust_remote_code=True` 动态执行与模型中心读写令牌泄露链
 
-现代大模型仓库还伴随两条高频失陷通道：其一是 `trust_remote_code=True` 动态脚本直跑 [[9]](https://huggingface.co/docs/transformers/custom_models)，若加载自定义架构时未用 `revision="<40位Commit-SHA>"` 锁死版本，推理扩容每次都会拉取远端最新 `modeling_*.py` 直接 `import` 执行，上游账号一旦被盗便在数分钟内横向感染全量线上实例；其二是跨仓读写令牌（HF Token）外泄 [[10]](https://www.lasso.security/blog/exposed-hugging-face-tokens)，Lasso Security 扫描发现逾 `1,500` 枚有效令牌残留于 Notebook 输出、CI 日志或镜像层中，攻击者持组织级 `write` 令牌即可向基座仓库静默推送篡改脚本或后门分片。
+现代大模型仓库还伴随两条高频失陷通道：其一是 `trust_remote_code=True` 动态脚本直跑 [[9]](https://huggingface.co/docs/transformers/custom_models)，若加载自定义架构时未用 `revision="<40位Commit-SHA>"` 锁死版本，推理扩容每次都会拉取远端最新 `modeling_*.py` 直接 `import` 执行，上游账号一旦被盗便在数分钟内横向感染全量线上实例；其二是跨仓读写令牌（HF Token）外泄 [[10]](https://www.lasso.security/blog/1500-huggingface-api-tokens-were-exposed-leaving-millions-of-meta-llama-bloom-and-pythia-users-for-supply-chain-attacks)，Lasso Security 扫描发现逾 `1,500` 枚有效令牌残留于 Notebook 输出、CI 日志或镜像层中，攻击者持组织级 `write` 令牌即可向基座仓库静默推送篡改脚本或后门分片。
 
 ---
 
@@ -106,7 +106,7 @@ Rust 核心解析器在映射字节前强制检验五条数学不变量：
 
 ### 2.2 存量 Pickle 制品清退与隔离沙箱转换流水线
 
-面对历史遗留的 `.pt` / `.bin` 模型，严禁在线上推理节点直接转换。标准做法是在无公网、无云凭据、挂载只读输入卷的一次性沙箱容器中用 `weights_only=True` 受限加载张量字典，校验通过后写出 `.safetensors` 并删除旧格式 [[3]](https://pytorch.org/docs/stable/notes/serialization.html) [[11]](https://huggingface.co/docs/safetensors/index)：
+面对历史遗留的 `.pt` / `.bin` 模型，严禁在线上推理节点直接转换。标准做法是在无公网、无云凭据、挂载只读输入卷的一次性沙箱容器中用 `weights_only=True` 受限加载张量字典，校验通过后写出 `.safetensors` 并删除旧格式 [[3]](https://docs.pytorch.org/docs/stable/notes/serialization.html) [[11]](https://huggingface.co/docs/safetensors/index)：
 
 ```python
 #!/usr/bin/env python3
@@ -161,14 +161,14 @@ rg -n "weights_only\s*=\s*False|allow_pickle\s*=\s*True|trust_remote_code\s*=\s*
 
 切换至 `safetensors` 消灭了“加载即执行代码”，但尚未回答供应链与变更可信的另一半问题：如果攻击者篡改了某个注意力层权重的若干浮点数植入后门触发器（Backdoor Trigger）[[17]](https://genai.owasp.org/llm-top-10/) [[18]](https://atlas.mitre.org/)，推理集群如何得知这份权重确实产自受控训练流水线、而非外部掉包的投毒副本？
 
-在 `SEC-16` 中我们拆解过容器镜像的 Sigstore 无密钥签名；针对动辄由数十个 `5 GB` 分片加上 `config.json`、`tokenizer.json` 组成的目录级大模型制品，OpenSSF AI/ML 工作组联合 Sigstore 推出了标准化的 `model-signing`（OMS，OpenSSF Model Signing v1.0） 规范 [[13]](https://github.com/sigstore/model-signing) [[14]](https://docs.sigstore.dev/about/overview/)：
+在 `SEC-16` 中我们拆解过容器镜像的 Sigstore 无密钥签名；针对动辄由数十个 `5 GB` 分片加上 `config.json`、`tokenizer.json` 组成的目录级大模型制品，OpenSSF AI/ML 工作组联合 Sigstore 推出了标准化的 `model-signing`（OMS，OpenSSF Model Signing v1.0） 规范 [[13]](https://github.com/sigstore/model-transparency) [[14]](https://docs.sigstore.dev/about/overview/)：
 
 ![Sigstore 无密钥模型签名把训练身份锚入透明日志](assets/19-model-supply-weight-security/fig-04.svg)
 
 其工程工作流解决了大模型体积庞大与私钥易泄露两大痛点：
 
 1. **分片并发流式哈希与目录级 in-toto 证明单**：对于总重 `140.0 GB` 的目录，`model_signing` 按固定分块并发计算每个 `.safetensors` 分片、分词器与配置文件的 `SHA-256` 摘要树，封装为标准 DSSE / in-toto Statement，只对几千字节的清单根摘要签名，无需将百吉字节上传至签名服务器。
-2. **零长期私钥驻留（`600 s` 短期证书 + Rekor 透明日志）**：受控训练导出流水线在内存中临时生成一对椭圆曲线密钥，携带工作流运行时签发的 OIDC 令牌向 Fulcio CA 换取有效期仅 `600 s`（`10 min`）的 X.509 代码签名证书（证书 SAN 扩展内嵌精确的工作流 URI 与仓库身份），签名完成后当场销毁内存私钥，并将签名与时间戳包含证明（Inclusion Proof）写入不可篡改的 Rekor Merkle 透明日志，产出随模型分发的捆绑包 `model.sig` [[13]](https://github.com/sigstore/model-signing) [[14]](https://docs.sigstore.dev/about/overview/)。
+2. **零长期私钥驻留（`600 s` 短期证书 + Rekor 透明日志）**：受控训练导出流水线在内存中临时生成一对椭圆曲线密钥，携带工作流运行时签发的 OIDC 令牌向 Fulcio CA 换取有效期仅 `600 s`（`10 min`）的 X.509 代码签名证书（证书 SAN 扩展内嵌精确的工作流 URI 与仓库身份），签名完成后当场销毁内存私钥，并将签名与时间戳包含证明（Inclusion Proof）写入不可篡改的 Rekor Merkle 透明日志，产出随模型分发的捆绑包 `model.sig` [[13]](https://github.com/sigstore/model-transparency) [[14]](https://docs.sigstore.dev/about/overview/)。
 3. **推理 InitContainer 挂载前强验签（Fail-Closed）**：线上推理 Pod 启动时，先由无权访问 GPU 的 `initContainer` 执行 `model_signing verify`，同时核对密码学哈希一致性与构建者 OIDC 身份白名单；任一分片哪怕被翻转 `1 bit`、或签名者并非授信导出流水线，容器直接退出返回非 `0` 状态码，绝不将未验真权重送入 vLLM / TensorRT-LLM 进程：
 
 ```bash
@@ -191,7 +191,7 @@ model_signing verify sigstore \
 
 ## 第 3 章 · 前沿模型权重（`100 GB–2 TB`）防泄漏工程：零公网出口训练专网与出口限速拖库算术
 
-第 1–2 章防范外部恶意载荷攻入集群，第 3–4 章则守护硬币的另一面：当数千张 GPU 历时数月预训练出耗资数千万美元的核心基座权重（`100 GB–2 TB`）后，怎样防止越权账号或失陷容器将高密度知识产权偷运出境？ RAND 报告 `RRA2849-1` [[15]](https://www.rand.org/pubs/research_reports/RRA2849-1.html) 与 CISA/NSA 联合指南 [[16]](https://www.cisa.gov/resources-tools/resources/deploying-ai-systems-securely) 指出：模型权重无需构建工具链即可直接挂载变现，一旦全量流出物理边界，事后轮换密钥也无法追回已泄智能。
+第 1–2 章防范外部恶意载荷攻入集群，第 3–4 章则守护硬币的另一面：当数千张 GPU 历时数月预训练出耗资数千万美元的核心基座权重（`100 GB–2 TB`）后，怎样防止越权账号或失陷容器将高密度知识产权偷运出境？ RAND 报告 `RRA2849-1` [[15]](https://www.rand.org/pubs/research_reports/RRA2849-1.html) 与 CISA/NSA 联合指南 [[16]](https://www.cisa.gov/news-events/alerts/2024/04/15/joint-guidance-deploying-ai-systems-securely) 指出：模型权重无需构建工具链即可直接挂载变现，一旦全量流出物理边界，事后轮换密钥也无法追回已泄智能。
 
 ### 3.1 零公网出口（Zero-Internet Egress）训练专网与单向数据摆渡四层架构
 
@@ -364,17 +364,17 @@ def stream_decrypt_to_gpu(enc_stream, dek_bytes: bytearray, nonce_prefix: bytes,
     return gpu_tensor
 ```
 
-> ⚠️ 防自锁注意：在 Kubernetes 中使用 `mlock` + `pin_memory()` 需要容器具备足够的 `RLIMIT_MEMLOCK` 限额（现代 NVIDIA Container Toolkit 默认为 GPU 容器自动抬高 `memlock` 软硬限制）；同时须按 `SEC-05` 的 KMS 配额算术控制滚动发版并发度，防止上千个推理副本在同一秒重启打爆 KMS `Decrypt` QPS 限流引发冷启动雪崩。
+> ⚠️ 防自锁注意：在 Kubernetes 中使用 `mlock` + `pin_memory()` 需要容器具备足够的 `RLIMIT_MEMLOCK` 限额（现代 NVIDIA Container Toolkit 默认为 GPU 容器自动抬高 `memlock` 软硬限制）；同时须按 `SEC-05` 的 KMS 配额算术控制滚动发版并发度，防止上千个推理副本在同一秒重启击穿 KMS `Decrypt` QPS 配额引发冷启动雪崩。
 
 ---
 
 ## 第 5 章 · 训练语料防投毒、Checkpoint 默克尔完整性与十分钟应急止血
 
-除了推理制品掉包与训练网外泄，攻击者还可能在更上游的预训练/微调语料收集期或分布式长周期训练检查点（Checkpoint）保存期植入隐蔽毒药 [[17]](https://genai.owasp.org/llm-top-10/) [[23]](https://csrc.nist.gov/pubs/ai/600/1/final)。
+除了推理制品掉包与训练网外泄，攻击者还可能在更上游的预训练/微调语料收集期或分布式长周期训练检查点（Checkpoint）保存期植入隐蔽毒药 [[17]](https://genai.owasp.org/llm-top-10/) [[23]](https://doi.org/10.6028/NIST.AI.600-1)。
 
 ### 5.1 网页级语料过期域名抢注投毒与分布式 Checkpoint 默克尔树校验
 
-Carlini 等人在 IEEE S&P 2024 的实证研究 [[24]](https://ieeexplore.ieee.org/document/10646677) 证明：许多公开数据集仅分发 URL 索引清单，攻击者仅花数十美元批量抢注清单中的过期域名（Expired Domain Takeover）或按抓取时间窗返回恶意样本（Split-View Poisoning），只需污染 `0.001%–0.01%` 语料即可在千亿模型中稳定植入后门触发器。工程上必须贯彻三道完整性校验 [[23]](https://csrc.nist.gov/pubs/ai/600/1/final)：
+Carlini 等人在 IEEE S&P 2024 的实证研究 [[24]](https://ieeexplore.ieee.org/document/10646677) 证明：许多公开数据集仅分发 URL 索引清单，攻击者仅花数十美元批量抢注清单中的过期域名（Expired Domain Takeover）或按抓取时间窗返回恶意样本（Split-View Poisoning），只需污染 `0.001%–0.01%` 语料即可在千亿模型中稳定植入后门触发器。工程上必须贯彻三道完整性校验 [[23]](https://doi.org/10.6028/NIST.AI.600-1)：
 
 1. **语料内容寻址固化**：严禁训练期按 URL 动态抓取外部网页；语料入库须固化为不可变 Parquet / WebDataset 分片，按分片 `SHA-256` 拼装全局 Merkle Tree Root 写入只读训练配置。
 2. **分布式 Checkpoint 默克尔根对拍**：`TP × PP × DP` 并行训练保存检查点时，各 Worker 将加密 `.safetensors` 分片 `SHA-256` 汇总至 Rank `0` 签名写入独立只读 WORM 存储；断点续训（Resume）前先复算默克尔根比对，单分片被篡改即刻熔断报警。
@@ -397,7 +397,7 @@ Carlini 等人在 IEEE S&P 2024 的实证研究 [[24]](https://ieeexplore.ieee.o
 - [ ] **存量 Pickle 格式清零门禁**：扫描全量线上模型存储桶与镜像层，确认 `.pt`、`.pth`、`.bin`、`.pkl`、`.joblib` 生产挂载数为 `0`，`100%` 切换至 `.safetensors` 格式。
 - [ ] **反序列化与远程代码静态拦截**：CI 代码门禁执行 `rg` 扫描，确认业务推理与评测仓库中 `weights_only=False`、`allow_pickle=True` 与未锁 `40` 位 Commit SHA 的 `trust_remote_code=True` 出现次数为 `0`（PyTorch 版本 `>= 2.6`）。
 - [ ] **`safetensors` 头部不变量预检**：模型入库网关强制校验首部 `8 B` 长度 $`0 < N \le 100\text{ MB}`$、张量区间有序无重叠且 `8 + N + max_end` 精确等于文件字节长，异常制品 `100%` 拒收。
-- [ ] **原生 C++ 解析器沙箱降权**：针对确需运行 `GGUF` / `ONNX` 的推理容器，确认 `llama.cpp` / `onnxruntime` 已升级修复 `CVE-2024-34359` 等历史溢出漏洞，且进程运行于非 `root`、`no_new_privs`、`readOnlyRootFilesystem: true` 与 `RuntimeDefault` Seccomp 沙箱内。
+- [ ] **原生 C++ 解析器沙箱降权**：针对确需运行 `GGUF` / `ONNX` 的推理容器，确认 `llama.cpp` / `llama-cpp-python` / `onnxruntime` 已升级修复 `CVE-2024-21802`、`CVE-2024-34359` 等解析与模板注入漏洞，且进程运行于非 `root`、`no_new_privs`、`readOnlyRootFilesystem: true` 与 `RuntimeDefault` Seccomp 沙箱内。
 - [ ] **模型中心令牌细粒度只读化**：审计 CI 与集群凭据，清零组织级通配 `write` Token；推理拉取侧 `100%` 使用绑定单一仓库的细粒度只读（Read-Only）凭据或私有镜像站。
 - [ ] **OpenSSF `model-signing` 准入强验签**：确认受控训练导出流水线使用 `600 s` Fulcio 短期证书生成 `model.sig` 并锚定 Rekor 透明日志；推理 Pod `initContainer` 开启离线或在线强验签，无签名或签名失配启动阻断率 `100%`。
 - [ ] **训练专网零公网出口与禁公网 DNS 核查**：在训练 GPU 节点实测路由表无 `0.0.0.0/0` 公网出口，探测外部公网 IP 与递归解析外部随机域名 `100%` 超时或返回 `NXDOMAIN`；SSH 跳板机确认 `AllowTcpForwarding no`。
@@ -420,27 +420,27 @@ Carlini 等人在 IEEE S&P 2024 的实证研究 [[24]](https://ieeexplore.ieee.o
 
 [1] Python Software Foundation. *The Python Standard Library: pickle — Python object serialization & pickletools opcode specification* (2024) [https://docs.python.org/3/library/pickle.html](https://docs.python.org/3/library/pickle.html)
 [2] Trail of Bits. *Never a dill moment: Exploiting machine learning pickle files & Fickling decompiler* (2021) [https://blog.trailofbits.com/2021/03/15/never-a-dill-moment-exploiting-machine-learning-pickle-files/](https://blog.trailofbits.com/2021/03/15/never-a-dill-moment-exploiting-machine-learning-pickle-files/)
-[3] PyTorch Core Team. *PyTorch Serialization Semantics & torch.load(weights_only=True) Default Migration in PyTorch 2.6* (2025) [https://pytorch.org/docs/stable/notes/serialization.html](https://pytorch.org/docs/stable/notes/serialization.html)
+[3] PyTorch Core Team. *PyTorch Serialization Semantics & torch.load(weights_only=True) Default Migration in PyTorch 2.6* (2025) [https://docs.pytorch.org/docs/stable/notes/serialization.html](https://docs.pytorch.org/docs/stable/notes/serialization.html)
 [4] ReversingLabs Research. *NullifAI: Malicious ML Models Evade Picklescan on Hugging Face via Broken Archive Headers* (2025) [https://www.reversinglabs.com/blog/nullifai-malicious-ml-models-evade-picklescan-on-hugging-face](https://www.reversinglabs.com/blog/nullifai-malicious-ml-models-evade-picklescan-on-hugging-face)
-[5] HiddenLayer Threat Research. *Weaponizing Machine Learning Models & CVE-2024-3660 Keras Lambda Arbitrary Code Execution* (2024) [https://hiddenlayer.com/research/weaponizing-machine-learning-models-with-ransomware/](https://hiddenlayer.com/research/weaponizing-machine-learning-models-with-ransomware/)
-[6] JFrog Security Research. *Data Scientists Targeted by Malicious Hugging Face ML Models with Silent Backdoors* (2024) [https://jfrog.com/blog/data-scientists-targeted-by-malicious-hugging-face-ml-models-with-silent-backdoors/](https://jfrog.com/blog/data-scientists-targeted-by-malicious-hugging-face-ml-models-with-silent-backdoors/)
-[7] NIST National Vulnerability Database (NVD). *CVE-2024-34359 ("Llama Drama"): Heap-Based Buffer Overflow in llama.cpp GGUF Parser* (2024) [https://nvd.nist.gov/vuln/detail/CVE-2024-34359](https://nvd.nist.gov/vuln/detail/CVE-2024-34359)
-[8] GGML Community. *GGUF File Format Specification v3* (2024) [https://github.com/ggerganov/ggml/blob/master/docs/gguf.md](https://github.com/ggerganov/ggml/blob/master/docs/gguf.md)
+[5] HiddenLayer Threat Research. *Weaponizing Machine Learning Models & CVE-2024-3660 Keras Lambda Arbitrary Code Execution* (2024) [https://www.hiddenlayer.com/research/weaponizing-machine-learning-models-with-ransomware](https://www.hiddenlayer.com/research/weaponizing-machine-learning-models-with-ransomware)
+[6] JFrog Security Research. *Data Scientists Targeted by Malicious Hugging Face ML Models with Silent Backdoor* (2024) [https://jfrog.com/blog/data-scientists-targeted-by-malicious-hugging-face-ml-models-with-silent-backdoor/](https://jfrog.com/blog/data-scientists-targeted-by-malicious-hugging-face-ml-models-with-silent-backdoor/)
+[7] NIST National Vulnerability Database (NVD). *CVE-2024-21802: Heap-Based Buffer Overflow in llama.cpp GGUF Parser (with CVE-2024-34359 Jinja2 SSTI in llama-cpp-python)* (2024) [https://nvd.nist.gov/vuln/detail/cve-2024-21802](https://nvd.nist.gov/vuln/detail/cve-2024-21802)
+[8] GGML Community. *GGUF File Format Specification v3* (2024) [https://github.com/ggml-org/ggml/blob/master/docs/gguf.md](https://github.com/ggml-org/ggml/blob/master/docs/gguf.md)
 [9] Hugging Face Documentation. *Custom Models, trust_remote_code Security, and Commit Hash Pinning* (2024) [https://huggingface.co/docs/transformers/custom_models](https://huggingface.co/docs/transformers/custom_models)
-[10] Lasso Security Research. *Exposed Hugging Face API Tokens Lead to Supply Chain Risk Across AI Ecosystems* (2024) [https://www.lasso.security/blog/exposed-hugging-face-tokens](https://www.lasso.security/blog/exposed-hugging-face-tokens)
+[10] Lasso Security Research. *Exposed Hugging Face API Tokens Lead to Supply Chain Risk Across AI Ecosystems* (2024) [https://www.lasso.security/blog/1500-huggingface-api-tokens-were-exposed-leaving-millions-of-meta-llama-bloom-and-pythia-users-for-supply-chain-attacks](https://www.lasso.security/blog/1500-huggingface-api-tokens-were-exposed-leaving-millions-of-meta-llama-bloom-and-pythia-users-for-supply-chain-attacks)
 [11] Hugging Face Documentation. *Safetensors: Simple, Safe Way to Store and Distribute Tensors (Format & Bounds Verification)* (2024) [https://huggingface.co/docs/safetensors/index](https://huggingface.co/docs/safetensors/index)
 [12] Hugging Face Security. *Safetensors External Security Audit Report (with Trail of Bits & Hugging Face)* (2023) [https://huggingface.co/blog/safetensors-security-audit](https://huggingface.co/blog/safetensors-security-audit)
-[13] OpenSSF AI/ML Working Group & Sigstore. *Model Signing (`model-signing` v1.0): Keyless Signing and Merkle Hashing for ML Artifacts* (2025) [https://github.com/sigstore/model-signing](https://github.com/sigstore/model-signing)
+[13] OpenSSF AI/ML Working Group & Sigstore. *Model Transparency (`model-signing` v1.0): Keyless Signing and Merkle Hashing for ML Artifacts* (2025) [https://github.com/sigstore/model-transparency](https://github.com/sigstore/model-transparency)
 [14] Sigstore Project. *Sigstore Architecture Overview: Fulcio Code-Signing CA & Rekor Transparency Log* (2024) [https://docs.sigstore.dev/about/overview/](https://docs.sigstore.dev/about/overview/)
 [15] Nevo, S. et al. (RAND Corporation). *Securing AI Model Weights: Preventing Theft and Misuse of Frontier Models (RRA2849-1)* (2024) [https://www.rand.org/pubs/research_reports/RRA2849-1.html](https://www.rand.org/pubs/research_reports/RRA2849-1.html)
-[16] CISA, NSA, FBI & International Partners. *Deploying AI Systems Securely: Best Practices for Deploying Secure and Resilient AI Systems* (2024) [https://www.cisa.gov/resources-tools/resources/deploying-ai-systems-securely](https://www.cisa.gov/resources-tools/resources/deploying-ai-systems-securely)
+[16] CISA, NSA, FBI & International Partners. *Deploying AI Systems Securely: Best Practices for Deploying Secure and Resilient AI Systems* (2024) [https://www.cisa.gov/news-events/alerts/2024/04/15/joint-guidance-deploying-ai-systems-securely](https://www.cisa.gov/news-events/alerts/2024/04/15/joint-guidance-deploying-ai-systems-securely)
 [17] OWASP Foundation. *OWASP Top 10 for Large Language Model Applications v2025 (LLM03: Supply Chain & LLM04: Data and Model Poisoning)* (2025) [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/)
 [18] MITRE Corporation. *MITRE ATLAS (Adversarial Threat Landscape for Artificial-Intelligence Systems) Matrix* (2024) [https://atlas.mitre.org/](https://atlas.mitre.org/)
 [19] Oligo Security Research. *ShadowRay (CVE-2023-48022): The First Known Attack Campaign Targeting AI Workloads in the Wild* (2024) [https://www.oligo.security/blog/shadowray-attack-ai-workloads-actively-exploited-in-the-wild](https://www.oligo.security/blog/shadowray-attack-ai-workloads-actively-exploited-in-the-wild)
 [20] Anyscale / Ray Project. *Ray Security Best Practices, TLS Authentication, and KubeRay Network Isolation* (2024) [https://docs.ray.io/en/latest/ray-security/index.html](https://docs.ray.io/en/latest/ray-security/index.html)
 [21] Project Jupyter. *Security in the Jupyter Notebook Server: Token Authentication, Origin Checks, and Localhost Binding* (2024) [https://jupyter-server.readthedocs.io/en/latest/operators/security.html](https://jupyter-server.readthedocs.io/en/latest/operators/security.html)
 [22] NVIDIA Corporation. *Confidential AI & Protected Model Weights Delivery on NVIDIA Tensor Core GPUs* (2024) [https://docs.nvidia.com/confidential-computing/index.html](https://docs.nvidia.com/confidential-computing/index.html)
-[23] NIST. *Artificial Intelligence Risk Management Framework: Generative AI Profile (NIST AI 600-1)* (2024) [https://csrc.nist.gov/pubs/ai/600/1/final](https://csrc.nist.gov/pubs/ai/600/1/final)
+[23] NIST. *Artificial Intelligence Risk Management Framework: Generative AI Profile (NIST AI 600-1)* (2024) [https://doi.org/10.6028/NIST.AI.600-1](https://doi.org/10.6028/NIST.AI.600-1)
 [24] Carlini, N. et al. *Poisoning Web-Scale Training Datasets is Practical (IEEE Symposium on Security and Privacy)* (2024) [https://ieeexplore.ieee.org/document/10646677](https://ieeexplore.ieee.org/document/10646677)
 
 ---

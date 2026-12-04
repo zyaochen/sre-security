@@ -8,10 +8,10 @@
 
 生产授权体系的工程演进围绕模型可维护性、缓存因果一致性、隐式提权裁剪与数据面亚毫秒防自锁四条边界展开：
 
-1. **固定运维后台用 RBAC，环境标签护栏用 ABAC，多租户嵌套共享必须上 ReBAC（Zanzibar）**：权限跨越岗位、环境、地域与项目时，静态 RBAC 按笛卡尔积膨胀至 `24,000` 个角色 [[1]](https://csrc.nist.gov/projects/role-based-access-control) [[2]](https://csrc.nist.gov/pubs/other/2004/02/19/ansiincits-359-2004/final)；纯 ABAC 虽压至 `15` 条规则，却难反向审计「谁能读某机密文档」且怕篡改标签自提权 [[3]](https://csrc.nist.gov/pubs/sp/800/162/final)。Google Zanzibar 用 `object#relation@user` 图与 Leopard 跳表索引，在 `2 万亿`条元组、`10,000,000 QPS` 下实现 `p95 < 10 ms` 与 `99.999%` 可用性 [[5]](https://www.usenix.org/conference/atc19/presentation/pang)。
-2. **给鉴权盲套 TTL 缓存会触发「新敌人越权」，必须用 Zookie 传递按需新鲜度下界**：`t=100 ms` 删成员权限、`t=120 ms` 写新机密后，命中滞后副本 `t=90` 或 `5,000 ms` 盲缓存会把新机密误判 `200` 放行。写入绑定单调令牌 `Zookie` 并在读取时校验快照 `>= Zookie`，既根除漏放，又避免每次走 `135.0 ms` 跨洲强一致事务，把 `p95` 稳在 `9.5 ms` [[5]](https://www.usenix.org/conference/atc19/presentation/pang) [[6]](https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett)。
-3. **云 IAM 与 K8s RBAC 四类隐式提权边与冗余动作必须按 `90 d` 遥测收敛**：无约束 `iam:PassRole` + 计算创建、漏验 `sts:ExternalId` / `aws:SourceArn` 的跨账号 `AssumeRole` [[10]](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html) [[11]](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html)，以及 K8s `escalate`/`bind`/`impersonate`、`pods/exec` 与集群级 `secrets` `list`/`watch`，均等价移交最高管理员特权 [[14]](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)。组合 SCP、权限边界、`90 d` 遥测裁剪（平均动作从 `320` 项压至 `14` 项，削减 `95.6%`）与 `TTL ≤ 1 h` 的 JIT 提权，才能锁死爆炸半径 [[12]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) [[13]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html)。
-4. **东西向鉴权严禁逐跳远程调集中式 PDP，策略强控前必须跑满 `24 h` 影子双跑**：`6` 跳调用逐跳走远程 PDP（单跳 `p99 = 4.5 ms`、可用性 `99.95%`）会累加 `27.0 ms` 延迟且串联可用性跌至 `99.7004%` [[20]](https://csrc.nist.gov/pubs/sp/800/207/final)。本地 OPA Sidecar/Wasm 或 Cedar 进程内库加载签名 Bundle，可将 `6` 跳延迟压至 `2.1 ms` 乃至 `0.48 ms`（控制面断连 `30 min` 数据面 `100%` 续跑）[[16]](https://www.openpolicyagent.org/docs/latest/) [[18]](https://arxiv.org/abs/2403.04651)；配合 `24 h` 影子比对（误拒率 `< 0.01%`）、四档金丝雀与 `< 15 s` 自动回滚，杜绝错规则打挂全站。
+1. **固定运维后台用 RBAC，环境标签护栏用 ABAC，多租户嵌套共享宜用 ReBAC（Zanzibar）**：权限跨越岗位、环境、地域与项目时，静态 RBAC 按笛卡尔积膨胀至 `24,000` 个角色 [[1]](https://csrc.nist.gov/projects/role-based-access-control) [[2]](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=916537)；纯 ABAC 虽压至 `15` 条规则，却难反向审计「谁能读某机密文档」且怕篡改标签自提权 [[3]](https://csrc.nist.gov/pubs/sp/800/162/final)。Google Zanzibar 用 `object#relation@user` 图与 Leopard 跳表索引，在 `2 万亿`条元组、`10,000,000 QPS` 下实现 `p95 < 10 ms` 与 `99.999%` 可用性 [[5]](https://www.usenix.org/conference/atc19/presentation/pang)。
+2. **给鉴权盲套 TTL 缓存会触发「新敌人越权」，需用 Zookie 传递按需新鲜度下界**：`t=100 ms` 删成员权限、`t=120 ms` 写新机密后，命中滞后副本 `t=90` 或 `5,000 ms` 盲缓存会把新机密误判 `200` 放行。写入绑定单调令牌 `Zookie` 并在读取时校验快照 `>= Zookie`，既消除漏放，又避免每次走 `135.0 ms` 跨洲强一致事务，把 `p95` 稳在 `9.5 ms` [[5]](https://www.usenix.org/conference/atc19/presentation/pang) [[6]](https://www.usenix.org/conference/osdi12/technical-sessions/presentation/corbett)。
+3. **云 IAM 与 K8s RBAC 四类隐式提权边与冗余动作需按 `90 d` 遥测收敛**：无约束 `iam:PassRole` + 计算创建、漏验 `sts:ExternalId` / `aws:SourceArn` 的跨账号 `AssumeRole` [[10]](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html) [[11]](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html)，以及 K8s `escalate`/`bind`/`impersonate`、`pods/exec` 与集群级 `secrets` `list`/`watch`，均等价移交最高管理员特权 [[14]](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)。组合 SCP、权限边界、`90 d` 遥测裁剪（平均动作从 `320` 项压至 `14` 项，削减 `95.6%`）与 `TTL ≤ 1 h` 的 JIT 提权，才能锁死爆炸半径 [[12]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) [[13]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html)。
+4. **东西向鉴权避免逐跳远程调集中式 PDP，策略强控前跑满 `24 h` 影子双跑**：`6` 跳调用逐跳走远程 PDP（单跳 `p99 = 4.5 ms`、可用性 `99.95%`）会累加 `27.0 ms` 延迟且串联可用性跌至 `99.7004%` [[20]](https://csrc.nist.gov/pubs/sp/800/207/final)。本地 OPA Sidecar/Wasm 或 Cedar 进程内库加载签名 Bundle，可将 `6` 跳延迟压至 `2.1 ms` 乃至 `0.48 ms`（控制面断连 `30 min` 数据面 `100%` 续跑）[[16]](https://www.openpolicyagent.org/docs) [[18]](https://arxiv.org/abs/2403.04651)；配合 `24 h` 影子比对（误拒率 `< 0.01%`）、四档金丝雀与 `< 15 s` 自动回滚，防止错规则中断全站。
 
 ---
 
@@ -21,7 +21,7 @@
 
 ### 1.1 RBAC 的组合爆炸算术与静态边界
 
-1996 年 Sandhu 等人提出并经 NIST INCITS 359-2004 标准化的基于角色的访问控制（RBAC），在主体集 $`U`$ 与权限集 $`P`$ 间引入角色集 $`R`$ [[1]](https://csrc.nist.gov/projects/role-based-access-control) [[2]](https://csrc.nist.gov/pubs/other/2004/02/19/ansiincits-359-2004/final)。通过指派关系 $`UA \subseteq U \times R`$、$`PA \subseteq P \times R`$ 与偏序继承 $`RH \subseteq R \times R`$，RBAC 在职能固定的后台具备清晰的职责分离（SoD），且反向查询角色成员仅需 `O(1)` 索引扫描。
+1996 年 Sandhu 等人提出并经 NIST / ANSI INCITS 359-2004 标准化的基于角色的访问控制（RBAC），在主体集 $`U`$ 与权限集 $`P`$ 间引入角色集 $`R`$ [[1]](https://csrc.nist.gov/projects/role-based-access-control) [[2]](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=916537)。通过指派关系 $`UA \subseteq U \times R`$、$`PA \subseteq P \times R`$ 与偏序继承 $`RH \subseteq R \times R`$，RBAC 在职能固定的后台具备清晰的职责分离（SoD），且反向查询角色成员仅需 `O(1)` 索引扫描。
 
 一旦授权还要同时绑定业务项目、环境与合规地域，纯 RBAC 就会撞上组合爆炸（Role Explosion）。设岗位职能集 $`J`$、环境集 $`E`$、合规地域集 $`G`$ 与微服务项目集 $`P_{\text{proj}}`$ 两两正交隔离，角色数上界为四维笛卡尔积：
 
@@ -170,8 +170,8 @@ $$
 
 即便单条身份策略表面不含 `*`，两条跨服务委托边仍会击穿防线：
 
-1. **`iam:PassRole` + 计算拉起 = 借壳夺取特权角色**：研发角色无 `s3:*` 或 `iam:*`，但拥有 `iam:PassRole`（`Resource="*"`）及 `ec2:RunInstances`（或 `lambda:CreateFunction` + `lambda:InvokeFunction`）[[10]](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html)。攻击者调用 `RunInstances` 拉起受控实例并挂载同账号高特权角色 `ProdBackupAdminRole`，再从实例元数据读取 STS 令牌即可完整继承特权。防御铁律：严禁 `iam:PassRole` 写 `Resource="*"`，必须枚举目标角色 ARN 并限定 `"iam:PassedToService"` [[10]](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html)，自建子角色强制附加 `iam:PermissionsBoundary` [[12]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html)。
-2. **跨账号 `sts:AssumeRole` 与混淆代理人（Confused Deputy）**：采购外部 SaaS 扫描器（账号 `111122223333`）时，若客户账号（`999988887777`）的 Trust Policy 漏检租户级秘密 `sts:ExternalId`，攻击者只需在该 SaaS 注册试用租户并填入受害者 Role ARN，即可诱导 SaaS 后端代调 `AssumeRole` 拉走数据 [[11]](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html)；面向云托管服务的信任策略则必须同时绑定 `aws:SourceAccount` 与 `aws:SourceArn` [[11]](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html)。
+1. **`iam:PassRole` + 计算拉起 = 借壳夺取特权角色**：研发角色无 `s3:*` 或 `iam:*`，但拥有 `iam:PassRole`（`Resource="*"`）及 `ec2:RunInstances`（或 `lambda:CreateFunction` + `lambda:InvokeFunction`）[[10]](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html)。攻击者调用 `RunInstances` 拉起受控实例并挂载同账号高特权角色 `ProdBackupAdminRole`，再从实例元数据读取 STS 令牌即可完整继承特权。防御基线：避免 `iam:PassRole` 写 `Resource="*"`，枚举目标角色 ARN 并限定 `"iam:PassedToService"` [[10]](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_passrole.html)，自建子角色附加 `iam:PermissionsBoundary` [[12]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html)。
+2. **跨账号 `sts:AssumeRole` 与混淆代理人（Confused Deputy）**：采购外部 SaaS 扫描器（账号 `111122223333`）时，若客户账号（`999988887777`）的 Trust Policy 漏检租户级秘密 `sts:ExternalId`，攻击者只需在该 SaaS 注册试用租户并填入受害者 Role ARN，即可诱导 SaaS 后端代调 `AssumeRole` 拉走数据 [[11]](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html)；面向云托管服务的信任策略则需同时绑定 `aws:SourceAccount` 与 `aws:SourceArn` [[11]](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html)。
 
 ```json
 {
@@ -228,10 +228,10 @@ kubectl get clusterroles -o json | jq -r '
 
 ### 3.3 四层权限收敛漏斗与 90 天访问遥测自动裁剪
 
-靠人工定期审阅数千份 JSON/YAML 策略注定赶不上微服务迭代速度。工程化的最小权限收敛必须建立自顶向下的四层漏斗 [[12]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) [[13]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html)：
+靠人工定期审阅数千份 JSON/YAML 策略注定赶不上微服务迭代速度。工程化的最小权限收敛需建立自顶向下的四层漏斗 [[12]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html) [[13]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html)：
 
 1. **第一层：组织硬护栏（SCP，`0` 例外上限）**：在云组织根节点下发显式 `Deny` 护栏，封禁根账号 Access Key、禁止停用 CloudTrail 审计与删除生产 KMS 主密钥、锁定允许拉起算力的合规 Region。
-2. **第二层：委托权限边界（Permissions Boundary）**：对所有自动化流水线或业务团队自建的 IAM Role 强制附加边界策略（`Effective = Boundary ∩ Identity`），并显式 `Deny` 普通工作负载修改 `env`、`owner` 等安全敏感标签，堵死 PassRole 与 ABAC 标签自提权。
+2. **第二层：委托权限边界（Permissions Boundary）**：对所有自动化流水线或业务团队自建的 IAM Role 附加边界策略（`Effective = Boundary ∩ Identity`），并显式 `Deny` 普通工作负载修改 `env`、`owner` 等安全敏感标签，堵死 PassRole 与 ABAC 标签自提权。
 3. **第三层：基于 `90 d` 访问遥测的未使用权限自动裁剪（Right-Sizing）**：串联 CloudTrail / IAM Access Analyzer 服务动作级 `LastAccessed` 时间戳与 Kubernetes API Audit 日志 [[13]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html)。之所以将观测滑窗定为 `90 d`（而非过短的 `7 d`），是为了完整覆盖月度财务批处理与每季度一次的跨机房容灾切流演练。在典型存量微服务治理算例中，初始挂着托管宽泛策略（如 `AmazonS3FullAccess` + `PowerUser` 子集，平均暴露约 `320` 项 API 动作）的工作负载，经 `90 d` 实际调用轨迹对账并自动生成精确资源 ARN 策略后，平均活跃所需动作仅 `14` 项，直接削减 `95.6%`（$`(320 - 14)/320 = 95.625\%`$）的冗余攻击面。
 4. **第四层：人类运维日常零写权限与按需 JIT 提权（`TTL ≤ 1 h`）**：取消工程师个人账号对生产环境的一切常驻写绑定；排障变更时通过关联事故单或变更单申请 JIT 临时会话（绑定硬件 FIDO2 二次核验，`TTL ≤ 1 h`），到期由控制面秒级自动摘除绑定（与主机侧临时 SSH 证书协同见 [SEC-13](./13-bastion-ssh-audit.md)）。
 
@@ -241,14 +241,14 @@ kubectl get clusterroles -o json | jq -r '
 
 ## 第 4 章 · 策略即代码（Policy as Code）：OPA Rego 与 AWS Cedar 的亚毫秒评估与防自锁发布
 
-当东西向服务网格（见 [SEC-07](./07-spiffe-zero-trust.md)）把细粒度授权下沉到每一次 RPC 请求入口时，策略引擎瞬间从低频后台组件变成了串联在关键路径上的高频热核：它既不能拖慢尾延迟，更绝不允许因为集中式策略中心抖动或一次错误的规则提交把全站打成 `403`/`503` 瘫痪。
+当东西向服务网格（见 [SEC-07](./07-spiffe-zero-trust.md)）把细粒度授权下沉到每一次 RPC 请求入口时，策略引擎从低频后台组件变成了串联在关键路径上的高频热核：它既不能拖慢尾延迟，也不能因为集中式策略中心抖动或一次错误的规则提交把全站打成 `403`/`503` 中断。
 
 ### 4.1 远程集中式 PDP 的延迟税与本地签名 Bundle 解耦算术
 
 NIST SP 800-207 零信任架构将授权切分为策略执行点（PEP，如 Envoy）与策略决策点（PDP，如 OPA 或 Cedar）[[20]](https://csrc.nist.gov/pubs/sp/800/207/final)。若把 PDP 部署为跨网络调用的集中式微服务，每次请求到达 Envoy `ext_authz` [[17]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/ext_authz_filter) 都发起远程 gRPC 鉴权，在串联 $`K = 6`$ 跳微服务 RPC 的调用链上代价极高：
 
 - **远程集中式 PDP**：即便同可用区单跳 `p99` 控制在 `4.5 ms`，`6` 跳串联纯鉴权延迟就达 $`6 \times 4.5\text{ ms} = 27.0\text{ ms}`$；若 PDP 集群可用性为 `99.95%` 且采取 `Fail-Closed`（不可达即返回 `503`/`403`），按 `tools/arith.py webhook_avail 6 0.9995` 复算，`6` 跳串联可用性跌至 $`0.9995^6 = 99.7004\%`$（故障时长放大 `6 倍`），控制面断连 `30 min` 全站即停摆。
-- **控制面签名 Bundle 分发 + 数据面本地内存求值**：策略打包为数字签名 Bundle，按 `10–30 s` 周期（ETag `304` 协商）异步同步；数据面由 Pod 内 OPA Sidecar / Envoy Wasm [[16]](https://www.openpolicyagent.org/docs/latest/) 或进程内 AWS Cedar Rust 库 [[18]](https://arxiv.org/abs/2403.04651) 无网络求值：
+- **控制面签名 Bundle 分发 + 数据面本地内存求值**：策略打包为数字签名 Bundle，按 `10–30 s` 周期（ETag `304` 协商）异步同步；数据面由 Pod 内 OPA Sidecar / Envoy Wasm [[16]](https://www.openpolicyagent.org/docs) 或进程内 AWS Cedar Rust 库 [[18]](https://arxiv.org/abs/2403.04651) 无网络求值：
   - **OPA 本地 Sidecar/Wasm**：单跳 `p99` 降至 `0.35 ms`（均值 `120 μs`），`6` 跳累计 `2.1 ms`（延迟削减 `92.2%`）；单台 `64` 核节点承载 `20,000 QPS` 时，运行 `tools/arith.py ebpf_budget 20000 120000 64` 得耗核 `2.40` 核，占整机 CPU `3.75%`。
   - **AWS Cedar 进程内库**：省去跨进程序列化，单跳 `p99` 压至 `0.08 ms`（均值 `35 μs`），`6` 跳累计 `0.48 ms`；运行 `tools/arith.py ebpf_budget 20000 35000 64` 仅耗 `0.70` 核（整机 CPU `1.09%`）。
   - **控制面断连免疫**：即便 Bundle 分发中心断连 `30 min`，在线节点凭内存已验签 Bundle 维持 `100%` 本地续跑。
@@ -259,8 +259,8 @@ NIST SP 800-207 零信任架构将授权切分为策略执行点（PEP，如 Env
 
 两款主流引擎针对不同场景做了取舍：
 
-- **Open Policy Agent（Rego）**[[16]](https://www.openpolicyagent.org/docs/latest/)：源自 Datalog，擅长处理任意嵌套异构 JSON（K8s 准入、Terraform、Envoy 上下文）。守住 `< 0.35 ms` `p99` 需严守两条铁律：严禁热路径调用 `http.send()` 同步拉外部接口（外部参考数据统一走异步 Bundle 注入 `data.*`）；保持等值匹配触发规则哈希索引（Rule Indexing），以 `O(1)` 查找避免 `O(N)` 全表扫描。
-- **AWS Cedar** [[18]](https://arxiv.org/abs/2403.04651) [[19]](https://docs.cedarpolicy.com/)：OOPSLA 2024 提出的验证引导策略语言，语法固定为 `permit`/`forbid`（`forbid` 绝对优先）并原生内建 `in` 关系图层级遍历，剔除无界循环以锁定微秒级上界；核心求值器经 Lean 4 形式化证明，配套 SMT 自动化推理可在上线前数学验证策略等价性与越权边界 [[18]](https://arxiv.org/abs/2403.04651)。
+- **Open Policy Agent（Rego）**[[16]](https://www.openpolicyagent.org/docs)：源自 Datalog，擅长处理任意嵌套异构 JSON（K8s 准入、Terraform、Envoy 上下文）。守住 `< 0.35 ms` `p99` 需守住两条边界：避免热路径调用 `http.send()` 同步拉外部接口（外部参考数据统一走异步 Bundle 注入 `data.*`）；保持等值匹配触发规则哈希索引（Rule Indexing），以 `O(1)` 查找避免 `O(N)` 全表扫描。
+- **AWS Cedar** [[18]](https://arxiv.org/abs/2403.04651) [[19]](https://docs.cedarpolicy.com/)：OOPSLA 2024 提出的验证引导策略语言，语法固定为 `permit`/`forbid`（`forbid` 优先）并原生内建 `in` 关系图层级遍历，剔除无界循环以锁定微秒级上界；核心求值器经 Lean 4 形式化证明，配套 SMT 自动化推理可在上线前数学验证策略等价性与越权边界 [[18]](https://arxiv.org/abs/2403.04651)。
 
 下面给出守护订单退款接口的生产 OPA Rego 策略（并列输出主裁决 `allow` 与影子规则 `dryrun_allow`）：
 
@@ -278,7 +278,7 @@ allow if {
     allowed_route_methods[input.attributes.request.http.path][input.attributes.request.http.method]
 }
 
-# 影子新策略（Dry-Run）：额外强制大额退款 (> 10000) 必须携带有效人工审批票声明
+# 影子新策略（Dry-Run）：额外要求大额退款 (> 10000) 携带有效人工审批票声明
 dryrun_allow if {
     allow
     not high_value_refund_missing_ticket
@@ -300,7 +300,7 @@ allowed_route_methods := {
 }
 ```
 
-在 CI 流水线中对上述策略执行严格类型检查、签名打包与微秒级基准压测 [[16]](https://www.openpolicyagent.org/docs/latest/)：
+在 CI 流水线中对上述策略执行严格类型检查、签名打包与微秒级基准压测 [[16]](https://www.openpolicyagent.org/docs)：
 
 ```bash
 # 1. 静态严检 + 扫描禁止在热路径出现 http.send 外部阻塞调用
@@ -315,9 +315,9 @@ opa bench -d policy/ -i testdata/refund_input.json 'data.envoy.authz.dryrun_allo
 opa build -b policy/ --signing-key private_bundle_key.pem --signing-alg RS256 -o authz-bundle.tar.gz
 ```
 
-### 4.3 阻断全网 `403` 雪崩：四阶段影子双跑与自动熔断流水线
+### 4.3 阻断全网 `403` 故障：四阶段影子双跑与自动熔断流水线
 
-缺乏变更护栏时，重构 JWT 路径把 `input.parsed_jwt.payload.groups` 误写为 `input.parsed_jwt.groups` 就会命中 `default allow := false`；一旦控制面在 `10 s` 内同步全网，`100%` 线上流量将瞬间返回 HTTP `403` 甚至锁死回滚接口。所有策略与 RBAC 裁剪规则必须穿过四阶段防自锁流水线：
+缺乏变更护栏时，重构 JWT 路径把 `input.parsed_jwt.payload.groups` 误写为 `input.parsed_jwt.groups` 就会命中 `default allow := false`；一旦控制面在 `10 s` 内同步全网，`100%` 线上流量将返回 HTTP `403` 甚至锁死回滚接口。策略与 RBAC 裁剪规则应穿过四阶段防自锁流水线：
 
 1. **CI 严检与压测**：阻断未过 `--strict`、覆盖率 `< 90%`（需 `≥ 90%`）、含外部调用或 `opa bench` 均值 `>= 150 μs`（需 `< 150 μs`）的提交。
 2. **线上影子双跑满 `24 h`**：新逻辑写入 `dryrun_allow` 并跑，Envoy 仍按旧 `allow` 放行，决策日志统计非预期误拒率 $`\Delta_{\text{deny}} = \text{Count}(\text{allow}=\text{true} \wedge \text{dryrun\_allow}=\text{false}) / N_{\text{total}}`$，观察满 `24 h` 且误拒率 `< 0.01%` 方可准入。
@@ -328,27 +328,29 @@ opa build -b policy/ --signing-key private_bundle_key.pem --signing-alg RS256 -o
 
 ---
 
-## 第 5 章 · 公开授权越权与策略控制面故障复盘（2019–2026）
+## 第 5 章 · 授权越权与策略控制面故障复盘（2019–2026）
 
-回看 2019 至 `2025–2026` 演进周期内极具代表性的四起公开事故，两起死于过度授权与跨租户混淆代理导致爆炸半径失控，两起死于排障临时开洞未回收与批量变更缺乏影子预演引发自锁。
+> 说明：本章 5.1、5.3、5.4 为公开披露的安全与可用性事件，细节以引用报告为准；5.2 按公有云跨账号混淆代理文档与披露模式归纳。
 
-![四起公开授权事故印证最小权限与策略灰度的刚性边界](assets/08-iam-rbac-policy/fig-09.svg)
+回看 2019 至 `2025–2026` 演进周期内四类有代表性的故障，两类源于过度授权与跨租户混淆代理导致爆炸半径失控，两类源于排障临时开洞未回收与控制面变更缺乏生产账号保护及灰度隔离引发自锁。
+
+![四类授权失守与自锁案例印证最小权限与灰度边界](assets/08-iam-rbac-policy/fig-09.svg)
 
 ### 5.1 Capital One 反向代理 SSRF 叠加过度授权 IAM Role 数据泄露（`2019.07`）
 
-2019 年 7 月披露的 Capital One 泄露案中，攻击者利用 AWS EC2 上的 WAF 反向代理配置缺陷发起 SSRF，访问无会话保护的 `169.254.169.254`（IMDSv1）盗取 IAM Role 临时凭据 [[21]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)。因该角色违规绑定了宽泛对象存储读权限，攻击者直接横扫超 `700` 个 S3 目录、窃取约 `1.06 亿`人敏感资料，招致美国货币监理署（OCC）`8,000 万美元`罚款 [[22]](https://www.occ.gov/news-issuances/news-releases/2020/nr-occ-2020-101.html)。此事直接催生强制 `PUT` 令牌与跳数上限 `1` 的 IMDSv2 [[21]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)，并确立了按 `90 d` 遥测清退冗余 `List*`/`Get*` 的红线。
+2019 年 7 月披露的 Capital One 泄露案中，攻击者利用 AWS EC2 上的 WAF 反向代理配置缺陷发起 SSRF，访问无会话保护的 `169.254.169.254`（IMDSv1）盗取 IAM Role 临时凭据 [[21]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)。因该角色绑定了宽泛对象存储读权限，攻击者横扫超 `700` 个 S3 桶或目录、窃取约 `1.06 亿`人敏感资料，并被美国货币监理署（OCC）处以 `8,000 万美元`罚款 [[22]](https://web.mit.edu/smadnick/www/wp/2020-16.pdf)。此事推动了 `PUT` 令牌与跳数上限 `1` 的 IMDSv2 [[21]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)，并印证按 `90 d` 遥测清退冗余 `List*`/`Get*` 的必要性。
 
 ### 5.2 跨账号 `sts:AssumeRole` 混淆代理漏洞潮与全局源绑定演进（`2022.09`）
 
-2022 年多家云安全团队披露第三方 SaaS 与部分托管服务的跨账号混淆代理缺陷：客户跨账号 Role 仅信任服务商账号，漏配 `sts:ExternalId` 或 `aws:SourceArn` [[11]](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html)，使攻击者可借平台身份跨租户读写，倒逼云厂商在 IAM Access Analyzer 内置外部访问告警并推广 `aws:SourceArn` 强制源绑定 [[11]](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html) [[13]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html)。
+多家云安全团队披露第三方 SaaS 与部分托管服务的跨账号混淆代理缺陷：客户跨账号 Role 仅信任服务商账号，漏配 `sts:ExternalId` 或 `aws:SourceArn` [[11]](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html)，使攻击者可借平台身份跨租户读写，推动云厂商在 IAM Access Analyzer 内置外部访问告警并推广 `aws:SourceArn` 源绑定 [[11]](https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html) [[13]](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html)。
 
-### 5.3 Cloudflare 内部服务令牌误禁引发 `121 min` 控制面级联拒止（`2023.01`）
+### 5.3 Cloudflare 内部服务令牌被异常覆写引发 `121 min` 控制面级联拒止（`2023.01`）
 
-2023 年 1 月 24 日，Cloudflare 清理旧服务令牌的脚本因缺乏生产保护锁与线上流量 Dry-Run 预演，上线即误禁支撑核心微服务互调的生产身份 [[23]](https://blog.cloudflare.com/cloudflare-service-outage-january-24-2023/)，引发内部 RPC 级联鉴权拒止，致使 Workers、Zero Trust Access 等核心控制面降级约 `121 min` [[23]](https://blog.cloudflare.com/cloudflare-service-outage-january-24-2023/)——印证批量凭据与策略变更必须先跑满 `24 h` 影子比对。
+2023 年 1 月 24 日，Cloudflare 发布用于记录服务令牌「最近使用时间」（辅助清理闲置令牌）的 Zero Trust Access 代码变更时，因缺少生产内部账号保护锁与分阶段灰度，意外将四个内部生产账号的服务令牌元数据覆写为空值，导致支撑 Workers、R2、Zero Trust 与缓存清理的核心内部令牌批量失效 [[23]](https://blog.cloudflare.com/cloudflare-incident-on-january-24th-2023/)，引发内部 RPC 级联鉴权拒止约 `121 min` [[23]](https://blog.cloudflare.com/cloudflare-incident-on-january-24th-2023/)——印证凭据生命周期与策略控制面变更需配齐核心账号防误写锁与灰度隔离。
 
-### 5.4 Kubernetes `system:anonymous` 误绑 `cluster-admin` 大规模沦陷（`2024.03`）
+### 5.4 Kubernetes `system:anonymous` 误绑 `cluster-admin` 大规模失陷（`2024.03`）
 
-2024 年 3 月 Aqua Security Nautilus 披露，攻击者扫描公网 K8s API Server，针对将 `system:anonymous` 误绑至 `cluster-admin` 的集群实施自动化入侵，逾 `350` 家机构遭植入特权后门 [[24]](https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/)。多数受害集群系排障时临时放宽绑定后遗忘清理；唯有准入硬拦截加 `TTL ≤ 1 h` 的自动回收 JIT 机制可根治此类后门 [[15]](https://kubernetes.io/docs/concepts/security/rbac-good-practices/) [[24]](https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/)。
+2024 年 3 月 Aqua Security Nautilus 披露，攻击者扫描公网 K8s API Server，针对将 `system:anonymous` 误绑至 `cluster-admin` 的集群实施自动化入侵，逾 `350` 家机构遭植入特权后门 [[24]](https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/)。多数受害集群系排障时临时放宽绑定后遗忘清理；准入拦截加 `TTL ≤ 1 h` 的自动回收 JIT 机制是消除此类后门的关键 [[15]](https://kubernetes.io/docs/concepts/security/rbac-good-practices/) [[24]](https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/)。
 
 ---
 
@@ -357,14 +359,14 @@ opa build -b policy/ --signing-key private_bundle_key.pem --signing-alg RS256 -o
 设计新业务鉴权底座、开展季度云与 Kubernetes 权限大盘收敛或上线 Envoy + OPA / Cedar 策略网关时，逐条核对以下 12 项量化门禁：
 
 - [ ] **访问控制模型与角色膨胀度审计**：统计各业务系统与云账号角色/策略数量及增长斜率；判定阈值：单一系统静态角色数 `< 500` 且不存在仅因项目/目录 ID 不同而重复克隆的角色模板；若多租户共享层级超过 `3 层` 或角色逼近千级，立项迁往 OpenFGA / SpiceDB 等 Zanzibar 关系型授权服务。
-- [ ] **ReBAC 撤权一致性与新敌人越权红队验证**：在预发环境模拟 `t=0` 删除 `doc#viewer@bob`、`t=20 ms` 写入新内容、`t=50 ms` 以 Bob 身份并发压测只读节点 `1,000` 次；判定阈值：携带 `Zookie`（或 SpiceDB `at_least_as_fresh` 令牌）时越权读取成功次数 `= 0`，且常规稳态读 `p95 < 10 ms`；严禁在网关外层对撤权敏感资源自行包裹无版本感知的秒级 TTL 盲缓存。
+- [ ] **ReBAC 撤权一致性与新敌人越权红队验证**：在预发环境模拟 `t=0` 删除 `doc#viewer@bob`、`t=20 ms` 写入新内容、`t=50 ms` 以 Bob 身份并发压测只读节点 `1,000` 次；判定阈值：携带 `Zookie`（或 SpiceDB `at_least_as_fresh` 令牌）时越权读取成功次数 `= 0`，且常规稳态读 `p95 < 10 ms`；禁止在网关外层对撤权敏感资源自行包裹无版本感知的秒级 TTL 盲缓存。
 - [ ] **ABAC 资源与会话标签防自提权封堵**：核查所有依赖 `ResourceTag` / `PrincipalTag` 做授权判定的云账号 SCP 与身份策略；判定阈值：非平台管理员角色对安全分类标签（如 `env`、`project`、`data_tier`）的 `CreateTags`/`DeleteTags`/`TagSession` 未受限放行率 `= 0%`；发现缺口立即补齐 `aws:TagKeys` 显式 `Deny` 护栏。
 - [ ] **云 `iam:PassRole` 通配符清零与服务源锁定**：扫描全量 IAM Policy JSON 中含 `iam:PassRole` 的语句；判定阈值：`Resource: "*"` 的 `PassRole` 语句数 `= 0`，且 `100%` 包含 `iam:PassedToService` 条件键与目标受管角色 Permissions Boundary 约束。
-- [ ] **跨账号与云服务委托防混淆代理人核查**：运行 AWS IAM Access Analyzer 外部访问扫描并审计所有 `sts:AssumeRole` Trust Policy；判定阈值：面向第三方 SaaS 的跨账号角色 `100%` 强制校验高熵 `sts:ExternalId`，面向云托管服务的角色 `100%` 同时声明 `aws:SourceAccount` 与 `aws:SourceArn`。
-- [ ] **云工作负载 IMDSv2 强制与 `90 d` 未使用权限收敛**：巡检全量云主机元数据配置与 IAM Access Analyzer 报告；判定阈值：`100%` 实例强制 `HttpTokens=required` 且 `HttpPutResponseHopLimit=1`，连续 `90 d` 零调用的高危写/列举权限（如 `s3:ListAllMyBuckets`、`iam:*`、`kms:Decrypt` 通配）清退率 `= 100%`。
+- [ ] **跨账号与云服务委托防混淆代理人核查**：运行 AWS IAM Access Analyzer 外部访问扫描并审计所有 `sts:AssumeRole` Trust Policy；判定阈值：面向第三方 SaaS 的跨账号角色 `100%` 校验高熵 `sts:ExternalId`，面向云托管服务的角色 `100%` 同时声明 `aws:SourceAccount` 与 `aws:SourceArn`。
+- [ ] **云工作负载 IMDSv2 启用与 `90 d` 未使用权限收敛**：巡检全量云主机元数据配置与 IAM Access Analyzer 报告；判定阈值：`100%` 实例设置 `HttpTokens=required` 且 `HttpPutResponseHopLimit=1`，连续 `90 d` 零调用的高危写/列举权限（如 `s3:ListAllMyBuckets`、`iam:*`、`kms:Decrypt` 通配）清退率 `= 100%`。
 - [ ] **Kubernetes 匿名与特权动词零容忍门禁**：执行第 3.2 节 `kubectl get clusterroles` 巡检脚本并扫描全部 `ClusterRoleBinding`；判定阈值：绑定至 `system:anonymous`、`system:unauthenticated` 或 `system:authenticated` 的非公开健康检查角色数 `= 0`，非系统内置角色持有 `escalate`、`bind`、`impersonate` 动词数 `= 0`。
-- [ ] **Kubernetes `secrets` 集群级列举与 `pods/exec` 拆解**：审计所有挂载了非默认 `ServiceAccount` 的工作负载权限；判定阈值：业务与普通采集组件持有 ClusterRole 级 `secrets` `list`/`watch` 的数量 `= 0`（确需读取单个证书必须按 `Namespace` + `resourceNames` 白名单精确绑定），生产命名空间日常常驻人类 `pods/exec` 写权限 `= 0`（统一走审计录屏 JIT 通道）。
-- [ ] **人类运维 JIT 临时提权到期自动回收验证**：抽检特权访问管理（PAM）平台过去 `30 d` 的生产提权记录；判定阈值：`100%` 生产写会话关联有效审批工单、强制通过硬件 FIDO2 `AAL3` 核验、单次授权 `TTL ≤ 1 h`，且超时后 `60 s` 内远端 RoleBinding / STS 会话自动失效零残留。
+- [ ] **Kubernetes `secrets` 集群级列举与 `pods/exec` 拆解**：审计所有挂载了非默认 `ServiceAccount` 的工作负载权限；判定阈值：业务与普通采集组件持有 ClusterRole 级 `secrets` `list`/`watch` 的数量 `= 0`（确需读取单个证书应按 `Namespace` + `resourceNames` 白名单精确绑定），生产命名空间日常常驻人类 `pods/exec` 写权限 `= 0`（统一走审计录屏 JIT 通道）。
+- [ ] **人类运维 JIT 临时提权到期自动回收验证**：抽检特权访问管理（PAM）平台过去 `30 d` 的生产提权记录；判定阈值：`100%` 生产写会话关联有效审批工单、通过硬件 FIDO2 `AAL3` 核验、单次授权 `TTL ≤ 1 h`，且超时后 `60 s` 内远端 RoleBinding / STS 会话自动失效零残留。
 - [ ] **数据面策略引擎本地化与节点 CPU / 延迟预算压测**：核验 Envoy `ext_authz` 与 OPA Sidecar / Wasm 或 Cedar 部署拓扑并跑峰值 `2x` 压测；判定阈值：数据面热路径零跨机远程 PDP 调用、Rego 代码库零 `http.send()` 调用，单跳本地评估 `p99 ≤ 0.5 ms`，宿主机策略引擎 CPU 占用 `< 5%`。
 - [ ] **策略 Bundle 数字签名与控制面断网续跑演练**：在预发环境向 OPA 注入篡改签名的恶意 Bundle，随后切断 Bundle 分发服务器网络 `30 min`；判定阈值：篡改包 `100%` 被验签器拒载并告警，断网期间在线节点凭内存既有签名包维持 `100%` 业务鉴权成功率零抖动。
 - [ ] **策略变更 `24 h` 影子双跑与 `< 15 s` 自动回滚验收**：审查策略仓库发布流水线配置并注入一条故意拒止 `5%` 流量的演练规则；判定阈值：未经满 `24 h` 影子比对（或非预期误拒率 `>= 0.01%`）的策略无法触发强控合并；金丝雀阶段一旦 `403` 突增 `> 0.5%` 或评估 `p99 > 2.0 ms`，系统在 `< 15 s` 内自动回滚至上一版已知良好签名 Bundle，且应急 Break-glass 运维通道全程畅通。
@@ -380,7 +382,7 @@ opa build -b policy/ --signing-key private_bundle_key.pem --signing-alg RS256 -o
 ## 参考文献
 
 [1] R. Sandhu, E. Coyne, H. Feinstein, C. Youman. *Role-Based Access Control Models (IEEE Computer / NIST RBAC Project)* (1996) [https://csrc.nist.gov/projects/role-based-access-control](https://csrc.nist.gov/projects/role-based-access-control)
-[2] ANSI/INCITS. *INCITS 359-2004: Information Technology — Role Based Access Control* (2004) [https://csrc.nist.gov/pubs/other/2004/02/19/ansiincits-359-2004/final](https://csrc.nist.gov/pubs/other/2004/02/19/ansiincits-359-2004/final)
+[2] D. Ferraiolo, R. Sandhu, S. Gavrila, D. Kuhn, R. Chandramouli. *Proposed NIST Standard for Role-Based Access Control (ACM TISSEC / ANSI INCITS 359-2004 Foundation)* (2001) [https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=916537](https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=916537)
 [3] V. Hu et al. *NIST Special Publication 800-162: Guide to Attribute Based Access Control (ABAC) Definition and Considerations* (2014) [https://csrc.nist.gov/pubs/sp/800/162/final](https://csrc.nist.gov/pubs/sp/800/162/final)
 [4] P. Fong. *Relationship-Based Access Control: Protection Model and Policy Language (ACM CODASPY)* (2011) [https://dl.acm.org/doi/10.1145/1943513.1943539](https://dl.acm.org/doi/10.1145/1943513.1943539)
 [5] R. Pang et al. *Zanzibar: Google's Consistent, Global Authorization System (USENIX ATC 2019)* (2019) [https://www.usenix.org/conference/atc19/presentation/pang](https://www.usenix.org/conference/atc19/presentation/pang)
@@ -394,14 +396,14 @@ opa build -b policy/ --signing-key private_bundle_key.pem --signing-alg RS256 -o
 [13] AWS Identity and Access Management. *Using AWS IAM Access Analyzer to Generate Least-Privilege Policies Based on Access Activity* (2025) [https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html)
 [14] Kubernetes SIG-Auth. *Using RBAC Authorization & Privilege Escalation Prevention* (2025) [https://kubernetes.io/docs/reference/access-authn-authz/rbac/](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
 [15] Kubernetes Documentation. *Role Based Access Control Good Practices* (2025) [https://kubernetes.io/docs/concepts/security/rbac-good-practices/](https://kubernetes.io/docs/concepts/security/rbac-good-practices/)
-[16] CNCF Open Policy Agent. *OPA Documentation: Policy Language (Rego), Bundles & Decision Logs* (2025) [https://www.openpolicyagent.org/docs/latest/](https://www.openpolicyagent.org/docs/latest/)
+[16] CNCF Open Policy Agent. *OPA Documentation: Policy Language (Rego), Bundles & Decision Logs* (2025) [https://www.openpolicyagent.org/docs](https://www.openpolicyagent.org/docs)
 [17] Envoy Proxy. *External Authorization (`ext_authz`) HTTP & gRPC Filter* (2025) [https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/ext_authz_filter](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/ext_authz_filter)
 [18] J. Cutler et al. *Cedar: A New Language for Expressive, Fast, Safe, and Analyzable Authorization (PACMPL / OOPSLA 2024)* (2024) [https://arxiv.org/abs/2403.04651](https://arxiv.org/abs/2403.04651)
 [19] Cedar Policy Project. *Cedar Language Specification & Lean 4 Formal Verification* (2025) [https://docs.cedarpolicy.com/](https://docs.cedarpolicy.com/)
 [20] NIST. *Special Publication 800-207: Zero Trust Architecture* (2020) [https://csrc.nist.gov/pubs/sp/800/207/final](https://csrc.nist.gov/pubs/sp/800/207/final)
 [21] AWS Security Blog. *Add Defense in Depth Against Open Firewalls, Reverse Proxies, and SSRF Vulnerabilities with Enhancements to the EC2 Instance Metadata Service (IMDSv2)* (2019) [https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)
-[22] U.S. Office of the Comptroller of the Currency (OCC). *OCC Assesses $80 Million Civil Money Penalty Against Capital One* (2020) [https://www.occ.gov/news-issuances/news-releases/2020/nr-occ-2020-101.html](https://www.occ.gov/news-issuances/news-releases/2020/nr-occ-2020-101.html)
-[23] Cloudflare. *Cloudflare Service Outage January 24, 2023* (2023) [https://blog.cloudflare.com/cloudflare-service-outage-january-24-2023/](https://blog.cloudflare.com/cloudflare-service-outage-january-24-2023/)
+[22] N. Nova, S. Madnick et al. (MIT CISL). *A Case Study of the Capital One Data Breach (Working Paper CISL# 2020-16)* (2020) [https://web.mit.edu/smadnick/www/wp/2020-16.pdf](https://web.mit.edu/smadnick/www/wp/2020-16.pdf)
+[23] Cloudflare. *Cloudflare Incident on January 24th, 2023* (2023) [https://blog.cloudflare.com/cloudflare-incident-on-january-24th-2023/](https://blog.cloudflare.com/cloudflare-incident-on-january-24th-2023/)
 [24] Aqua Security Nautilus. *RoleBinding to `cluster-admin`: Attackers Exploit Misconfigured Kubernetes RBAC Across Hundreds of Clusters* (2024) [https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/](https://www.aquasec.com/blog/leveraging-kubernetes-rbac-to-backdoor-clusters/)
 
 ---

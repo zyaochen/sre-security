@@ -4,7 +4,7 @@
 >
 > 🎯 **这篇文档解决什么问题**：安全架构评审与复盘高频踩中四类盲区——「密码与证书上线后 CPU 飙升或限流锁死（漏算后量子分片、OCSP 穿透与 KMS 冷启尖峰）」、「切短周期凭据后控制面与数据库雪崩（忽视 SPIRE 齐发重签与 Vault `max_ttl` 角色 DDL）」、「检测与审计拖垮节点或撑爆存储（误判贝叶斯基率、eBPF 预算与 WORM 容量）」、「准入、WAF 正则与 AI 护栏反噬可用性（漏算串联折损、ReDoS 回溯、GPU TEE 弹跳与长文本占槽）」。本篇收拢 `SEC-01`–`SEC-20` 定量模型，浓缩为七组公式与耗时速查表。
 >
-> 使用方式：导读给出单位铁律与 `tools/arith.py` 全部 `20` 个子命令路由表；第 1–7 章逐条拆解① 表达式、② 物理口径、③ 失效边界、④ 复算输出；第 8 章汇总 `0.40 ns`–`180 d` 尺度阶梯；评审现场直接翻至第 9 章勾选 12 条清单。核对于 2026 年 12 月。
+> 使用方式：导读给出单位约定与 `tools/arith.py` 全部 `20` 个子命令路由表；第 1–7 章逐条拆解① 表达式、② 物理口径、③ 失效边界、④ 复算输出；第 8 章汇总 `0.40 ns`–`180 d` 尺度阶梯；评审现场直接翻至第 9 章勾选 12 条清单。核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
@@ -44,17 +44,17 @@
 
 ### 1.1 随机 Nonce 生日碰撞界与密钥轮换上限（`birthday`）
 
-- **① 数学表达式**：对称 AEAD 使用均匀随机 $`b`$-bit Nonce（空间 $`2^b`$），同把 DEK 加密 $`q`$ 次的碰撞概率 $`P_{\text{coll}}`$ 与容忍上限 $`P_{\text{target}}`$（默认 $`2^{-32}`$）对应的安全次数 $`q_{\max}`$ 为 [[1]](https://csrc.nist.gov/pubs/sp/800/38/d/final)：
+- **① 数学表达式**：对称 AEAD 使用均匀随机 $`b`$-bit Nonce（空间 $`2^b`$），同把 DEK 加密 $`q`$ 次的碰撞概率 $`P_{\text{coll}}`$ 与容忍上限 $`P_{\text{target}}`$（默认 $`2^{-32}`$）对应的安全次数 $`q_{\max}`$ 为 [[1]](https://doi.org/10.6028/NIST.SP.800-38D)：
 
 $$
 P_{\text{coll}}(b, q) = 1 - \exp\!\left(-\frac{q(q - 1)}{2 \times 2^b}\right), \qquad q_{\max} = \left\lfloor \sqrt{-2 \times 2^b \ln(1 - P_{\text{target}})} \right\rfloor
 $$
 
-- **② 物理口径**：AES-GCM 同密钥复用一次 Nonce 即泄露密钥流并可恢复认证子密钥 $`H`$ 伪造密文。如下图所示，`64-bit` 随机 IV（`bits = 64`）加密 `4,294,967,296`（`2^32`）次碰撞率高达 `39.35%`（`2^-1.35`），`2^-32` 安全上限仅 `92,681` 次，严禁随机生成（海量随机写换 `192-bit` XChaCha20）；`96-bit` 随机 Nonce（`bits = 96`）`2^-32` 数学上限为 `6,074,001,000` 次，SP 800-38D 将强制轮换红线锁在 `4,294,967,296` 次（碰撞率 `1.164e-10` 即 `2^-33.00`）。
+- **② 物理口径**：AES-GCM 同密钥复用一次 Nonce 即泄露密钥流并可恢复认证子密钥 $`H`$ 伪造密文。如下图所示，`64-bit` 随机 IV（`bits = 64`）加密 `4,294,967,296`（`2^32`）次碰撞率高达 `39.35%`（`2^-1.35`），`2^-32` 安全上限仅 `92,681` 次，不宜随机生成（海量随机写换 `192-bit` XChaCha20）；`96-bit` 随机 Nonce（`bits = 96`）`2^-32` 数学上限为 `6,074,001,000` 次，SP 800-38D 将强制轮换红线锁在 `4,294,967,296` 次（碰撞率 `1.164e-10` 即 `2^-33.00`）。
 
 ![AES-GCM 96 位随机 Nonce 满 2^32 次触碰碰撞红线](assets/22-security-arithmetic/fig-01.svg)
 
-- **③ 适用与失效边界**：仅限 CSPRNG 独立均匀抽取。快照回滚或早期熵枯竭会导致首包 `100%` 碰撞；TLS 1.3 采用 `64-bit` 单调包序号异或静态 IV [[5]](https://www.rfc-editor.org/rfc/rfc8446)，无生日碰撞；多实例共享静态 DEK 随机写须按全集群总次数 $`\sum q_i \le 2^{32}`$ 轮换。
+- **③ 适用与失效边界**：仅限 CSPRNG 独立均匀抽取。快照回滚或早期熵枯竭会导致首包 `100%` 碰撞；TLS 1.3 采用 `64-bit` 单调包序号异或静态 IV [[5]](https://datatracker.ietf.org/doc/html/rfc8446)，无生日碰撞；多实例共享静态 DEK 随机写须按全集群总次数 $`\sum q_i \le 2^{32}`$ 轮换。
 - **④ 复算与输出**（见 [SEC-01](./01-crypto-primitives-pitfalls.md)、[SEC-05](./05-kms-hsm-envelope.md)）：
 
 ```bash
@@ -74,7 +74,7 @@ H = L \log_2 A, \qquad T_{\text{mean}} = \frac{2^{H - 1}}{R_{\text{guess}}}
 $$
 
 - **② 物理口径**：`8` 位大小写数字串（$`A = 62`$）仅 `47.63 bits` 熵，在 `1 TH/s`（`1e12`）离线算力下平均 `109.2 s` 即破；`12` 位 Base64url（$`A = 64`$）达 `72.00 bits`（期望 `74.82 years`），机读 Token 统一取 `>= 22` 位 Base64url（`132.00 bits`）或 `128–256 bit` 随机字节。
-- **③ 适用与失效边界**：人造口令受词典模式制约真实熵仅 `20–30 bits`，严禁套 $`L \log_2 A`$；存储人类口令必须加 Argon2id 内存硬化把 $`R_{\text{guess}}`$ 压低六个数量级；切勿用网关在线限流替弱静态密钥辩护。
+- **③ 适用与失效边界**：人造口令受词典模式制约真实熵仅 `20–30 bits`，不可套用 $`L \log_2 A`$；存储人类口令需加 Argon2id 内存硬化把 $`R_{\text{guess}}`$ 压低六个数量级；切勿用网关在线限流替弱静态密钥辩护。
 - **④ 复算与输出**（见 [SEC-01](./01-crypto-primitives-pitfalls.md)、[SEC-06](./06-authn-oidc-token.md)）：
 
 ```bash
@@ -87,7 +87,7 @@ entropy 47.63 bits, mean crack 1.092e+02 s (0.00 years)
 
 ### 1.3 后量子混合握手报文膨胀与 TCP 初始拥塞窗口（`pqc_size`）
 
-- **① 数学表达式**：传统握手 $`B_{\text{base}}`$ 叠后量子增量 $`B_{\text{pqc}}`$，在 $`\text{MSS} = 1460\text{ B}`$、$`\text{IW} = 10`$ 下，总体积、段数与额外往返为 [[3]](https://csrc.nist.gov/pubs/fips/203/final) [[4]](https://datatracker.ietf.org/doc/draft-ietf-tls-hybrid-design/)：
+- **① 数学表达式**：传统握手 $`B_{\text{base}}`$ 叠后量子增量 $`B_{\text{pqc}}`$，在 $`\text{MSS} = 1460\text{ B}`$、$`\text{IW} = 10`$ 下，总体积、段数与额外往返为 [[3]](https://doi.org/10.6028/NIST.FIPS.203) [[4]](https://datatracker.ietf.org/doc/html/rfc9954)：
 
 $$
 B_{\text{tot}} = B_{\text{base}} + B_{\text{pqc}}, \qquad S_{\text{seg}} = \left\lceil \frac{B_{\text{tot}}}{\text{MSS}} \right\rceil, \qquad \Delta \text{RTT} = \max\!\left(0,\; \left\lceil \frac{S_{\text{seg}}}{\text{IW}} \right\rceil - 1\right)
@@ -111,7 +111,7 @@ total 15200 B (6.91x), 11 TCP segments, +1 extra IW10 RTT
 
 ### 2.1 TLS 终端非对称握手与对称记录层 CPU 核数预算（`tls_cpu`）
 
-- **① 数学表达式**：每秒新建连接 $`\lambda_{\text{conn}}`$、单次私钥签名耗时 $`t_{\text{sign}}`$（`μs`）、密文吞吐 $`B_{\text{gbps}}`$（`Gbps`）、AEAD 每字节周期 $`c_{\text{aead}}`$（`cpb`）与主频 $`f_{\text{ghz}}`$（`GHz`）下的核数拆解为 [[5]](https://www.rfc-editor.org/rfc/rfc8446)：
+- **① 数学表达式**：每秒新建连接 $`\lambda_{\text{conn}}`$、单次私钥签名耗时 $`t_{\text{sign}}`$（`μs`）、密文吞吐 $`B_{\text{gbps}}`$（`Gbps`）、AEAD 每字节周期 $`c_{\text{aead}}`$（`cpb`）与主频 $`f_{\text{ghz}}`$（`GHz`）下的核数拆解为 [[5]](https://datatracker.ietf.org/doc/html/rfc8446)：
 
 $$
 C_{\text{hs}} = \lambda_{\text{conn}} \times \frac{t_{\text{sign}}}{10^6}, \qquad C_{\text{rec}} = \frac{(B_{\text{gbps}} \times 10^9 / 8) \times c_{\text{aead}}}{f_{\text{ghz}} \times 10^9}, \qquad C_{\text{tot}} = C_{\text{hs}} + C_{\text{rec}}
@@ -131,13 +131,13 @@ handshake 4.80 cores + AEAD record 2.00 cores = 6.80 cores
 
 ### 2.2 自动化证书续期水线、时钟偏置与重试余量（`cert_window`）
 
-- **① 数学表达式**：证书寿命 $`L_{\text{h}}`$（`h`）、剩余比例 $`\alpha`$ 续期、重试间隔 $`I_{\text{retry}}`$（`h`）与最大时钟偏置 $`\delta_{\text{skew}}`$（`min`）下的触发点、断流余量与最大重试数为 [[6]](https://www.rfc-editor.org/rfc/rfc8555)：
+- **① 数学表达式**：证书寿命 $`L_{\text{h}}`$（`h`）、剩余比例 $`\alpha`$ 续期、重试间隔 $`I_{\text{retry}}`$（`h`）与最大时钟偏置 $`\delta_{\text{skew}}`$（`min`）下的触发点、断流余量与最大重试数为 [[6]](https://datatracker.ietf.org/doc/html/rfc8555)：
 
 $$
 T_{\text{renew}} = L_{\text{h}}(1 - \alpha), \qquad M_{\text{h}} = \max\!\left(0,\; L_{\text{h}} \alpha - \frac{\delta_{\text{skew}}}{60}\right), \qquad N_{\text{retry}} = \left\lfloor \frac{M_{\text{h}}}{I_{\text{retry}}} \right\rfloor
 $$
 
-- **② 物理口径**：如下图所示，取剩余 `1/3`（`0.333333`）、`6 h` 重试与 `5 min` 偏置时，`90` 天（`2160 h`）证书在 `1440.0 h` 触发续期，余量 `719.92 h`（`119` 次重试）；CA/B Forum SC-081v3 将公网证书缩至 `47` 天（`1128 h`）[[7]](https://cabforum.org/2025/04/11/ballot-sc-081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)，`752.0 h` 触发后余量缩至 `375.92 h`（`62` 次），超 `1128 h` 即硬过期断流。
+- **② 物理口径**：如下图所示，取剩余 `1/3`（`0.333333`）、`6 h` 重试与 `5 min` 偏置时，`90` 天（`2160 h`）证书在 `1440.0 h` 触发续期，余量 `719.92 h`（`119` 次重试）；CA/B Forum SC-081v3 将公网证书缩至 `47` 天（`1128 h`）[[7]](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)，`752.0 h` 触发后余量缩至 `375.92 h`（`62` 次），超 `1128 h` 即硬过期断流。
 
 ![90 天证书剩 1/3 续期留出 719.92 小时与 119 次重试](assets/22-security-arithmetic/fig-02.svg)
 
@@ -154,7 +154,7 @@ renew at 752.0 h, margin 375.92 h, 62 retries before expiry
 
 ### 2.3 OCSP Stapling 命中率与上游吊销查询雪崩（`ocsp_storm`）
 
-- **① 数学表达式**：握手率 $`Q_{\text{hs}}`$、边缘 Stapling 命中率 $`h\%`$、$`N_{\text{edge}}`$ 节点托管 $`K_{\text{cert}}`$ 证书按 $`T_{\text{ref}}`$（`s`）刷新时，穿透流量、刷新流量与 CA 总负载为 [[8]](https://www.rfc-editor.org/rfc/rfc6066)：
+- **① 数学表达式**：握手率 $`Q_{\text{hs}}`$、边缘 Stapling 命中率 $`h\%`$、$`N_{\text{edge}}`$ 节点托管 $`K_{\text{cert}}`$ 证书按 $`T_{\text{ref}}`$（`s`）刷新时，穿透流量、刷新流量与 CA 总负载为 [[8]](https://datatracker.ietf.org/doc/html/rfc6066)：
 
 $$
 Q_{\text{leak}} = Q_{\text{hs}}\!\left(1 - \frac{h\%}{100}\right), \qquad Q_{\text{ref}} = \frac{N_{\text{edge}} K_{\text{cert}}}{T_{\text{ref}}}, \qquad Q_{\text{tot}} = Q_{\text{leak}} + Q_{\text{ref}}
@@ -174,7 +174,7 @@ responder 200027.8 QPS (leak 200000.0 + staple 27.78), 1.0x reduction
 
 ### 2.4 KMS 信封加密 DEK 缓存比与冷启动限流自锁（`kms_envelope`）
 
-- **① 数学表达式**：加密率 $`Q_{\text{crypto}}`$、实例数 $`M`$、本地 DEK 寿命 $`T_{\text{dek}}`$（`s`）、冷启动窗口 $`W_{\text{cold}}`$（`s`）与账户配额 $`Q_{\text{quota}}`$ 下的稳态与突发水位为 [[9]](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)：
+- **① 数学表达式**：加密率 $`Q_{\text{crypto}}`$、实例数 $`M`$、本地 DEK 寿命 $`T_{\text{dek}}`$（`s`）、冷启动窗口 $`W_{\text{cold}}`$（`s`）与账户配额 $`Q_{\text{quota}}`$ 下的稳态与突发水位为 [[9]](https://doi.org/10.6028/NIST.SP.800-57pt1r5)：
 
 $$
 Q_{\text{steady}} = \min\!\left(Q_{\text{crypto}},\; \frac{M}{T_{\text{dek}}}\right), \qquad Q_{\text{burst}} = \frac{M}{W_{\text{cold}}}, \qquad U_{\text{quota}} = \frac{Q_{\text{burst}}}{Q_{\text{quota}}} \times 100\%
@@ -184,7 +184,7 @@ $$
 
 ![DEK 缓存稳态降压 37,500 倍，冷启动齐发仍超配额 133.3%](assets/22-security-arithmetic/fig-03.svg)
 
-- **③ 适用与失效边界**：按租户隔离 DEK 时分子须乘活跃租户数；严禁把网络/DNS 底座的启动凭据塞进同一 KMS 依赖环，刷新须加随机抖动并卡死滚动 `maxSurge`。
+- **③ 适用与失效边界**：按租户隔离 DEK 时分子须乘活跃租户数；避免把网络/DNS 底座的启动凭据塞进同一 KMS 依赖环，刷新须加随机抖动并控制滚动 `maxSurge`。
 - **④ 复算与输出**（见 [SEC-05](./05-kms-hsm-envelope.md)、[SEC-14](./14-k8s-controlplane-security.md)）：
 
 ```bash
@@ -198,7 +198,7 @@ steady 13.33 QPS (37,500x lower), cold burst 2000 QPS (133.3% quota)
 
 ### 3.1 无状态 JWT 吊销盲区与 JWKS 控制面减负比（`jwt_window`）
 
-- **① 数学表达式**：活跃用户 $`U_{\text{act}}`$、请求率 $`Q_{\text{req}}`$、JWT 寿命 $`T_{\text{jwt}}`$ 与 $`N_{\text{ver}}`$ 网关按 $`T_{\text{jwks}}`$ 缓存公钥时，平均暴露窗、IdP QPS 与内省减负比为 [[10]](https://www.rfc-editor.org/rfc/rfc7519) [[11]](https://www.rfc-editor.org/rfc/rfc7662)：
+- **① 数学表达式**：活跃用户 $`U_{\text{act}}`$、请求率 $`Q_{\text{req}}`$、JWT 寿命 $`T_{\text{jwt}}`$ 与 $`N_{\text{ver}}`$ 网关按 $`T_{\text{jwks}}`$ 缓存公钥时，平均暴露窗、IdP QPS 与内省减负比为 [[10]](https://datatracker.ietf.org/doc/html/rfc7519) [[11]](https://datatracker.ietf.org/doc/html/rfc7662)：
 
 $$
 E_{\text{exp}} = \frac{T_{\text{jwt}}}{2}, \qquad Q_{\text{idp}} = \frac{U_{\text{act}}}{T_{\text{jwt}}} + \frac{N_{\text{ver}}}{T_{\text{jwks}}}, \qquad R_{\text{red}} = \frac{Q_{\text{req}}}{Q_{\text{idp}}}
@@ -299,7 +299,7 @@ eBPF 2.40 cores (3.75% node CPU), 2% cap = 1,066,667 events/s
 
 ### 4.3 不可篡改审计流（WORM）写入带宽与合规留存容量（`audit_storage`）
 
-- **① 数学表达式**：每秒事件 $`R_{\text{ev}}`$、原始大小 $`B_{\text{raw}}`$（`B`）、压缩比 $`\kappa_{\text{comp}}`$ 与留存天数 $`D_{\text{ret}}`$ 下的写带宽与总容量为 [[16]](https://www.sec.gov/rules/final/2022/34-96034.pdf)：
+- **① 数学表达式**：每秒事件 $`R_{\text{ev}}`$、原始大小 $`B_{\text{raw}}`$（`B`）、压缩比 $`\kappa_{\text{comp}}`$ 与留存天数 $`D_{\text{ret}}`$ 下的写带宽与总容量为 [[16]](https://www.law.cornell.edu/cfr/text/17/240.17a-4)：
 
 $$
 W_{\text{MB/s}} = \frac{R_{\text{ev}} B_{\text{raw}}}{\kappa_{\text{comp}} \times 10^6}, \qquad V_{\text{TB}} = \frac{W_{\text{MB/s}} \times 10^6 \times 86400 \times D_{\text{ret}}}{10^{12}}, \qquad V_{\text{TiB}} = \frac{V_{\text{TB}} \times 10^{12}}{1024^4}
@@ -387,7 +387,7 @@ backtrack 0.0052 s vs linear 0.160 us (32,768x slowdown)
 
 ### 6.2 令牌桶（Token Bucket）突发吸收窗口与稳态削峰丢弃率（`token_bucket`）
 
-- **① 数学表达式**：补充速率 $`r`$（`RPS`）、桶深 $`B`$ 面对洪峰 $`\lambda > r`$ 时，满桶吸收窗口与稳态丢弃率为 [[21]](https://www.rfc-editor.org/rfc/rfc2697)：
+- **① 数学表达式**：补充速率 $`r`$（`RPS`）、桶深 $`B`$ 面对洪峰 $`\lambda > r`$ 时，满桶吸收窗口与稳态丢弃率为 [[21]](https://datatracker.ietf.org/doc/html/rfc2697)：
 
 $$
 T_{\text{absorb}} = \frac{B}{\lambda - r}, \qquad D_{\text{drop}} = \frac{\lambda - r}{\lambda} \times 100\%, \qquad R_{\text{allow}} = r
@@ -408,7 +408,7 @@ burst absorbed 0.200 s, steady drop 71.43%, allowed 1000.0 RPS
 
 ### 7.1 CPU/GPU 可信执行环境（TEE）弹跳缓冲与加密传输损耗（`tee_io`）
 
-- **① 数学表达式**：载荷 $`S_{\text{MiB}}`$（`MiB`）、裸 PCIe 带宽 $`B_{\text{pcie}}`$（`GB/s`）、SWIOTLB 弹跳加解密带宽 $`B_{\text{bounce}}`$（`GB/s`）与固定开销 $`t_{\text{setup}}`$（`μs`）下的耗时与有效带宽为 [[22]](https://resources.nvidia.com/en-us-hopper-architecture/nvidia-h100-tensor-core-gpu) [[23]](https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html)：
+- **① 数学表达式**：载荷 $`S_{\text{MiB}}`$（`MiB`）、裸 PCIe 带宽 $`B_{\text{pcie}}`$（`GB/s`）、SWIOTLB 弹跳加解密带宽 $`B_{\text{bounce}}`$（`GB/s`）与固定开销 $`t_{\text{setup}}`$（`μs`）下的耗时与有效带宽为 [[22]](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf) [[23]](https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html)：
 
 $$
 T_{\text{nat}} = \frac{S_{\text{MiB}} \times 1024^2}{B_{\text{pcie}} \times 10^9}, \qquad T_{\text{tee}} = \frac{t_{\text{setup}}}{10^6} + \frac{S_{\text{MiB}} \times 1024^2}{B_{\text{bounce}} \times 10^9} + T_{\text{nat}}, \qquad B_{\text{eff}} = \frac{S_{\text{MiB}} \times 1024^2 / 10^9}{T_{\text{tee}}}
@@ -512,33 +512,33 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 ## 延伸阅读
 
 - 📎 [SEC-00｜索引｜SRE-Security：地图、篇目与阅读路径](./README.md)：按五层架构与症状检索全书 20 篇专题。
-- 📎 [SEC-21｜索引｜安全与韧性 Runbook 总表与公开安全故障案例库](./21-security-runbook-index.md)：五分钟入侵止血、控制面解锁与公开故障复盘。
+- 📎 [SEC-21｜索引｜安全与韧性 Runbook 总表与安全故障案例库](./21-security-runbook-index.md)：五分钟入侵止血、控制面解锁与故障案例复盘。
 - 📎 [`SRE-System` · SYS-22](https://zyaochen.github.io/sre-system/22-system-arithmetic/)：CPU USL 扩展律、M/M/1 排队、CFS 节流与 NVMe 写放大算术。
 - 📎 [`SRE-Network`](https://zyaochen.github.io/sre-network/)：跨机 BDP、Anycast 清洗与 SYN Proxy 算术。
 
 ## 参考文献
 
-[1] Morris Dworkin. NIST SP 800-38D: Galois/Counter Mode (GCM) and GMAC (2007) [https://csrc.nist.gov/pubs/sp/800/38/d/final](https://csrc.nist.gov/pubs/sp/800/38/d/final)
+[1] Morris Dworkin. NIST SP 800-38D: Galois/Counter Mode (GCM) and GMAC (2007) [https://doi.org/10.6028/NIST.SP.800-38D](https://doi.org/10.6028/NIST.SP.800-38D)
 
 [2] Paul A. Grassi et al. NIST SP 800-63B: Digital Identity Guidelines (2017) [https://pages.nist.gov/800-63-3/sp800-63b.html](https://pages.nist.gov/800-63-3/sp800-63b.html)
 
-[3] NIST. FIPS 203: Module-Lattice-Based KEM Standard (ML-KEM) (2024) [https://csrc.nist.gov/pubs/fips/203/final](https://csrc.nist.gov/pubs/fips/203/final)
+[3] NIST. FIPS 203: Module-Lattice-Based KEM Standard (ML-KEM) (2024) [https://doi.org/10.6028/NIST.FIPS.203](https://doi.org/10.6028/NIST.FIPS.203)
 
-[4] Douglas Stebila et al. Hybrid Key Exchange in TLS 1.3 (IETF, 2024) [https://datatracker.ietf.org/doc/draft-ietf-tls-hybrid-design/](https://datatracker.ietf.org/doc/draft-ietf-tls-hybrid-design/)
+[4] Douglas Stebila, Scott Fluhrer, & Shay Gueron. RFC 9954: Hybrid Key Exchange in TLS 1.3 (2026) [https://datatracker.ietf.org/doc/html/rfc9954](https://datatracker.ietf.org/doc/html/rfc9954)
 
-[5] Eric Rescorla. RFC 8446: TLS Protocol Version 1.3 (2018) [https://www.rfc-editor.org/rfc/rfc8446](https://www.rfc-editor.org/rfc/rfc8446)
+[5] Eric Rescorla. RFC 8446: TLS Protocol Version 1.3 (2018) [https://datatracker.ietf.org/doc/html/rfc8446](https://datatracker.ietf.org/doc/html/rfc8446)
 
-[6] Richard Barnes et al. RFC 8555: Automatic Certificate Management Environment (ACME) (2019) [https://www.rfc-editor.org/rfc/rfc8555](https://www.rfc-editor.org/rfc/rfc8555)
+[6] Richard Barnes et al. RFC 8555: Automatic Certificate Management Environment (ACME) (2019) [https://datatracker.ietf.org/doc/html/rfc8555](https://datatracker.ietf.org/doc/html/rfc8555)
 
-[7] CA/Browser Forum. Ballot SC-081v3: Schedule of Reducing Certificate Validity (2025) [https://cabforum.org/2025/04/11/ballot-sc-081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/](https://cabforum.org/2025/04/11/ballot-sc-081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)
+[7] CA/Browser Forum. Ballot SC-081v3: Schedule of Reducing Certificate Validity (2025) [https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)
 
-[8] Donald Eastlake 3rd. RFC 6066: TLS Extensions (OCSP Status Request) (2011) [https://www.rfc-editor.org/rfc/rfc6066](https://www.rfc-editor.org/rfc/rfc6066)
+[8] Donald Eastlake 3rd. RFC 6066: TLS Extensions (OCSP Status Request) (2011) [https://datatracker.ietf.org/doc/html/rfc6066](https://datatracker.ietf.org/doc/html/rfc6066)
 
-[9] Elaine Barker. NIST SP 800-57 Part 1 Rev. 5: Key Management (2020) [https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)
+[9] Elaine Barker. NIST SP 800-57 Part 1 Rev. 5: Key Management (2020) [https://doi.org/10.6028/NIST.SP.800-57pt1r5](https://doi.org/10.6028/NIST.SP.800-57pt1r5)
 
-[10] Michael Jones et al. RFC 7519: JSON Web Token (JWT) (2015) [https://www.rfc-editor.org/rfc/rfc7519](https://www.rfc-editor.org/rfc/rfc7519)
+[10] Michael Jones et al. RFC 7519: JSON Web Token (JWT) (2015) [https://datatracker.ietf.org/doc/html/rfc7519](https://datatracker.ietf.org/doc/html/rfc7519)
 
-[11] Justin Richer. RFC 7662: OAuth 2.0 Token Introspection (2015) [https://www.rfc-editor.org/rfc/rfc7662](https://www.rfc-editor.org/rfc/rfc7662)
+[11] Justin Richer. RFC 7662: OAuth 2.0 Token Introspection (2015) [https://datatracker.ietf.org/doc/html/rfc7662](https://datatracker.ietf.org/doc/html/rfc7662)
 
 [12] SPIFFE Project. SPIFFE Concepts & X.509-SVID Rotation (2024) [https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/)
 
@@ -548,7 +548,7 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 
 [15] Linux Kernel. BPF Linux Security Module (LSM-BPF) (2024) [https://docs.kernel.org/bpf/prog_lsm.html](https://docs.kernel.org/bpf/prog_lsm.html)
 
-[16] U.S. SEC. Rule 17a-4 WORM Electronic Recordkeeping Amendments (2022) [https://www.sec.gov/rules/final/2022/34-96034.pdf](https://www.sec.gov/rules/final/2022/34-96034.pdf)
+[16] U.S. SEC. 17 CFR § 240.17a-4(f): WORM Electronic Recordkeeping Amendments (Release No. 34-96034, 2022) [https://www.law.cornell.edu/cfr/text/17/240.17a-4](https://www.law.cornell.edu/cfr/text/17/240.17a-4)
 
 [17] Kubernetes SIG-Auth. Dynamic Admission Control & CEL Policy (2024) [https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)
 
@@ -558,9 +558,9 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 
 [20] John Graham-Cumming. Details of the Cloudflare Outage on July 2, 2019 (2019) [https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)
 
-[21] Juha Heinanen & Roch Guerin. RFC 2697: Single Rate Three Color Marker (1999) [https://www.rfc-editor.org/rfc/rfc2697](https://www.rfc-editor.org/rfc/rfc2697)
+[21] Juha Heinanen & Roch Guerin. RFC 2697: Single Rate Three Color Marker (1999) [https://datatracker.ietf.org/doc/html/rfc2697](https://datatracker.ietf.org/doc/html/rfc2697)
 
-[22] NVIDIA. Confidential Computing on NVIDIA H100 GPUs Whitepaper (2023) [https://resources.nvidia.com/en-us-hopper-architecture/nvidia-h100-tensor-core-gpu](https://resources.nvidia.com/en-us-hopper-architecture/nvidia-h100-tensor-core-gpu)
+[22] NVIDIA. Confidential Computing on NVIDIA H100 GPUs Whitepaper (2023) [https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)
 
 [23] Intel. Intel Trust Domain Extensions (TDX) Documentation (2024) [https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html](https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html)
 
@@ -568,4 +568,4 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 
 ---
 
-上一篇：[SEC-21｜索引｜安全与韧性 Runbook 总表与公开安全故障案例库](./21-security-runbook-index.md) · [目录](./README.md)
+上一篇：[SEC-21｜索引｜安全与韧性 Runbook 总表与安全故障案例库](./21-security-runbook-index.md) · [目录](./README.md)

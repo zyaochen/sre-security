@@ -81,7 +81,7 @@ extra:
     主机与内核: 主机与内核层 · Linux 最小特权、LSM/Seccomp 沙箱、eBPF 检测与跳板机审计
     云原生与供应链: 云原生与供应链层 · K8s 控制面加固、准入防死锁、SLSA/Sigstore 与边缘 WAF
     AI 安全与韧性: AI 安全与韧性层 · GPU 机密计算 TEE、模型供应链防毒与 Agent 执行护栏
-    索引: 索引 · 安全与韧性 Runbook 总表、公开安全故障库与安全工程算术速查
+    索引: 索引 · 安全与韧性 Runbook 总表、安全故障案例库与安全工程算术速查
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/zyaochen

@@ -15,51 +15,51 @@
 <line x1="41" y1="296" x2="1159" y2="296" stroke="#F98E8B" stroke-width="1"/>
 <rect x="40" y="128" width="1120" height="354" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">公开事故（年份）</text>
-<text x="309.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">失效层级</text>
-<text x="425.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">影响规模与时长</text>
-<text x="712" y="155" font-size="14" fill="#1F2329" font-weight="bold">直接根因</text>
-<text x="947.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">本可拦截的防线</text>
+<text x="306.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">失效层级</text>
+<text x="420.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">影响规模与时长</text>
+<text x="703.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">直接根因</text>
+<text x="950.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">本可拦截的防线</text>
 <text x="58" y="207.9" font-size="14" fill="#1F2329">Equifax（2017）</text>
-<text x="309.9" y="196.9" font-size="14" fill="#1F2329">流量解密</text>
-<text x="309.9" y="218.9" font-size="14" fill="#1F2329">探针</text>
-<text x="425.5" y="196.9" font-size="14" fill="#D83931" font-weight="bold">盲飞 10 个月，76 天外泄 1.47</text>
-<text x="425.5" y="218.9" font-size="14" fill="#D83931" font-weight="bold">亿人数据</text>
-<text x="712" y="196.9" font-size="14" fill="#1F2329">SSL 检测设备证书过期</text>
-<text x="712" y="218.9" font-size="14" fill="#1F2329">未续</text>
-<text x="947.3" y="207.9" font-size="14" fill="#1F2329">探针静默断流黑盒探活</text>
+<text x="306.5" y="196.9" font-size="14" fill="#1F2329">流量解密</text>
+<text x="306.5" y="218.9" font-size="14" fill="#1F2329">探针</text>
+<text x="420.7" y="196.9" font-size="14" fill="#D83931" font-weight="bold">盲飞 19 个月，76 天外泄 1.47</text>
+<text x="420.7" y="218.9" font-size="14" fill="#D83931" font-weight="bold">亿人数据</text>
+<text x="703.3" y="196.9" font-size="14" fill="#1F2329">SSL 检测设备证书过期</text>
+<text x="703.3" y="218.9" font-size="14" fill="#1F2329">未续</text>
+<text x="950.4" y="207.9" font-size="14" fill="#1F2329">探针静默断流黑盒探活</text>
 <text x="58" y="258.9" font-size="14" fill="#D83931" font-weight="bold">Ericsson / O2</text>
 <text x="58" y="280.9" font-size="14" fill="#D83931" font-weight="bold">（2018-12）</text>
-<text x="309.9" y="258.9" font-size="14" fill="#D83931" font-weight="bold">固件硬编</text>
-<text x="309.9" y="280.9" font-size="14" fill="#D83931" font-weight="bold">码证</text>
-<text x="425.5" y="258.9" font-size="14" fill="#D83931" font-weight="bold">英国 3,200 万移动用户断网逾</text>
-<text x="425.5" y="280.9" font-size="14" fill="#D83931" font-weight="bold">24 h</text>
-<text x="712" y="258.9" font-size="14" fill="#D83931" font-weight="bold">SGSN-MME 软件内置</text>
-<text x="712" y="280.9" font-size="14" fill="#D83931" font-weight="bold">证书到期</text>
-<text x="947.3" y="269.9" font-size="14" fill="#D83931" font-weight="bold">固件包零长效私钥门禁</text>
+<text x="306.5" y="258.9" font-size="14" fill="#D83931" font-weight="bold">固件硬编</text>
+<text x="306.5" y="280.9" font-size="14" fill="#D83931" font-weight="bold">码证</text>
+<text x="420.7" y="258.9" font-size="14" fill="#D83931" font-weight="bold">英国 3,200 万移动用户断网逾</text>
+<text x="420.7" y="280.9" font-size="14" fill="#D83931" font-weight="bold">24 h</text>
+<text x="703.3" y="258.9" font-size="14" fill="#D83931" font-weight="bold">SGSN-MME 软件内置证</text>
+<text x="703.3" y="280.9" font-size="14" fill="#D83931" font-weight="bold">书到期</text>
+<text x="950.4" y="269.9" font-size="14" fill="#D83931" font-weight="bold">固件包零长效私钥门禁</text>
 <text x="58" y="320.9" font-size="14" fill="#1F2329">Microsoft Teams</text>
 <text x="58" y="342.9" font-size="14" fill="#1F2329">（2020-02）</text>
-<text x="309.9" y="320.9" font-size="14" fill="#1F2329">人工清单</text>
-<text x="309.9" y="342.9" font-size="14" fill="#1F2329">遗漏</text>
-<text x="425.5" y="331.9" font-size="14" fill="#1F2329">全球协作鉴权中断约 3 h</text>
-<text x="712" y="320.9" font-size="14" fill="#1F2329">认证证书脱离自动续期</text>
-<text x="712" y="342.9" font-size="14" fill="#1F2329">水线</text>
-<text x="947.3" y="320.9" font-size="14" fill="#1F2329">ACME/PKI 全托管 + 端</text>
-<text x="947.3" y="342.9" font-size="14" fill="#1F2329">口探针</text>
+<text x="306.5" y="320.9" font-size="14" fill="#1F2329">人工清单</text>
+<text x="306.5" y="342.9" font-size="14" fill="#1F2329">遗漏</text>
+<text x="420.7" y="331.9" font-size="14" fill="#1F2329">全球协作鉴权中断约 3 h</text>
+<text x="703.3" y="331.9" font-size="14" fill="#1F2329">认证证书脱离自动续期水线</text>
+<text x="950.4" y="320.9" font-size="14" fill="#1F2329">ACME/PKI 全托管 +</text>
+<text x="950.4" y="342.9" font-size="14" fill="#1F2329">端口探针</text>
 <text x="58" y="393.9" font-size="14" fill="#1F2329">Spotify（2020-08）</text>
-<text x="309.9" y="382.9" font-size="14" fill="#1F2329">边缘配置</text>
-<text x="309.9" y="404.9" font-size="14" fill="#1F2329">回滚</text>
-<text x="425.5" y="393.9" font-size="14" fill="#1F2329">全球客户端断连约 1 h</text>
-<text x="712" y="382.9" font-size="14" fill="#1F2329">边缘网关加载已过期</text>
-<text x="712" y="404.9" font-size="14" fill="#1F2329">TLS 证书</text>
-<text x="947.3" y="382.9" font-size="14" fill="#1F2329">部署前 notAfter 准入</text>
-<text x="947.3" y="404.9" font-size="14" fill="#1F2329">拦截</text>
+<text x="306.5" y="382.9" font-size="14" fill="#1F2329">通配符证</text>
+<text x="306.5" y="404.9" font-size="14" fill="#1F2329">漏续</text>
+<text x="420.7" y="393.9" font-size="14" fill="#1F2329">全球客户端断连约 1 h</text>
+<text x="703.3" y="382.9" font-size="14" fill="#1F2329">*.wg.spotify.com 证书</text>
+<text x="703.3" y="404.9" font-size="14" fill="#1F2329">到期未续</text>
+<text x="950.4" y="382.9" font-size="14" fill="#1F2329">全域名自动续期 + 端口</text>
+<text x="950.4" y="404.9" font-size="14" fill="#1F2329">探针</text>
 <text x="58" y="455.9" font-size="14" fill="#1F2329">Starlink（2023-04）</text>
-<text x="309.9" y="444.9" font-size="14" fill="#1F2329">地面网关</text>
-<text x="309.9" y="466.9" font-size="14" fill="#1F2329">轮换</text>
-<text x="425.5" y="455.9" font-size="14" fill="#1F2329">全球卫星互联网中断约 40 min</text>
-<text x="712" y="444.9" font-size="14" fill="#1F2329">地面站网关证书过期未及</text>
-<text x="712" y="466.9" font-size="14" fill="#1F2329">时生效</text>
-<text x="947.3" y="444.9" font-size="14" fill="#1F2329">提前 1/3 寿命续期 +</text>
-<text x="947.3" y="466.9" font-size="14" fill="#1F2329">SDS 热载</text>
+<text x="306.5" y="444.9" font-size="14" fill="#1F2329">地面网关</text>
+<text x="306.5" y="466.9" font-size="14" fill="#1F2329">轮换</text>
+<text x="420.7" y="444.9" font-size="14" fill="#1F2329">全球卫星互联网中断约 40–60</text>
+<text x="420.7" y="466.9" font-size="14" fill="#1F2329">min</text>
+<text x="703.3" y="444.9" font-size="14" fill="#1F2329">地面站网关证书过期未及时</text>
+<text x="703.3" y="466.9" font-size="14" fill="#1F2329">生效</text>
+<text x="950.4" y="444.9" font-size="14" fill="#1F2329">提前 1/3 寿命续期 +</text>
+<text x="950.4" y="466.9" font-size="14" fill="#1F2329">SDS 热载</text>
 <text x="40" y="522" font-size="12" fill="#646A73" data-role="source">来源：UK Ofcom 调查报告、美国众议院 Equifax 报告及各服务商公开状态复盘</text>
 </svg>

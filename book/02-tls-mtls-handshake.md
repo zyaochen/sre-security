@@ -1,17 +1,17 @@
 # SEC-02｜密码与证书｜TLS 1.3 与双向 mTLS 工程：握手时延与 CPU 开销、Session Ticket 轮换、0-RTT 重放与密码套件治理
 
-> **一句话**：TLS 1.3 把密钥交换塞进首包将建连压到 `1-RTT`，但高并发网关的生死线不在稳态对称加密（`40 Gbps` 仅耗 `2.00` 核），而在断连重连风暴下的非对称签名雪崩（`80,000` 新建/秒下 `RSA-2048` 烧穿 `36.00` 核、`ECDSA P-256` 仅需 `2.80` 核）、分布式 `STEK` 不轮换导致前向安全性归零、`0-RTT` 早发数据重放漏洞，以及东西向 `mTLS` 盲切 `Strict` 炸断明文调用链。
+> **一句话**：TLS 1.3 把密钥交换塞进首包将建连压到 `1-RTT`，但高并发网关的生死线不在稳态对称加密（`40 Gbps` 仅耗 `2.00` 核），而在断连重连风暴下的非对称签名雪崩（`80,000` 新建/秒下 `RSA-2048` 耗用 `36.00` 核、`ECDSA P-256` 仅需 `2.80` 核）、分布式 `STEK` 不轮换导致前向安全性归零、`0-RTT` 早发数据重放漏洞，以及东西向 `mTLS` 盲切 `Strict` 阻断明文调用链。
 >
 > 🎯 **这篇文档解决什么问题**：线上 TLS 故障往往在带宽压测通过后突然爆发：后端抖动触发客户端退避重连，网关 `40 Gbps` 带宽未涨，CPU 却冲到 `100%` 全线断流；开启 TLS 1.3 `0-RTT` 提速首屏，网关重试把同一笔 `/v1/pay` 扣款执行了两次；多台负载均衡未同步 Session Ticket 密钥（`STEK`）使恢复率跌破 `30%`，而配置静态共享 `STEK` 半年不换又让历史流量丧失前向保密；推进网格双向 `mTLS` 时直接切全局 `Strict`，导致健康探针与批任务大面积报 `503 UC`。本篇从 RFC 8446 状态机与 HKDF 密钥树出发，打通 CPU 核数算术、内核 `kTLS` 卸载、三槽位 `STEK` 轮换、`0-RTT` 防重放护栏、东西向 `mTLS` 灰度收口与密码套件四级治理。
 >
-> 使用方式：第 1 章拆解 TLS 1.2 `2-RTT` 到 TLS 1.3 `1-RTT` 状态机、中间盒伪装、HKDF 密钥树与 `kTLS` 下沉；第 2 章用 `tools/arith.py tls_cpu` 复算重连风暴 CPU 边界并设计三槽位 `STEK` 轮换；第 3 章剖析 `0-RTT` 重放与 RFC 8470 `HTTP 425 Too Early` 门禁；第 4 章讲东西向 `mTLS` 的 `SAN URI` 绑定、`Permissive → Strict` 四阶段迁移与 `ALPN` 排障；第 5 章给出密码套件四级收敛表与三起公开故障复盘；第 6 章提供 12 条量化 Runbook。文中公开数据核对于 2026 年 12 月。
+> 使用方式：第 1 章拆解 TLS 1.2 `2-RTT` 到 TLS 1.3 `1-RTT` 状态机、中间盒伪装、HKDF 密钥树与 `kTLS` 下沉；第 2 章用 `tools/arith.py tls_cpu` 复算重连风暴 CPU 边界并设计三槽位 `STEK` 轮换；第 3 章剖析 `0-RTT` 重放与 RFC 8470 `HTTP 425 Too Early` 门禁；第 4 章讲东西向 `mTLS` 的 `SAN URI` 绑定、`Permissive → Strict` 四阶段迁移与 `ALPN` 排障；第 5 章给出密码套件四级收敛表与三起故障复盘；第 6 章提供 12 条量化 Runbook。文中公开数据核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
 - **TLS 1.3 省掉 `1` 个 RTT 的关键是首包预置 `KeyShare` 与握手全程加密**。RFC 5246（TLS 1.2）先谈套件再换公钥，完整握手需 `2-RTT` [[2]](https://datatracker.ietf.org/doc/html/rfc5246)；RFC 8446（TLS 1.3）在首个 `ClientHello` 直接附带 `32 B` `X25519` 临时公钥，服务端回包即完成 `ECDHE` 派生并用 `Handshake Secret` 加密证书与签名，压到 `1-RTT` 且防中间网元嗅探篡改 [[1]](https://datatracker.ietf.org/doc/html/rfc8446) [[25]](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)。
 - **稳态看带宽（AEAD），雪崩看新建连接率（非对称签名）**。`3.0 GHz`、`AES-NI`（`1.2 cpb`）单机跑 `40 Gbps` 对称流量固定只占 `2.00` 核 [[7]](https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf)；一旦闪断触发 `80,000` 新建/秒风暴，单签 `450 μs` 的 `RSA-2048` 握手吞掉 `36.00` 核（总 `38.00` 核，打穿 `32` 核网关），而单签 `35 μs` 的 `ECDSA P-256` 仅占 `2.80` 核（总 `4.80` 核）。叠加 Linux `kTLS`（`SOL_TLS`）与 `sendfile` 零拷贝，还能省掉内核到用户态的二次内存拷贝 [[5]](https://docs.kernel.org/networking/tls.html) [[26]](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)。
 - **`STEK` 静态不轮换等于把全集群打回零前向安全**。无状态恢复用 `STEK` 加密主密钥交客户端持有 [[9]](https://datatracker.ietf.org/doc/html/rfc5077)；任一节点 `STEK` 外泄即可离线解密其生命周期内的全部历史密文 [[10]](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)。多网关须运行三槽位（`K1`/`K2`/`K3`）滑动轮换：每 `1 h` 换签发钥、票据存活 `2 h`、满 `3 h` 内存归零销毁 [[11]](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)。
-- **`0-RTT` 缺少服务端随机挑战，严禁对写接口裸开**。开启 `0-RTT` 须同时落齐三道护栏：网关注入 `Early-Data: 1` 头并对非幂等写请求返回 `HTTP 425 Too Early` 退回 `1-RTT` [[12]](https://datatracker.ietf.org/doc/html/rfc8470)、校验票据年龄偏差 `≤ 10 s`、部署 `10 s` 窗单次消费或分片布隆过滤器 [[13]](https://blog.cloudflare.com/introducing-0-rtt/)。
+- **`0-RTT` 缺少服务端随机挑战，切勿对写接口裸开**。开启 `0-RTT` 须同时落齐三道护栏：网关注入 `Early-Data: 1` 头并对非幂等写请求返回 `HTTP 425 Too Early` 退回 `1-RTT` [[12]](https://datatracker.ietf.org/doc/html/rfc8470)、校验票据年龄偏差 `≤ 10 s`、部署 `10 s` 窗单次消费或分片布隆过滤器 [[13]](https://blog.cloudflare.com/introducing-0-rtt/)。
 - **东西向 `mTLS` 唯一采信 `SAN URI`，收口 `Strict` 须走四阶段灰度**。容器 IP 高频漂移，鉴权须废除 `CN` 与源 IP，仅验 X.509 `SAN URI`（如 `spiffe://prod/ns/order/sa/api`）[[14]](https://datatracker.ietf.org/doc/html/rfc5280) [[15]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)；历经 `Permissive` 盘点、客户端发证（密文率 `≥99.9%`）、`0%` 误拦影子审计后再切 `100%` `Strict` [[17]](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)。
 
 围绕本书四个安全与韧性维度，本篇承接 [SEC-01](./01-crypto-primitives-pitfalls.md) 密码原语推进到全网连接工程：信任根与身份落地双向 `mTLS` `SAN URI` 绑定与降级哨兵；最小权限与隔离借 HKDF 三阶派生与 `3 h` `STEK` 零化收窄密钥泄露爆炸半径；供应链与变更可信规范套件四级清退与 `Permissive → Strict` 门禁；检测响应与防自锁盯紧握手风暴限流、`0-RTT` `425` 退回与双受回滚开关。
@@ -28,7 +28,7 @@
 
 ## 第 1 章 · TLS 1.2 到 TLS 1.3 状态机演进与内核 kTLS 下沉：省掉 1 个 RTT 的密码学代价与收益
 
-跨洋链路（如 `140 ms` RTT）或弱网环境下，多余的握手往返直接推高尾延迟 `p99`。排障 TLS 1.3 必须先看清 RFC 5246（TLS 1.2）到 RFC 8446（TLS 1.3）在往返轮次、密钥树与内核卸载上的重构 [[1]](https://datatracker.ietf.org/doc/html/rfc8446) [[2]](https://datatracker.ietf.org/doc/html/rfc5246)。
+跨洋链路（如 `140 ms` RTT）或弱网环境下，多余的握手往返直接推高尾延迟 `p99`。排障 TLS 1.3 需先看清 RFC 5246（TLS 1.2）到 RFC 8446（TLS 1.3）在往返轮次、密钥树与内核卸载上的重构 [[1]](https://datatracker.ietf.org/doc/html/rfc8446) [[2]](https://datatracker.ietf.org/doc/html/rfc5246)。
 
 ### 1.1 为什么 TLS 1.2 卡在 2-RTT，而 TLS 1.3 能压进 1-RTT
 
@@ -61,7 +61,7 @@ $$\begin{aligned}
 1. **`Early Secret`（`0-RTT` 域）**：以全 `0` 盐值提取恢复 `PSK`（首次握手填全 `0` 种子），绑定 `ClientHello` 转录派生早发流量密钥；因未混入本轮临时 `ECDHE`，前向安全受限于 `STEK` 轮换周期。
 2. **`Handshake Secret`（握手加密域）**：混入本轮 `X25519` 共享秘密 $`Z`$，绑定 `ClientHello || ServerHello` 转录加密后续握手消息与证书。中间人篡改首包任意比特，都会导致握手密文 AEAD 认证标签当场校验失败。
 3. **`Master Secret`（`1-RTT` 业务与恢复域）**：推进提取出双向业务流量密钥 `application_traffic_secret_0`，并在客户端 `Finished` 后派生 `resumption_master_secret` 供签发下次恢复 `PSK`。长连接记录数逼近 AES-GCM 重设水线（如 $`2^{24.5}`$ 条）时，发一条轻量 `KeyUpdate` 即可步进换钥而无需重握手 [[1]](https://datatracker.ietf.org/doc/html/rfc8446)。
-4. **Linux 内核 `kTLS`（`SOL_TLS`）数据面卸载**：传统用户态 TLS 无法直接用 `sendfile()`，须将页缓存明文拷回用户态 `SSL_write()` 加密后再拷入套接字，多跑两趟内存总线 [[8]](https://lpc.events/event/2/contributions/208/)。Linux `net/tls/`（`kTLS`）让用户态密码库仅跑首包握手，算出 `128/256-bit`（`128-bit` 或 `256-bit`）会话密钥与 `64-bit` 序列号后经 `setsockopt(SOL_TLS)` 注入内核 [[5]](https://docs.kernel.org/networking/tls.html)；此后 `sendfile()` 直通内核 `TLS_SW`（`AES-NI`/`VAES`）或智能网卡 `TLS_HW` 硬件内联加密 [[6]](https://docs.kernel.org/networking/tls-offload.html)。Netflix Open Connect 实测借此将单机 TLS 吞吐推过 `100 Gbps` 并砍半内存带宽消耗 [[26]](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)。
+4. **Linux 内核 `kTLS`（`SOL_TLS`）数据面卸载**：传统用户态 TLS 无法直接用 `sendfile()`，须将页缓存明文拷回用户态 `SSL_write()` 加密后再拷入套接字，多跑两趟内存总线 [[8]](https://netdevconf.info/1.2/papers/ktls.pdf)。Linux `net/tls/`（`kTLS`）让用户态密码库仅跑首包握手，算出 `128/256-bit`（`128-bit` 或 `256-bit`）会话密钥与 `64-bit` 序列号后经 `setsockopt(SOL_TLS)` 注入内核 [[5]](https://docs.kernel.org/networking/tls.html)；此后 `sendfile()` 直通内核 `TLS_SW`（`AES-NI`/`VAES`）或智能网卡 `TLS_HW` 硬件内联加密 [[6]](https://docs.kernel.org/networking/tls-offload.html)。Netflix Open Connect 实测借此将单机 TLS 吞吐推过 `100 Gbps` 并砍半内存带宽消耗 [[26]](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)。
 
 现场用 `openssl s_client` 与 `/proc/net/tls_stat` 核验握手参数及 `kTLS` 卸载水位：
 
@@ -88,15 +88,15 @@ TlsDecryptError                 0
 
 ---
 
-## 第 2 章 · 握手与记录层 CPU 预算算术及分布式 STEK 轮换：重连风暴怎样打爆 32 核网关
+## 第 2 章 · 握手与记录层 CPU 预算算术及分布式 STEK 轮换：重连风暴怎样压满 32 核网关
 
-许多网关压测只跑 `40 Gbps` 长连接带宽，见 CPU 不到 `15%` 便上线；一旦网络闪断触发十万客户端同秒重连，整排网关 CPU 瞬间打满 `100%` 连健康检查都超时，陷入正反馈雪崩 [[24]](https://slack.engineering/slacks-incident-on-2-22-22/)。容量规划必须拆算非对称握手核数与对称记录层核数。
+许多网关压测只跑 `40 Gbps` 长连接带宽，见 CPU 不到 `15%` 便上线；一旦网络闪断触发十万客户端同秒重连，整排网关 CPU 瞬间打满 `100%` 连健康检查都超时，陷入正反馈雪崩 [[24]](https://slack.engineering/slacks-incident-on-2-22-22/)。容量规划需拆算非对称握手核数与对称记录层核数。
 
 ### 2.1 非对称签名 vs 对称 AEAD：重连风暴下的 CPU 核数边界推导
 
 在 `3.0 GHz` x86-64 单核上，两类开销相差悬殊：
 
-1. **冷路径非对称签名（正比于每秒新建完整握手数 $`Q_{\text{conn}}`$）**：每条新连接需一次 `X25519` 交换加一次证书私钥签名——`ECDSA P-256` 综合耗时约 `35 μs`；`RSA-2048` 模幂耗时约 `450 μs`（慢近 `13` 倍）；`RSA-4096` 按 $`O(k^3)`$ 飙至 `1800 μs`。
+1. **冷路径非对称签名（正比于每秒新建完整握手数 $`Q_{\text{conn}}`$）**：每条新连接需一次 `X25519` 交换加一次证书私钥签名——`ECDSA P-256` 综合耗时约 `35 μs`；`RSA-2048` 模幂耗时约 `450 μs`（慢近 `13` 倍）；`RSA-4096` 按 $`O(k^3)`$ 升至 `1800 μs`。
 2. **热路径对称 AEAD（正比于吞吐率 $`B_{\text{Gbps}}`$）**：记录层按最大 `16 KiB` 切块，开启硬件 `AES-NI` + `PCLMULQDQ` 后 `AES-128-GCM` 仅需 `1.2 cpb` [[7]](https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf)（纯软 SIMD `ChaCha20-Poly1305` 约 `2.5 cpb` [[22]](https://datatracker.ietf.org/doc/html/rfc8439)）。
 
 设新建连接率为 $`Q_{\text{conn}}`$，单次握手耗时 $`t_{\text{sign}}`$（`μs`），十进制吞吐 $`B_{\text{Gbps}}`$（$`1\text{ Gbps}=1.25\times 10^8\text{ B/s}`$），AEAD 周期比 $`c_{\text{aead}}`$，核主频 $`f_{\text{GHz}}`$，总物理核数 $`C_{\text{total}}`$ 为（见 [SEC-22](./22-security-arithmetic.md)）：
@@ -126,7 +126,7 @@ handshake 144.00 cores + AEAD record 2.00 cores = 146.00 cores
 三组数字直接给出容量准则：
 
 1. **`40 Gbps` 对称加密恒占 `2.00` 核**，纯长连接带宽压测完全掩盖了非对称瓶颈。
-2. **`RSA-2048` 稳态仅占 `6.5` 核（`6.50` 核），`8` 倍风暴下暴涨至 `38.0` 核（`38.00` 核，握手 `36.00` 核）**，直接击穿单机 `32` 核上限；若误上 `RSA-4096`，稳态即耗 `20.0` 核（`20.00` 核），风暴高达 `146.0` 核（`146.00` 核，握手 `144.00` 核）。
+2. **`RSA-2048` 稳态仅占 `6.5` 核（`6.50` 核），`8` 倍风暴下升至 `38.0` 核（`38.00` 核，握手 `36.00` 核）**，直接超出单机 `32` 核上限；若误上 `RSA-4096`，稳态即耗 `20.0` 核（`20.00` 核），风暴高达 `146.0` 核（`146.00` 核，握手 `144.00` 核）。
 3. **部署 `ECDSA P-256` 主证 + `RSA-2048` 兼容副证**：`80,000`/秒风暴下 `ECDSA` 总计仅耗 `4.8` 核（`4.80` 核，握手 `2.80` 核），再配接入层新握手令牌桶与客户端指数退避抖动（见 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)），即可稳扛断连脉冲。
 
 ### 2.2 会话恢复演进与分布式 STEK 三槽位滑动轮换
@@ -214,7 +214,7 @@ TLS 1.3（RFC 8446 §4.4.2）双向握手中，服务端发送加密的 `Certifi
 
 ### 4.2 存量集群 Permissive 到 Strict 四阶段灰度收口
 
-存量集群直接开全局 `STRICT`，会让未挂 Sidecar 的批任务与宿主机 `kubelet` 明文健康探针全量撞墙，引发 Pod 批量重启雪崩 [[17]](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)。必须按四阶段灰度推进：
+存量集群直接开全局 `STRICT`，会让未挂 Sidecar 的批任务与宿主机 `kubelet` 明文健康探针全量撞墙，引发 Pod 批量重启雪崩 [[17]](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)。应按四阶段灰度推进：
 
 ![东西向 mTLS 按四阶段灰度收紧，零断流清退明文调用方](assets/02-tls-mtls-handshake/fig-07.svg)
 
@@ -248,7 +248,7 @@ listener.0.0.0.0_8443.ssl.connection_error: 3
 
 ---
 
-## 第 5 章 · 密码套件四级收敛治理与三起公开 TLS 生产故障复盘
+## 第 5 章 · 密码套件四级收敛治理与三起 TLS 生产故障复盘
 
 ### 5.1 密码套件四级治理矩阵：清退 TLS 1.0/1.1、静态 RSA 与 CBC 填充隐患
 
@@ -261,18 +261,20 @@ listener.0.0.0.0_8443.ssl.connection_error: 3
 - **`L2 兼容兜底`（TLS 1.2 `ECDHE-ECDSA-AES128-GCM-SHA256`）**：仅留给存量 TLS 1.2 合规终端，死守 `ECDHE + AEAD` 底线（签名 `35 μs` + `1.2 cpb`）；受控东西向网格建议只开 `TLSv1.3`。
 - **`L4 红线禁令`（`TLS_RSA_WITH_AES_128_CBC_SHA` 及 `3DES`/`RC4`）**：静态 RSA 解密耗 `450 μs` 且零前向安全，叠加 MAC-then-Encrypt `CBC` 模式还会暴露于 IEEE S&P 2013 Lucky Thirteen（Lucky13） 百纳秒级填充验证时序侧信道 [[21]](https://ieeexplore.ieee.org/document/6547131)，须经日志审计后全网清零。
 
-### 5.2 三起公开 TLS 与重连风暴故障复盘
+### 5.2 三起 TLS 与重连风暴故障复盘
 
-1. **Slack 2022-02-22 重连惊群打满边缘 TLS CPU**：后端短暂慢响应引发全球数百万长连接客户端同时断线重连，尽管业务带宽未涨，同步涌入的 TLS 非对称握手瞬间吃满边缘 Envoy CPU，拖垮存量连接心跳引发二次惊群，历时逾两小时 [[24]](https://slack.engineering/slacks-incident-on-2-22-22/)。护栏：接入层必须设新建握手速率令牌桶优先保已建连接，SDK 强制指数退避加随机抖动。
-2. **公网 TLS 1.3 早期草案遭遇中间盒僵化阻断 `3%`–`8%` 流量（2016–2017）**：Chrome 与 Cloudflare 实测写实 `0x0304` 记录头时，企业防火墙因硬编码版本号白名单直接丢包或发 `RST`，倒逼 RFC 8446 引入 `0x0303` 外壳与 `supported_versions` 扩展 [[25]](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)。护栏：任何协议栈、后量子 `KeyShare` 或套件删减变更必须按小流量分桶灰度对比握手成功率。
-3. **跨机房静态 `STEK` 泄密隐患与整点轮换恢复率雪崩（2013–2017）**：ImperialViolet 曝光静态落盘 `ticket.key` 废掉全站前向安全后 [[10]](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)，部分团队改为整点暴力覆盖单把密钥，结果每逢整点恢复率从 `85%` 摔到 `10%`、完整握手 CPU 翻 `6` 倍 [[11]](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)。护栏：严守三槽位滑动、提前推送预备槽与断联 HKDF 单向自派生。
+> 说明：本节 1–3 分别对应 Slack 公开事故复盘与 Cloudflare / ImperialViolet 公开测量报告，细节以引用原文为准。
+
+1. **Slack 2022-02-22 重连惊群打满边缘 TLS CPU**：后端短暂慢响应引发全球数百万长连接客户端同时断线重连，尽管业务带宽未涨，同步涌入的 TLS 非对称握手瞬间吃满边缘 Envoy CPU，拖垮存量连接心跳引发二次惊群，历时逾两小时 [[24]](https://slack.engineering/slacks-incident-on-2-22-22/)。护栏：接入层应设新建握手速率令牌桶优先保已建连接，SDK 采用指数退避加随机抖动。
+2. **公网 TLS 1.3 早期草案遭遇中间盒僵化阻断 `3%`–`8%` 流量（2016–2017）**：Chrome 与 Cloudflare 实测写实 `0x0304` 记录头时，企业防火墙因硬编码版本号白名单直接丢包或发 `RST`，倒逼 RFC 8446 引入 `0x0303` 外壳与 `supported_versions` 扩展 [[25]](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)。护栏：任何协议栈、后量子 `KeyShare` 或套件删减变更均应按小流量分桶灰度对比握手成功率。
+3. **跨机房静态 `STEK` 泄密隐患与整点轮换恢复率雪崩（2013–2017）**：ImperialViolet 曝光静态落盘 `ticket.key` 废掉全站前向安全后 [[10]](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)，部分团队改为整点暴力覆盖单把密钥，结果每逢整点恢复率从 `85%` 摔到 `10%`、完整握手 CPU 翻 `6` 倍 [[11]](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)。护栏：执行三槽位滑动、提前推送预备槽与断联 HKDF 单向自派生。
 
 ---
 
 ## 第 6 章 · Runbook：TLS 1.3、0-RTT 与东西向 mTLS 加固排障清单（12 条）
 
 - [ ] **1. 核验协议底线与 `X25519` 首包命中率**：执行 `openssl s_client -connect <host>:443 -tls1_1 </dev/null` 与 `-tls1_3 -brief </dev/null`。判据：TLS 1.0/1.1 须 `100%` 握手失败；TLS 1.3 输出 `Server Temp Key: X25519, 253 bits`，网关 `HelloRetryRequest` 占比 `< 0.5%`。
-- [ ] **2. 清零静态 RSA 与 CBC 密码套件**：执行 `openssl ciphers -v '<ciphers>'` 核验。判据：严禁出现 `Kx=RSA`、`CBC`、`3DES`、`RC4`；同时保留 `TLS_AES_128_GCM_SHA256` 与 `TLS_CHACHA20_POLY1305_SHA256`。
+- [ ] **2. 清零静态 RSA 与 CBC 密码套件**：执行 `openssl ciphers -v '<ciphers>'` 核验。判据：不含 `Kx=RSA`、`CBC`、`3DES`、`RC4`；同时保留 `TLS_AES_128_GCM_SHA256` 与 `TLS_CHACHA20_POLY1305_SHA256`。
 - [ ] **3. 按 `8` 倍重连风暴核算 CPU 并挂 `ECDSA` 主证**：用 `python3 tools/arith.py tls_cpu <8x_qps> <sign_us> <gbps> 1.2 <ghz>` 复算。判据：主力证书用 `ECDSA P-256`（`35 μs`，`80,000`/秒 + `40 Gbps` 仅 `4.80` 核），禁用 `RSA-4096`（`1800 μs`），风暴总核数 `< 可用核数 × 60%`。
 - [ ] **4. 开启新建握手令牌桶与 SDK 退避抖动**：核查 Envoy `overload_manager` / 监听限流与客户端 SDK。判据：握手 CPU 达 `80%` 水线时快速拒止超额新连接保长连接，客户端重连强制指数退避 + Full Jitter。
 - [ ] **5. 验证宿主机 `AES-NI` 透传与 `kTLS` 状态**：执行 `lscpu | rg 'aes|vaes'` 与 `cat /proc/net/tls_stat`。判据：CPU flags 必含 `aes`；开启 `kTLS` 节点 `TlsCurrTxSw`/`TlsCurrTxDevice` 递增且 `TlsDecryptError = 0`。
@@ -288,7 +290,7 @@ listener.0.0.0.0_8443.ssl.connection_error: 3
 
 - 📎 [SEC-01｜密码与证书｜工程密码学底座：AEAD 对称加密、非对称签名、熵池枯竭、Nonce 复用与后量子混合协商](./01-crypto-primitives-pitfalls.md)：本篇记录层 `AES-GCM` $`2^{32}`$ Nonce 安全水线、`ECDSA` 签名随机数陷阱以及 `X25519MLKEM768` 后量子混合 `KeyShare` 分片算术的底层推导。
 - 📎 [SEC-03｜密码与证书｜内部 PKI 与吊销雪崩：根与中间 CA 离线分层、证书透明度、CRL 膨胀与 OCSP 软硬失败风暴](./03-pki-ca-revocation.md)：握手期间服务端怎样通过 OCSP Stapling 证明证书未被吊销，以及 Stapling 失效为何会演变成打垮 CA 的查询风暴。
-- 📎 [SEC-04｜密码与证书｜全自动证书生命周期：ACME/cert-manager 续期水线、双证书平滑轮换、时钟偏置与公开过期事故复盘](./04-cert-rotation-outages.md)：证书 `notBefore` / `notAfter` 时钟偏置容忍度、热加载不断流切换与公开全站过期故障拆解。
+- 📎 [SEC-04｜密码与证书｜全自动证书生命周期：ACME/cert-manager 续期水线、双证书平滑轮换、时钟偏置与过期事故复盘](./04-cert-rotation-outages.md)：证书 `notBefore` / `notAfter` 时钟偏置容忍度、热加载不断流切换与公开过期故障拆解。
 - 📎 [SEC-07｜身份与机密｜零信任网络与工作负载身份：BeyondCorp 去边界架构、SPIFFE/SPIRE 短周期签发与跨集群身份联邦](./07-spiffe-zero-trust.md)：第 4 章中 `spiffe://` `SAN URI` 短期证书怎样由节点 SPIRE Agent 自动证明工作负载身份并按小时级轮换。
 - 📎 [SEC-22｜索引｜安全工程算术速查：七组公式、适用条件与复算脚本](./22-security-arithmetic.md) 与 [SRE-Network · 传输与四七层负载均衡](https://zyaochen.github.io/sre-network/)：`tls_cpu` 与 `pqc_size` 完整参数边界，以及底层 TCP 三次握手队列（SYN Backlog）、ECMP 哈希重排与 Anycast 切流保护。
 
@@ -308,7 +310,7 @@ listener.0.0.0.0_8443.ssl.connection_error: 3
 
 [7] Shay Gueron. Intel Advanced Encryption Standard (AES) New Instructions Set White Paper (2012) [https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf](https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf)
 
-[8] Dave Watson. Kernel TLS and Hardware Offload at Facebook. Linux Plumbers Conference (2017) [https://lpc.events/event/2/contributions/208/](https://lpc.events/event/2/contributions/208/)
+[8] Dave Watson. kTLS: TLS in the Linux Kernel. Netdev 1.2 (2016) [https://netdevconf.info/1.2/papers/ktls.pdf](https://netdevconf.info/1.2/papers/ktls.pdf)
 
 [9] Joseph Salowey, Hao Zhou, Pasi Eronen & Hannes Tschofenig. Transport Layer Security (TLS) Session Resumption without Server-Side State. RFC 5077 (2008) [https://datatracker.ietf.org/doc/html/rfc5077](https://datatracker.ietf.org/doc/html/rfc5077)
 
@@ -342,9 +344,9 @@ listener.0.0.0.0_8443.ssl.connection_error: 3
 
 [24] Laura Nolan. Slack's Incident on 2-22-22. Slack Engineering Blog (2022) [https://slack.engineering/slacks-incident-on-2-22-22/](https://slack.engineering/slacks-incident-on-2-22-22/)
 
-[25] Nick Sullivan. Why TLS 1.3 isn't in browsers yet (Middlebox Ossification). Cloudflare Blog (2017) [https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)
+[25] Nick Sullivan. Why TLS 1.3 isn't in browsers yet. Cloudflare Blog (2017) [https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)
 
-[26] Drew Gallatin. Serving 100 Gbps from an Open Connect Appliance (kTLS & NIC Offload). Netflix TechBlog (2017) [https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)
+[26] Drew Gallatin. Serving 100 Gbps from an Open Connect Appliance. Netflix TechBlog (2017) [https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)
 
 ---
 

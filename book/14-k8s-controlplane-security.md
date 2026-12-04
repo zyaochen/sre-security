@@ -8,7 +8,7 @@
 
 `kube-apiserver` 与 `etcd` 将全集群编排权与机密资产集中到了单一控制平面，一旦认证短路、节点鉴权失守或云元数据未封堵，单点漏洞就会在数秒内放大为全局沦陷。守住生产控制面必须立下四条硬边界：
 
-1. **废除 `system:masters` 日常证书，人类与工作负载身份全部收敛进短周期可撤销令牌**：X.509 证书中的 `O = system:masters` 在鉴权链前端硬编码直接放行，无视 RBAC 且不支持 CRL/OCSP 吊销，外泄只能轮换集群 Root CA [[4]](https://raesene.github.io/blog/2021/02/21/Kubernetes-Client-Certificates/)；人类运维必须切至 `900 s–3,600 s` 的 OIDC 短令牌，Pod 全面启用 `3,600 s`（`2,880 s` 自动续期）且强绑 Pod UID 的 `TokenRequest` 投射卷 [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/1205-bound-service-account-tokens)。
+1. **废除 `system:masters` 日常证书，人类与工作负载身份全部收敛进短周期可撤销令牌**：X.509 证书中的 `O = system:masters` 在鉴权链前端硬编码直接放行，无视 RBAC 且不支持 CRL/OCSP 吊销，外泄只能轮换集群 Root CA [[4]](https://kubernetes.io/docs/setup/best-practices/certificates/)；人类运维必须切至 `900 s–3,600 s` 的 OIDC 短令牌，Pod 全面启用 `3,600 s`（`2,880 s` 自动续期）且强绑 Pod UID 的 `TokenRequest` 投射卷 [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/1205-bound-service-account-tokens)。
 2. **用 `Node` 鉴权图与 `NodeRestriction` 锁死失陷节点的横向爆炸半径**：单节点失陷后，`Node` 鉴权器实时校验 `Node → Pod → Secret` 内存引用图，仅允许读取本机已调度 Pod 关联的 `Secret`，跨节点机密一律返回 `403 Forbidden` [[9]](https://kubernetes.io/docs/reference/access-authn-authz/node/)；配合 `NodeRestriction` 禁改 `node-role.kubernetes.io/*` 标签，阻断诱骗高权 Pod 调度的提权路径 [[10]](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#noderestriction)。
 3. **淘汰 `etcd` 明文落盘与 KMS v1 解密风暴，切换 KMS v2 单种子派生架构**：Base64 仅是可逆编码 [[13]](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)；KMS v1 逐对象解密在 `3` 台 API Server 冷加载 `12,000` 个 `Secret` 时会打出 `3,600 QPS`（占 `1,500 QPS` 配额 `240.0%`），而 KMS v2 用进程内 `256-bit` Seed DEK 经 `HKDF-SHA-256` 本地派生 `32 B` 子密钥，将 `3 s` 冷启动压至 `1 QPS`（占配额 `0.1%`），峰值压低 `3,600` 倍 [[14]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/3299-kms-v2-improvements)。
 4. **强制命名空间 `Restricted` 基线，并用 `IMDSv2`（`Hop Limit = 1`）加网络策略双锁元数据 SSRF**：内置 Pod Security Admission 零外部延迟拦截 `privileged`、`hostNetwork`、`hostPID` 与 `hostPath` 逃逸通道 [[18]](https://kubernetes.io/docs/concepts/security/pod-security-standards/)；宿主机切 `IMDSv2` 并将 IP 跳数上限设为 `1`（经容器路由减为 `0` 自动丢包），叠加 `NetworkPolicy` 封禁 `169.254.169.254/32` 根绝云凭据盗取 [[22]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)。
@@ -33,7 +33,7 @@ $$\text{Decision}(req) = \left(\bigvee_{i=1}^{m} A_i(req)\right) \;\wedge\; \lef
 
 ### 1.2 匿名访问陷阱与 2018 年 Tesla Kubernetes 控制台未授权入侵复盘
 
-当默认开启的匿名身份遇上错误放宽的 `ClusterRoleBinding`，或集群内反向代理以高权 ServiceAccount 替外部未认证流量代发请求时，控制面大门便直接洞开。2018 年公开披露的 Tesla 云上 Kubernetes 控制台入侵事件 [[2]](https://unit42.paloaltonetworks.com/cryptojacking-invades-cloud-how-modern-containers-are-attacked/) 展示了典型失陷链：内部 Kubernetes Dashboard 未挂前置认证即暴露公网，攻击者免密进入控制台，从 Pod 环境变量与明文 `Secret` 提取出 AWS S3 静态访问密钥触达车辆遥测数据，随后部署门罗币挖矿容器——通过 Cloudflare 代理隐藏矿池 IP 并将 CPU 占用蓄意压在低水位，长期规避了传统资源阈值监控。
+当默认开启的匿名身份遇上错误放宽的 `ClusterRoleBinding`，或集群内反向代理以高权 ServiceAccount 替外部未认证流量代发请求时，控制面大门便直接洞开。2018 年公开披露的 Tesla 云上 Kubernetes 控制台入侵事件 [[2]](https://www.wired.com/story/cryptojacking-tesla-amazon-cloud/) 展示了典型失陷链：内部 Kubernetes Dashboard 未挂前置认证即暴露公网，攻击者免密进入控制台，从 Pod 环境变量与明文 `Secret` 提取出 AWS S3 静态访问密钥触达车辆遥测数据，随后部署门罗币挖矿容器——通过 Cloudflare 代理隐藏矿池 IP 并将 CPU 占用蓄意压在低水位，长期规避了传统资源阈值监控。
 
 现代集群虽仅通过 `system:public-info-viewer` 向匿名身份开放健康探针，但人工排障时误绑 `system:unauthenticated` 仍屡见不鲜 [[11]](https://media.defense.gov/2022/Aug/29/2003066362/-1/-1/0/CTR_KUBERNETES_HARDENING_GUIDANCE_1.2_20220829.PDF) [[12]](https://www.cisecurity.org/benchmark/kubernetes)。除必须锁死 `kubelet` 的 `--anonymous-auth=false`（封堵 `10250` 端口未授权远程执行）外，必须将 API Server 匿名权限巡检纳入日常门禁：
 
@@ -53,7 +53,7 @@ kubectl get clusterrolebindings,rolebindings -A -o json | jq -r '
 
 ### 1.3 X.509 `system:masters` 硬编码后门：为什么删光 RBAC 也拦不住一张泄露的 `admin.conf`？
 
-不少团队将 `kubeadm init` 生成的 `/etc/kubernetes/admin.conf` 拷给多名工程师日常使用，误以为员工离职时删掉 `ClusterRoleBinding` 即可回收权限——这是致命误区 [[4]](https://raesene.github.io/blog/2021/02/21/Kubernetes-Client-Certificates/)。解开该客户端证书可见其有效期与组织字段：
+不少团队将 `kubeadm init` 生成的 `/etc/kubernetes/admin.conf` 拷给多名工程师日常使用，误以为员工离职时删掉 `ClusterRoleBinding` 即可回收权限——这是致命误区 [[4]](https://kubernetes.io/docs/setup/best-practices/certificates/)。解开该客户端证书可见其有效期与组织字段：
 
 ```bash
 kubectl config view --raw -o jsonpath='{.users[0].user.client-certificate-data}' \
@@ -68,11 +68,11 @@ kubectl config view --raw -o jsonpath='{.users[0].user.client-certificate-data}'
 
 这使 `system:masters` 具备三重不可逆风险：① 完全绕过 RBAC，即便删掉 `cluster-admin` 绑定，持证者仍对全集群资源拥有 `100%` 读写权；② 无单张吊销机制，`kube-apiserver` 的 `--client-ca-file` 不支持 CRL 轮询与 OCSP 查询，在 `365 d` 有效期内无法单独废止；③ 唯一止血手段是轮换集群客户端 Root CA，重签全量组件与节点证书并滚动重启全部 `kube-apiserver` 与 `kubelet`。
 
-工程铁律是：将含 `system:masters` 的 `super-admin.conf` 锁入离线保险库作为破窗凭据，日常 `0` 分发；所有人类管理员统一接入企业 OIDC，签发有效期 `900 s–3,600 s` 的短令牌，并在 API Server 强制加上 `--oidc-username-prefix=oidc:` 与 `--oidc-groups-prefix=oidc:` 防止组名伪造 [[3]](https://kubernetes.io/docs/reference/access-authn-authz/authentication/)，使 `100%` 操作受 RBAC 约束，人员变动在 IdP 封禁后无需动集群 CA 即可止血。
+工程准则是：将含 `system:masters` 的 `super-admin.conf` 锁入离线保险库作为破窗凭据，日常 `0` 分发；所有人类管理员统一接入企业 OIDC，签发有效期 `900 s–3,600 s` 的短令牌，并在 API Server 强制加上 `--oidc-username-prefix=oidc:` 与 `--oidc-groups-prefix=oidc:` 防止组名伪造 [[3]](https://kubernetes.io/docs/reference/access-authn-authz/authentication/)，使 `100%` 操作受 RBAC 约束，人员变动在 IdP 封禁后无需动集群 CA 即可止血。
 
 ### 1.4 从永不过期 Secret 到 `TokenRequest` 投射卷：Bound SA 令牌机制与签名负载算术
 
-在 `v1.21` 前，每个 `ServiceAccount` 自动生成的静态 `Secret` 令牌永不过期、无受众（`aud`）限制且删 Pod 后依然有效 [[7]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/2799-reduction-of-secret-based-service-account-tokens)。自 `v1.22+` 启用 KEP-1205 Bound ServiceAccount Token [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/1205-bound-service-account-tokens) 并在 `v1.24+` 停发静态令牌 `Secret` 后，Pod 凭据全面转向由 `TokenRequest` API 签发（`ES256/RS256` 签名）并挂载于内存 `tmpfs` 的投射卷（Projected Volume）：
+在 `v1.21` 前，每个 `ServiceAccount` 自动生成的静态 `Secret` 令牌永不过期、无受众（`aud`）限制且删 Pod 后依然有效 [[7]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/2799-reduction-of-secret-based-service-account-token)。自 `v1.22+` 启用 KEP-1205 Bound ServiceAccount Token [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/1205-bound-service-account-tokens) 并在 `v1.24+` 停发静态令牌 `Secret` 后，Pod 凭据全面转向由 `TokenRequest` API 签发（`ES256/RS256` 签名）并挂载于内存 `tmpfs` 的投射卷（Projected Volume）：
 
 ![TokenRequest 将工作负载令牌锁死在 3,600 s 内](assets/14-k8s-controlplane-security/fig-03.svg)
 
@@ -171,7 +171,7 @@ kubectl get clusterroles -o json | jq -r '
 ![KMS v2 信封加密让被盗 etcd 快照沦为废密文](assets/14-k8s-controlplane-security/fig-05.svg)
 
 1. **进程级 `256-bit` Seed DEK**：每台 `kube-apiserver` 启动时仅在内存生成 `1` 把 `256-bit` 随机种子密钥，经本机 Unix Socket 上的同机 KMS v2 插件调用 HSM 内置 KEK 主密钥包装为 `EncryptedDEK`。
-2. **`HKDF-SHA-256` 逐写派生突破生日界**：若用单把 AES-256-GCM 密钥加 `96-bit` 随机 Nonce 直写，逼近 $`2^{32}`$ 次即触碰 NIST SP 800-38D 碰撞红线 [[16]](https://csrc.nist.gov/pubs/sp/800/38/d/final)。KMS v2 每次写入结合随机盐经 RFC 5869 `HKDF-SHA-256` [[17]](https://datatracker.ietf.org/doc/html/rfc5869) 本地派生一次性 `32 B` 子密钥执行 `AES-256-GCM` 封装，以 `k8s:enc:kms:v2:<providerName>:` 前缀写入 `etcd` `db` 快照文件。
+2. **`HKDF-SHA-256` 逐写派生突破生日界**：若用单把 AES-256-GCM 密钥加 `96-bit` 随机 Nonce 直写，逼近 $`2^{32}`$ 次即触碰 NIST SP 800-38D 碰撞红线 [[16]](https://doi.org/10.6028/NIST.SP.800-38D)。KMS v2 每次写入结合随机盐经 RFC 5869 `HKDF-SHA-256` [[17]](https://datatracker.ietf.org/doc/html/rfc5869) 本地派生一次性 `32 B` 子密钥执行 `AES-256-GCM` 封装，以 `k8s:enc:kms:v2:<providerName>:` 前缀写入 `etcd` `db` 快照文件。
 3. **`300 s` 健康探活与零重启轮换**：`kube-apiserver` 按 `60 s–300 s` 周期调用插件 gRPC `Status` 核验远端 `key_id`；云端 KEK 轮换后自动切换新 Seed DEK，无需改 YAML 或重启控制面。
 
 设集群含 `3` 台 API Server、存量 `12,000` 个 `Secret`（无缓存直调峰值 `12,000 QPS`），单密钥常见配额 `1,500 QPS`。对比 KMS v1（`3 × 12,000 = 36,000` 个 DEK，`TTL = 300 s`，`10 s` 同步冷加载）与 KMS v2（`3` 实例各持 `1` 个 Seed DEK，`3 s` 冷启动）：
@@ -190,7 +190,7 @@ KMS v1 在 `10 s` 冷加载时打出 `3,600 QPS`（稳态 `120 QPS`），冲破 
 
 ### 3.3 KMS v2 生产配置、存量无损迁移与防自锁部署铁律
 
-落地 KMS v2 必须严守两条防自锁铁律：① 插件必须以同机 Static Pod 或 `systemd` 运行（监听 `0600` 权限的 `/var/run/kmsplugin/socket.sock`），严禁作为集群内普通 Deployment 部署引发“API Server 等 KMS 解封、KMS Pod 等 API Server 调度”的死锁；② `providers` 列表首位决定新写格式，过渡期在末尾保留 `identity: {}` 兼容存量明文读取，全量重刷后再移除：
+落地 KMS v2 需守住两条防自锁准则：① 插件须以同机 Static Pod 或 `systemd` 运行（监听 `0600` 权限的 `/var/run/kmsplugin/socket.sock`），避免作为集群内普通 Deployment 部署引发“API Server 等 KMS 解封、KMS Pod 等 API Server 调度”的死锁；② `providers` 列表首位决定新写格式，过渡期在末尾保留 `identity: {}` 兼容存量明文读取，全量重刷后再移除：
 
 ```yaml
 # /etc/kubernetes/enc/encryption-config.yaml（0600, root:root）
@@ -324,7 +324,7 @@ aws ec2 modify-instance-metadata-options --instance-id i-0a1b2c3d4e5f60718 \
 ## 第 6 章 · Runbook：Kubernetes 控制面加固与凭据失陷应急清单
 
 - [ ] **匿名访问清零核验**：确认 `kubelet` 配置 `authentication.anonymous.enabled: false` 与 `authorization.mode: Webhook`（封死 `10250` 端口）；执行 `kubectl auth can-i --list --as=system:anonymous` 确认业务与核心集群资源匿名权限为 `0`。
-- [ ] **`system:masters` 证书封存与 OIDC 替代**：严禁日常分发含 `O = system:masters` 的 `admin.conf`（`365 d` 无法单吊销且绕过 RBAC）；人类运维 `100%` 接入 `900 s–3,600 s` OIDC 短令牌并配置 `--oidc-groups-prefix=oidc:`。
+- [ ] **`system:masters` 证书封存与 OIDC 替代**：不在日常分发含 `O = system:masters` 的 `admin.conf`（`365 d` 无法单吊销且绕过 RBAC）；人类运维 `100%` 接入 `900 s–3,600 s` OIDC 短令牌并配置 `--oidc-groups-prefix=oidc:`。
 - [ ] **Bound SA 令牌与默认禁挂检查**：确认存量 `kubernetes.io/service-account-token` 永不过期 Secret 数为 `0`；默认 `ServiceAccount` 设 `automountServiceAccountToken: false`，需调 API 的 Pod 使用 `<= 3,600 s` `TokenRequest` 投射卷。
 - [ ] **`Node` 鉴权与 `NodeRestriction` 联防核验**：确认 `kube-apiserver` 同时开启 `--authorization-mode=Node,RBAC` 与 `NodeRestriction`；实测工作节点 `kubelet.conf` 读跨机 `Secret` 或改 `node-role` 标签 `100%` 返回 `403 Forbidden`。
 - [ ] **RBAC 五类隐式提权日审**：每日通过 `jq` 与 `kubectl auth can-i --list` 巡检自定义角色，清零 `*`、`escalate`、`bind`、`impersonate`、`certificatesigningrequests/approval` 与 Webhook 配置写权限，`secrets` 读取一律用 `resourceNames` 限定单名。
@@ -343,17 +343,17 @@ aws ec2 modify-instance-metadata-options --instance-id i-0a1b2c3d4e5f60718 \
 - 关于 X.509 根与中间 CA 离线分层、CRL/OCSP 吊销机制以及客户端证书为何难以无状态撤回，回看 [`SEC-03｜内部 PKI 与吊销雪崩`](./03-pki-ca-revocation.md)；HSM 物理防篡改边界、DEK/KEK 信封加密与冷启动防自锁完整推导见 [`SEC-05｜硬件安全模块与信封加密`](./05-kms-hsm-envelope.md)。
 - 人类管理员 OIDC 授权码流、JWT 无状态吊销窗口与跨集群 SPIFFE/SPIRE 工作负载身份联邦，详见 [`SEC-06｜认证协议与令牌风控`](./06-authn-oidc-token.md) 与 [`SEC-07｜零信任网络与工作负载身份`](./07-spiffe-zero-trust.md)；云 IAM 权限边界与 OPA 策略评估引擎见 [`SEC-08｜细粒度授权与策略引擎`](./08-iam-rbac-policy.md)。
 - Pod `Restricted` 基线在宿主机内核层的底层执行机制——Linux Capabilities、`no_new_privs`、SELinux/Seccomp-BPF 以及 LSM-BPF 容器逃逸实时拦截，参阅 [`SEC-10｜Linux 权限模型与最小特权`](./10-linux-dac-capabilities.md)、[`SEC-11｜强制访问控制与系统调用过滤`](./11-lsm-selinux-seccomp.md) 与 [`SEC-12｜eBPF 运行时入侵检测与阻断`](./12-ebpf-runtime-detection.md)。
-- 内置 Pod Security Admission 之外的自定义策略护栏（原生 CEL `ValidatingAdmissionPolicy` 对比 Kyverno / Gatekeeper Webhook）及其 `failurePolicy` 集群自锁事故复盘，紧接下一篇 [`SEC-15｜准入控制护栏与防死锁设计`](./15-admission-webhook-resilience.md)；镜像签名验签见 [`SEC-16｜软件供应链安全`](./16-supply-chain-slsa-sigstore.md)。
+- 内置 Pod Security Admission 之外的自定义策略护栏（原生 CEL `ValidatingAdmissionPolicy` 对比 Kyverno / Gatekeeper Webhook）及其 `failurePolicy` 集群自锁故障复盘，紧接下一篇 [`SEC-15｜准入控制护栏与防死锁设计`](./15-admission-webhook-resilience.md)；镜像签名验签见 [`SEC-16｜软件供应链安全`](./16-supply-chain-slsa-sigstore.md)。
 
 ## 参考文献
 
 [1] Kubernetes SIG-Auth. *Controlling Access to the Kubernetes API* (2024) [https://kubernetes.io/docs/concepts/security/controlling-access/](https://kubernetes.io/docs/concepts/security/controlling-access/)
-[2] RedLock Cloud Security Intelligence Team (Palo Alto Networks). *Cryptojacking Invades Cloud: How Modern Containers Are Attacked (Tesla Kubernetes Console Breach Analysis)* (2018) [https://unit42.paloaltonetworks.com/cryptojacking-invades-cloud-how-modern-containers-are-attacked/](https://unit42.paloaltonetworks.com/cryptojacking-invades-cloud-how-modern-containers-are-attacked/)
+[2] Newman, L. H. *Hackers Hijacked Tesla's Amazon Cloud Account to Mine Cryptocurrency* (Wired, reporting RedLock disclosure, 2018) [https://www.wired.com/story/cryptojacking-tesla-amazon-cloud/](https://www.wired.com/story/cryptojacking-tesla-amazon-cloud/)
 [3] Kubernetes Documentation. *Authenticating: Anonymous Requests, X.509 Client Certificates, and OpenID Connect Tokens* (2024) [https://kubernetes.io/docs/reference/access-authn-authz/authentication/](https://kubernetes.io/docs/reference/access-authn-authz/authentication/)
-[4] McCune, R. *Kubernetes Client Certificates and the Danger of system:masters* (2021) [https://raesene.github.io/blog/2021/02/21/Kubernetes-Client-Certificates/](https://raesene.github.io/blog/2021/02/21/Kubernetes-Client-Certificates/)
+[4] Kubernetes Documentation. *PKI Certificates and Requirements — Certificate Management Best Practices* (2024) [https://kubernetes.io/docs/setup/best-practices/certificates/](https://kubernetes.io/docs/setup/best-practices/certificates/)
 [5] Kubernetes Documentation. *Using RBAC Authorization & Privilege Escalation Prevention* (2024) [https://kubernetes.io/docs/reference/access-authn-authz/rbac/](https://kubernetes.io/docs/reference/access-authn-authz/rbac/)
 [6] Kubernetes Enhancement Proposals. *KEP-1205: Bound Service Account Tokens* (2021) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/1205-bound-service-account-tokens](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/1205-bound-service-account-tokens)
-[7] Kubernetes Enhancement Proposals. *KEP-2799: Reduction of Secret-based Service Account Tokens* (2022) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/2799-reduction-of-secret-based-service-account-tokens](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/2799-reduction-of-secret-based-service-account-tokens)
+[7] Kubernetes Enhancement Proposals. *KEP-2799: Reduction of Secret-based Service Account Tokens* (2022) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/2799-reduction-of-secret-based-service-account-token](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/2799-reduction-of-secret-based-service-account-token)
 [8] Kubernetes Documentation. *Managing Service Accounts & Projected Volume TokenRequest API* (2024) [https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/)
 [9] Kubernetes Documentation. *Using Node Authorization* (2024) [https://kubernetes.io/docs/reference/access-authn-authz/node/](https://kubernetes.io/docs/reference/access-authn-authz/node/)
 [10] Kubernetes Documentation. *Admission Controllers Reference: NodeRestriction* (2024) [https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#noderestriction](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#noderestriction)
@@ -362,7 +362,7 @@ aws ec2 modify-instance-metadata-options --instance-id i-0a1b2c3d4e5f60718 \
 [13] Kubernetes Documentation. *Encrypting Confidential Data at Rest* (2024) [https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)
 [14] Kubernetes Enhancement Proposals. *KEP-3299: KMS v2 Improvements* (2023) [https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/3299-kms-v2-improvements](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/3299-kms-v2-improvements)
 [15] Kubernetes Documentation. *Using a KMS Provider for Data Encryption (KMS v2)* (2024) [https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/)
-[16] NIST. *SP 800-38D: Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC* (2007) [https://csrc.nist.gov/pubs/sp/800/38/d/final](https://csrc.nist.gov/pubs/sp/800/38/d/final)
+[16] NIST. *SP 800-38D: Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC* (2007) [https://doi.org/10.6028/NIST.SP.800-38D](https://doi.org/10.6028/NIST.SP.800-38D)
 [17] IETF. *RFC 5869: HMAC-based Extract-and-Expand Key Derivation Function (HKDF)* (2010) [https://datatracker.ietf.org/doc/html/rfc5869](https://datatracker.ietf.org/doc/html/rfc5869)
 [18] Kubernetes Documentation. *Pod Security Standards (Privileged, Baseline, Restricted)* (2024) [https://kubernetes.io/docs/concepts/security/pod-security-standards/](https://kubernetes.io/docs/concepts/security/pod-security-standards/)
 [19] Kubernetes Documentation. *Pod Security Admission* (2024) [https://kubernetes.io/docs/concepts/security/pod-security-admission/](https://kubernetes.io/docs/concepts/security/pod-security-admission/)

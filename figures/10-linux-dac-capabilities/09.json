@@ -2,7 +2,7 @@
   "type": "sequence",
   "title": "runc 两代经典逃逸均借 /proc 伪文件跨出容器根边界",
   "subtitle": "CVE-2019-5736 覆写宿主机二进制，CVE-2024-21626 沿未关闭的 fd=7 攀爬宿主机根目录",
-  "source": "来源：runc 安全公告 GHSA-29r3-m29f-6hfp（2019）与 GHSA-xr7r-f8xq-vfvv（2024）",
+  "source": "来源：runc 安全公告 CVE-2019-5736（2019）与 GHSA-xr7r-f8xq-vfvv（2024）",
   "actors": [
     "恶意容器负载",
     {

@@ -40,5 +40,5 @@
 <text x="610" y="560.5" font-size="13" fill="#1F2329">修补：execve 前 close_range 强制清扫句柄</text>
 <polyline points="600,569 961.3,569" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="961.3,563 971.3,569 961.3,575" fill="#8F959E"/>
-<text x="40" y="623" font-size="12" fill="#646A73" data-role="source">来源：runc 安全公告 GHSA-29r3-m29f-6hfp（2019）与 GHSA-xr7r-f8xq-vfvv（2024）</text>
+<text x="40" y="623" font-size="12" fill="#646A73" data-role="source">来源：runc 安全公告 CVE-2019-5736（2019）与 GHSA-xr7r-f8xq-vfvv（2024）</text>
 </svg>

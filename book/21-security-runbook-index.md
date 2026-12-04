@@ -1,17 +1,17 @@
-# SEC-21｜索引｜安全与韧性 Runbook 总表与公开安全故障案例库
+# SEC-21｜索引｜安全与韧性 Runbook 总表与安全故障案例库
 
-> **一句话**：本卷将全书 `20` 篇专章（各 `12` 项共 `240` 项）与两篇索引卷（各 `12` 项共 `24` 项）合计 `264` 项安全与韧性 Runbook 清单，按四个安全与韧性维度与五段时序收拢为速查地图，并归档 `2008`–`2024` 年 `18` 起公开安全失守与控制面停服案例。
+> **一句话**：本卷将全书 `20` 篇专章（各 `12` 项共 `240` 项）与两篇索引卷（各 `12` 项共 `24` 项）合计 `264` 项安全与韧性 Runbook 清单，按四个安全与韧性维度与五段时序收拢为速查地图，并归档 `2008`–`2024` 年 `18` 起安全失守与控制面停服案例。
 >
 > 🎯 **这篇文档解决什么问题**：凌晨收到「TLS 断连」「KMS 限流」「K8s 拒建 Pod」「边缘 CPU `100%` 返 `502`」或「疑似入侵」告警时，值班最怕两颗雷：一是慌乱中硬吊销中间 CA、封存 Vault、挂 `Fail` 钩子或立即 `reboot`，引发全局自锁并抹除内存物证；二是面对 `264` 项检查不知前 `60 s` 先敲哪行命令。本卷打通从表征直达定界、止血与双轨轮换的最短路径。
 >
-> 使用方式：第 1 章给前 `60 s` 只读六探针、五段时序与八大防自锁红线；第 2 章按四维与五层索引 `SEC-01`–`SEC-22` 共 `264` 项检查；第 3 章给六大异常反向定界树；第 4 章量化五数量级放大与自锁时序；第 5 章归档 `18` 起公开大故障；第 6 章给 `12` 项季度演练总门禁。公开数据核对于 2026 年 12 月。
+> 使用方式：第 1 章给前 `60 s` 只读六探针、五段时序与八大防自锁红线；第 2 章按四维与五层索引 `SEC-01`–`SEC-22` 共 `264` 项检查；第 3 章给六大异常反向定界树；第 4 章量化五数量级放大与自锁时序；第 5 章归档 `18` 起安全与控制面故障案例；第 6 章给 `12` 项季度演练总门禁。文中公开事故细节核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
-- **前 `60 s` 只跑 `6` 条只读探针，先分清「外部入侵」与「控制面自噬」再动写操作**。证书过期、OCSP 失效、JWKS 击穿、Webhook 超时与 WAF 回溯诱发的全局停服远多于零日突破；前 `60 s` 严禁单轨吊销密钥、强封 KMS 或盲目重启主机。
+- **前 `60 s` 只跑 `6` 条只读探针，先分清「外部入侵」与「控制面自噬」再动写操作**。证书过期、OCSP 失效、JWKS 击穿、Webhook 超时与 WAF 回溯诱发的全局停服远多于零日突破；前 `60 s` 不宜单轨吊销密钥、强封 KMS 或盲目重启主机。
 - **全书 `264` 项检查（前 `20` 篇 `240` 项 + `SEC-21/22` 各 `12` 项）全部锚定四个安全与韧性维度**：锚信任根与身份、锁最小权限与隔离、验供应链与变更可信、保检测响应与防自锁。
-- **同步热路径缺乏线性上界或豁免通道时，单点瑕疵会放大五个数量级打垮全网**。`ECDSA P-256` 签名仅 `35 us`，而回溯 PCRE 扫 `30 B` 飙至 `5368709 us`（`5.3687 s`）[[8]](https://swtch.com/~rsc/regexp/regexp1.html)；超时 `10 s`（`10000000 us`）的 `Fail` Webhook 在 `50 QPS` 下积压 `500` 请求打穿 `200` 并发池 [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)。
-- **`18` 起公开故障揭示：最惨烈的事故多源于「单信任锚无双轨过渡」或「规则/驱动跳过灰度直推」**。从 Debian `32,767` 弱钥、Cloudflare 停服 `27 min`、SolarWinds 污染 `18,000` 家，到 CrowdStrike 锁死 `850 万` 台主机，安全控制面必守金丝雀灰度与离线逃生规范。
+- **同步热路径缺乏线性上界或豁免通道时，单点瑕疵会放大五个数量级拖垮全网**。`ECDSA P-256` 签名仅 `35 us`，而回溯 PCRE 扫 `30 B` 升至 `5368709 us`（`5.3687 s`）[[8]](https://swtch.com/~rsc/regexp/regexp1.html)；超时 `10 s`（`10000000 us`）的 `Fail` Webhook 在 `50 QPS` 下积压 `500` 请求打穿 `200` 并发池 [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)。
+- **`18` 起故障案例揭示：影响面最大的事故多源于「单信任锚无双轨过渡」或「规则/驱动跳过灰度直推」**。从 Debian `32,767` 弱钥、Cloudflare 停服 `27 min`、SolarWinds 污染 `18,000` 家，到 CrowdStrike 锁死 `850 万` 台主机，安全控制面须守金丝雀灰度与离线逃生规范。
 
 | 章 | 解决的值班与架构问题 | 核心产出资产 |
 |---|---|---|
@@ -19,7 +19,7 @@
 | 第 2 章 | `SEC-01`–`SEC-22` 共 `264` 项怎样秒级检索？ | 四维主索引 + 逐章首选探针与阈值总表 |
 | 第 3 章 | 六大高频异常怎样两步锁定专章根因？ | 反向检索树、排障命令链与算术判据 |
 | 第 4 章 | 为何安全控制面会反噬生产可用性？ | 五数量级耗时对比、同步直推自锁时序 |
-| 第 5 章 | `18` 起公开安全与控制面大故障如何根治？ | 四组 `18` 起故障卡、四象限防御矩阵 |
+| 第 5 章 | `18` 起安全与控制面故障案例如何根治？ | 四组 `18` 起故障卡、四象限防御矩阵 |
 | 第 6 章 | 怎样把 `264` 项门禁固化为季度实战演练？ | 五步韧性闭环、`12` 项季度审计 Runbook |
 
 ---
@@ -54,7 +54,7 @@ $ curl -fsS http://127.0.0.1:9090/metrics | grep -E 'waf_eval_duration|http_502_
 ```
 
 1. **`0-10 s`（证书与时钟）**：`90 d`（`2,160 h`）证书余量跌破 `1/3`（`720 h`）即续期断链 [[2]](https://doi.org/10.1145/3319535.3363192)；未过期断连查缺中间 CA，或偏置超 `5 min` 致新 SVID 未生效（`SEC-02/04/07`）。
-2. **`10-20 s`（吊销与 KMS）**：无装订迫使直连 CA 阻塞（装订须 `> 99.5%`）；启动超时查 KMS 是否破 `80%` 配额 [[1]](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)（`SEC-03/05`）。
+2. **`10-20 s`（吊销与 KMS）**：无装订迫使直连 CA 阻塞（装订须 `> 99.5%`）；启动超时查 KMS 是否破 `80%` 配额 [[1]](https://doi.org/10.6028/NIST.SP.800-57pt1r5)（`SEC-03/05`）。
 3. **`20-30 s`（令牌与 Vault）**：`jwks.json` 超时伴 `401` 系缺单飞击穿；`sealed=true` 走 Auto-Unseal（常态 `TTL <= 300 s`，`SEC-06/09`）。
 4. **`30-40 s`（LSM 与 eBPF）**：核实 `bpf` + `selinux`/`apparmor`，AVC `> 99.9%`，eBPF 总开销 `< 2%` CPU [[5]](https://docs.kernel.org/bpf/prog_lsm.html)（`SEC-11/12`）。
 5. **`40-50 s`（准入与审计）**：常态 Webhook `p99 < 50 ms`、积压 `< 200`；`Fail` 失联会锁死控制面 [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)（`SEC-14/15`）。
@@ -95,7 +95,7 @@ $ curl -fsS http://127.0.0.1:9090/metrics | grep -E 'waf_eval_duration|http_502_
 
 ![全书 264 项安全检查按五层底座收敛至四个韧性维度](assets/21-security-runbook-index/fig-03.svg)
 
-1. **信任根与身份（`72` 项，`SEC-01~04/06/07/13/18/21/22`）**：`AES-GCM` 随机 Nonce `< 2^32` 次 [[1]](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)；主力 `TLS 1.3` + `ECDSA P-256`（`35 us`）；中间 CA `pathlen:0` 且 Stapling `> 99.5%`；剩 `1/3` 寿命续期 [[2]](https://doi.org/10.1145/3319535.3363192) [[11]](https://datatracker.ietf.org/doc/html/rfc8555)；OIDC PKCE + `TTL <= 300 s`；SPIFFE 唯一 URI SAN [[3]](https://spiffe.io/docs/latest/spiffe-about/overview/)；TEE 拒 `DEBUG != 0` [[27]](https://resources.nvidia.com/en-us-hopper-architecture/nvidia-h100-tensor-core-gpu)。
+1. **信任根与身份（`72` 项，`SEC-01~04/06/07/13/18/21/22`）**：`AES-GCM` 随机 Nonce `< 2^32` 次 [[1]](https://doi.org/10.6028/NIST.SP.800-57pt1r5)；主力 `TLS 1.3` + `ECDSA P-256`（`35 us`）；中间 CA `pathlen:0` 且 Stapling `> 99.5%`；剩 `1/3` 寿命续期 [[2]](https://doi.org/10.1145/3319535.3363192) [[11]](https://datatracker.ietf.org/doc/html/rfc8555)；OIDC PKCE + `TTL <= 300 s`；SPIFFE 唯一 URI SAN [[3]](https://spiffe.io/docs/latest/spiffe-about/overview/)；TEE 拒 `DEBUG != 0` [[27]](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)。
 2. **最小权限与隔离（`68` 项，`SEC-05/08/10/11/14/18/20~22`）**：镜像零 `SUID`、`UID >= 1000`、`CapEff = 0`、`NoNewPrivs = 1`；`SELinux Enforcing`（AVC `> 99.9%`）+ Seccomp 未知返 `ENOSYS`；禁 Kubelet 匿名 + IMDSv2 `HopLimit=1` [[21]](https://kubernetes.io/docs/concepts/security/controlling-access/) [[22]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)；Agent 入微虚机限出口 `<= 10 Mbps` [[28]](https://genai.owasp.org/llm-top-10/)。
 3. **供应链与变更可信（`60` 项，`SEC-04/15~17/19~22`）**：CI 锁 `40` 位 SHA、SLSA L3 + Sigstore 验签 [[7]](https://slsa.dev/spec/v1.0/)；模型全用 `.safetensors` 禁 Pickle；MCP 锁 `SHA-256`；WAF 锁 RE2 线性引擎且特征突变 `> 20%` 断路拒收 [[8]](https://swtch.com/~rsc/regexp/regexp1.html)。
 4. **检测响应与防自锁（`64` 项，`SEC-03/05/09/12/13/15/17/21/22`）**：清零 `.ko`，LSM-BPF 开销 `< 2%` CPU [[5]](https://docs.kernel.org/bpf/prog_lsm.html)；多维上下文克服基率谬误拉升 `PPV` [[4]](https://doi.org/10.1145/357830.357849)；`ed25519-sk` 短期 SSH CA + `180 d` WORM 审计；KMS 缓存 DEK，Webhook 硬豁免系统空间 [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)。
@@ -222,33 +222,35 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 
 ![同步强依赖叠全网直推，单条坏规则即可锁死控制面](assets/21-security-runbook-index/fig-06.svg)
 
-无论是 `failurePolicy=Fail` 的 Webhook 拦截 `kube-system` 重建（积压 `500` 请求打穿 `200` 上限），还是 `Boot-start` 级 `Ring 0` 驱动在网卡就绪前越界蓝屏，都会切断远程修复通路。破局铁律：空间上硬豁免引导链、系统空间与带外通道；时间上严禁任何规则、证书或驱动绕过金丝雀分批灰度。
+无论是 `failurePolicy=Fail` 的 Webhook 拦截 `kube-system` 重建（积压 `500` 请求打穿 `200` 上限），还是 `Boot-start` 级 `Ring 0` 驱动在网卡就绪前越界蓝屏，都会切断远程修复通路。破局准则：空间上硬豁免引导链、系统空间与带外通道；时间上避免任何规则、证书或驱动绕过金丝雀分批灰度。
 
 ---
 
-## 第 5 章 · 18 起公开安全与安全诱发可用性故障案例库（`2008`–`2024`）
+## 第 5 章 · 18 起安全与安全诱发可用性故障案例库（`2008`–`2024`）
 
-按 `6` 个演进断代（`2008-2018`、`2019-2020`、`2020-2021`、`2021-2022`、`2023`、`2024`）与四类放大机理，归档十六年间 `18` 起公开安全失守与控制面停服案例：
+> 说明：①–⑦ 与 ⑨–⑱ 为公开披露的安全事故、CVE 漏洞或官方调查报告，细节以引用原文为准；⑧ 按 Kubernetes 官方动态准入文档归纳自托管 Webhook 的典型冷启动死锁模式，不对应单起公开事故。
 
-![十六年 18 起公开安全与控制面大故障的六个演进断代](assets/21-security-runbook-index/fig-07.svg)
+按 `6` 个演进断代（`2008-2018`、`2019-2020`、`2020-2021`、`2021-2022`、`2023`、`2024`）与四类放大机理，归档十六年间 `18` 起安全失守与控制面停服案例：
+
+![十六年 18 起安全与控制面故障案例的六个演进断代](assets/21-security-runbook-index/fig-07.svg)
 
 ### 5.1 组一：弱密码熵源、证书过期与 PKI 吊销/信任链雪崩（案例 ①–⑤）
 
-1. **① `2008-05` Debian OpenSSL 熵池误删致密钥坍缩至 `32,767`（`CVE-2008-0166`）** [[9]](https://www.debian.org/security/2008/dsa-1571)：为消 Valgrind 告警误删 `md_rand.c` 熵注入代码，随机种子仅剩 `15-bit` `PID`，两年内生成的 SSH/TLS 密钥每种位宽仅 `32,767` 种可能，数小时可离线穷举。防线：严禁私裁密码库，用内核 `getrandom()` 并在 CA 入口扫弱钥黑名单（[SEC-01](./01-crypto-primitives-pitfalls.md)）。
-2. **② `2018-12-06` Ericsson 核心网软件证书过期致英国 O2 等 `4G` 断网** [[10]](https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers)：SGSN-MME 固件内嵌硬编码证书到期，致英国 O2 与日本 SoftBank 等超 `3,200 万` 用户断网近一天。防线：清零二进制硬编码长周期证书，全量接入 ACME / `cert-manager` 自动水线（[SEC-04](./04-cert-rotation-outages.md)）。
-3. **③ `2020-02` Microsoft Teams 漏续期与 `2020-08-19` Spotify 证书过期断流 `65 min`** [[11]](https://datatracker.ietf.org/doc/html/rfc8555)：均因遗漏单张关键 TLS 证书续期引发全局中断，Spotify 全球客户端集中断流 `65 min`。防线：剩 `1/3` 寿命（`720 h`）自动续期，黑盒拨测比对端口吐出序列号与磁盘文件（[SEC-04](./04-cert-rotation-outages.md)）。
+1. **① `2008-05` Debian OpenSSL 熵池误删致密钥坍缩至 `32,767`（`CVE-2008-0166`）** [[9]](https://security-tracker.debian.org/tracker/CVE-2008-0166)：为消 Valgrind 告警误删 `md_rand.c` 熵注入代码，随机种子仅剩 `15-bit` 非零 `PID`，两年内生成的 SSH/TLS 密钥每种位宽仅 `32,767` 种可能，数小时可离线穷举。防线：禁止私裁密码库，用内核 `getrandom()` 并在 CA 入口扫弱钥黑名单（[SEC-01](./01-crypto-primitives-pitfalls.md)）。
+2. **② `2018-12-06` Ericsson 核心网软件证书过期致英国 O2 等 `4G` 断网** [[10]](https://www.bbc.com/news/technology-46466531)：SGSN-MME 固件内嵌硬编码证书到期，致英国 O2 与日本 SoftBank 等超 `3,200 万` 用户断网近一天。防线：清零二进制硬编码长周期证书，全量接入 ACME / `cert-manager` 自动水线（[SEC-04](./04-cert-rotation-outages.md)）。
+3. **③ `2020-02-03` Microsoft Teams 漏续期与 `2020-08-19` Spotify 证书过期断流 `65 min`** [[11]](https://datatracker.ietf.org/doc/html/rfc8555) [[29]](https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status)：均因遗漏单张关键 TLS 证书续期引发全局中断（Teams 停服约 `3 h`，Spotify 全球客户端集中断流约 `65 min`）。防线：剩 `1/3` 寿命（`720 h`）自动续期，黑盒拨测比对端口吐出序列号与磁盘文件（[SEC-04](./04-cert-rotation-outages.md)）。
 4. **④ `2020-11-12` Apple macOS Gatekeeper `ocspd` 拥塞致应用启动冻结 `15-30 s`** [[12]](https://support.apple.com/en-us/102445)：macOS 冷启第三方应用经守护进程 `ocspd` 在线查公证吊销，上游慢响应令全球 Mac 打开任意应用同步卡顿 `15-30 s`。防线：服务端强开 OCSP Stapling（`> 99.5%`），客户端配严格软失败超时与离线增量列表（[SEC-03](./03-pki-ca-revocation.md)）。
-5. **⑤ `2021-09-30` Let's Encrypt `DST Root CA X3` 过期引爆旧版 OpenSSL 验链故障** [[13]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)：交叉根 `DST Root X3`（`DST Root CA X3`）到期当日，缺 `TRUSTED_FIRST` 的 OpenSSL `1.0.2` 客户端无视有效根 `ISRG Root X1`，死磕过期链报 `certificate has expired`。防线：常态演练双根切换，清理冗余过期根并升级密码库（[SEC-03](./03-pki-ca-revocation.md)、[SEC-04](./04-cert-rotation-outages.md)）。
+5. **⑤ `2021-09-30` Let's Encrypt `DST Root CA X3` 过期引爆旧版 OpenSSL 验链故障** [[13]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)：交叉根 `DST Root X3`（`DST Root CA X3`）到期当日，缺 `TRUSTED_FIRST` 的 OpenSSL `1.0.2` 客户端无视有效根 `ISRG Root X1`，执意校验过期链报 `certificate has expired`。防线：常态演练双根切换，清理冗余过期根并升级密码库（[SEC-03](./03-pki-ca-revocation.md)、[SEC-04](./04-cert-rotation-outages.md)）。
 
 ### 5.2 组二：安全规则与内核驱动跳过灰度反噬可用性（案例 ⑥–⑧）
 
-6. **⑥ `2019-07-02` Cloudflare 单条 WAF 正则回溯打满全球 CPU `100%` 停服 `27 min`** [[14]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)：含 `.*(?:.*=.*)` 的新规则跳过灰度秒推全球，在 PCRE 上触发指数回溯将全球边缘 CPU 钉死 `100%`，停服 `27 min`。防线：WAF 全面迁至 RE2 / Rust `regex` 线性引擎，规则必经金丝雀灰度（[SEC-17](./17-waf-bot-edge-guardrails.md)）。
-7. **⑦ `2024-07-19` CrowdStrike Falcon `291` 号通道文件致全球 `850 万` 台主机启动死锁** [[15]](https://www.crowdstrike.com/blog/tech-analysis-channel-file-291/)：秒推的 `291` 号动态文件含 `21` 字段而 `Ring 0` 驱动仅留 `20` 槽位触发越界蓝屏；因属早于网卡加载的 `Boot-start` 驱动，约 `850 万` 台 Windows 重启即崩无法远程回滚。防线：用经 Verifier 强校验的 eBPF 替代裸驱动，动态特征严走四级灰度与本地自动回退（[SEC-12](./12-ebpf-runtime-detection.md)、[SEC-17](./17-waf-bot-edge-guardrails.md)）。
-8. **⑧ `2021`–`2023` Kubernetes 外置 `Fail` Webhook 拦截系统空间致冷启动死锁** [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)：空 `namespaceSelector` 配 `failurePolicy: Fail` 下，掉电后策略引擎自身与 `CoreDNS` 重建反被死掉的 Webhook 拒单，控制面彻底自锁。防线：静态规则迁原生 CEL，外置钩子硬豁免 `kube-system`、`kube-node-lease` 与 `leases`（[SEC-15](./15-admission-webhook-resilience.md)）。
+6. **⑥ `2019-07-02` Cloudflare 单条 WAF 正则回溯打满全球 CPU `100%` 停服 `27 min`** [[14]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)：含 `.*(?:.*=.*)` 的新规则跳过灰度秒推全球，在 PCRE 上触发指数回溯将全球边缘 CPU 钉在 `100%`，停服 `27 min`。防线：WAF 全面迁至 RE2 / Rust `regex` 线性引擎，规则经金丝雀灰度发布（[SEC-17](./17-waf-bot-edge-guardrails.md)）。
+7. **⑦ `2024-07-19` CrowdStrike Falcon `291` 号通道文件致全球 `850 万` 台主机启动死锁** [[15]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)：秒推的 `291` 号动态文件含 `21` 字段而 `Ring 0` 驱动仅留 `20` 槽位触发 `0x50` 越界读蓝屏；因属早于网卡加载的 `Boot-start` 驱动，约 `850 万` 台 Windows 重启即崩无法远程回滚。防线：用经 Verifier 强校验的 eBPF 替代裸驱动，动态特征走四级灰度与本地自动回退（[SEC-12](./12-ebpf-runtime-detection.md)、[SEC-17](./17-waf-bot-edge-guardrails.md)）。
+8. **⑧ Kubernetes 外置 `Fail` Webhook 拦截系统空间致冷启动死锁模式** [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)：空 `namespaceSelector` 配 `failurePolicy: Fail` 下，掉电后策略引擎自身与 `CoreDNS` 重建反被失联的 Webhook 拒单，引发控制面冷启动自锁。防线：静态规则迁原生 CEL，外置钩子硬豁免 `kube-system`、`kube-node-lease` 与 `leases`（[SEC-15](./15-admission-webhook-resilience.md)）。
 
 ### 5.3 组三：软件供应链投毒、CI 机密失守与全网应急大轮换（案例 ⑨–⑬）
 
-9. **⑨ `2020-12` SolarWinds Orion `SUNBURST` 构建注入污染约 `18,000` 家机构** [[16]](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor/)：攻击者在编译窗口动态注入后门并随官方合法代码签名分发，波及约 `18,000` 家政企机构。防线：落地 SLSA Build L3+ 隔离短暂构建、可重现构建核验与硬件签名门限审批（[SEC-16](./16-supply-chain-slsa-sigstore.md)）。
+9. **⑨ `2020-12` SolarWinds Orion `SUNBURST` 构建注入污染约 `18,000` 家机构** [[16]](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor)：攻击者在编译窗口动态注入后门并随官方合法代码签名分发，波及约 `18,000` 家政企机构。防线：落地 SLSA Build L3+ 隔离短暂构建、可重现构建核验与硬件签名门限审批（[SEC-16](./16-supply-chain-slsa-sigstore.md)）。
 10. **⑩ `2021-04` Codecov Bash Uploader 遭篡改窃取数百企业 CI 环境变量** [[17]](https://about.codecov.io/security-update/)：镜像残留凭据令线上 `curl | bash` 脚本被篡改，静默外传客户 CI 全部 `env` 静态密钥两月。防线：禁跑未验哈希远程脚本，Action 锁 `40` 位 SHA，CI 废除长密钥改走 `300 s` OIDC 联邦（[SEC-09](./09-secrets-vault-ha.md)、[SEC-16](./16-supply-chain-slsa-sigstore.md)）。
 11. **⑪ `2021-12` Apache Log4j2 `Log4Shell`（`CVE-2021-44228`）零日与 SBOM 盲区** [[18]](https://www.cisa.gov/news-events/news/apache-log4j-vulnerability-guidance)：单行 `${jndi:ldap://...}` 触发 RCE，深埋多层 Fat JAR 的依赖令无 SBOM 团队耗时数周人工排查。防线：构建自动归档签名 SBOM 实现分钟级检索，生产容器锁死出口白名单阻断回调（[SEC-16](./16-supply-chain-slsa-sigstore.md)）。
 12. **⑫ `2023-01-04` CircleCI 会话失守引发全平台客户机密紧急大轮换** [[19]](https://circleci.com/blog/jan-4-2023-incident-report/)：恶意软件盗取工程师 SSO 会话并导出客户环境变量、SSH 与 OAuth 密钥，迫使全网客户紧急轮换。防线：运维强开 FIDO2 重认证，机密改短租约动态签发并常备双轨轮换脚本（[SEC-06](./06-authn-oidc-token.md)、[SEC-09](./09-secrets-vault-ha.md)）。
@@ -256,30 +258,30 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 
 ### 5.4 组四：云控制面越权、签名密钥失窃、容器逃逸与 AI 集群沦陷（案例 ⑭–⑱）
 
-14. **⑭ `2018-02` Tesla Kubernetes 控制台无鉴权暴露致云凭据失窃挖矿** [[21]](https://kubernetes.io/docs/concepts/security/controlling-access/)：公网未认证 Dashboard 泄露 Pod 内静态云存储密钥并被植入低功耗挖矿容器。防线：严禁控制面板公网裸露，关停匿名访问，静态 AK/SK 改走工作负载联邦身份（[SEC-09](./09-secrets-vault-ha.md)、[SEC-14](./14-k8s-controlplane-security.md)）。
+14. **⑭ `2018-02` Tesla Kubernetes 控制台无鉴权暴露致云凭据失窃挖矿** [[21]](https://kubernetes.io/docs/concepts/security/controlling-access/) [[30]](https://www.wired.com/story/cryptojacking-tesla-amazon-cloud/)：公网未认证 Dashboard 泄露 Pod 内静态云存储密钥并被植入低功耗挖矿容器。防线：禁止控制面板公网裸露，关停匿名访问，静态 AK/SK 改走工作负载联邦身份（[SEC-09](./09-secrets-vault-ha.md)、[SEC-14](./14-k8s-controlplane-security.md)）。
 15. **⑮ `2019-07` Capital One WAF SSRF 穿透 EC2 IMDSv1 窃取宽泛 IAM 凭据** [[22]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)：反向代理被 SSRF 诱导请求 `169.254.169.254` 拿到宽泛角色临时密钥致上亿记录外泄。防线：全节点强制 IMDSv2 且 `HttpPutResponseHopLimit = 1`，按最小权限裁剪 IAM（[SEC-08](./08-iam-rbac-policy.md)、[SEC-14](./14-k8s-controlplane-security.md)）。
-16. **⑯ `2019-02` `runc`（`CVE-2019-5736`）与 `2024-01` Leaky Vessels（`CVE-2024-21626`）容器逃逸** [[23]](https://www.openwall.com/lists/oss-security/2019/02/11/2) [[24]](https://snyk.io/blog/leaky-vessels-docker-runc-container-breakout-vulnerabilities/)：分别借 `/proc/self/exe` 覆写宿主二进制与借泄露 fd 配 `WORKDIR /proc/self/fd/<n>` 逃出容器根。防线：开 UserNS、宿主 `/usr` 只读与 `SELinux Enforcing`，不可信负载入独立内核微虚机（[SEC-10](./10-linux-dac-capabilities.md)、[SEC-11](./11-lsm-selinux-seccomp.md)、[SEC-20](./20-agent-sandbox-llm-guardrails.md)）。
-17. **⑰ `2023-07` Microsoft `Storm-0558` 消费者签名密钥泄露与跨云伪造** [[25]](https://msrc.microsoft.com/blog/2023/09/results-of-major-technical-investigations-for-storm-0558-key-acquisition/)：崩溃转储意外含消费者签名私钥流入排障网被窃，叠服务端未隔离消费与企业密钥作用域致离线伪造企业邮箱令牌。防线：私钥锁死 FIPS 140-3 L3 HSM 不可导出槽，密钥页禁入 dump，验签严绑 `iss` 信任域（[SEC-05](./05-kms-hsm-envelope.md)、[SEC-06](./06-authn-oidc-token.md)）。
+16. **⑯ `2019-02` `runc`（`CVE-2019-5736`）与 `2024-01` Leaky Vessels（`CVE-2024-21626`）容器逃逸** [[23]](https://www.openwall.com/lists/oss-security/2019/02/11/2) [[24]](https://labs.snyk.io/resources/leaky-vessels-docker-runc-container-breakout-vulnerabilities/)：分别借 `/proc/self/exe` 覆写宿主二进制与借泄露 fd 配 `WORKDIR /proc/self/fd/<n>` 逃出容器根。防线：开 UserNS、宿主 `/usr` 只读与 `SELinux Enforcing`，不可信负载入独立内核微虚机（[SEC-10](./10-linux-dac-capabilities.md)、[SEC-11](./11-lsm-selinux-seccomp.md)、[SEC-20](./20-agent-sandbox-llm-guardrails.md)）。
+17. **⑰ `2023-07` Microsoft `Storm-0558` 消费者签名密钥失窃与跨作用域伪造** [[25]](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)：攻击者获取 `2016` 年生成的 MSA 消费者签名私钥（Microsoft 曾推测源自崩溃转储，后于 2024 年 3 月向 CSRB 撤回该确定性结论），叠加 Exchange Online 验签未隔离消费者与企业密钥作用域，离线伪造企业邮箱令牌入侵 `22` 家机构逾 `500` 个邮箱。防线：签名私钥锁入 FIPS 140-3 L3 HSM 不可导出槽并定期轮换，密钥页禁入 dump，验签严绑 `iss` 信任域（[SEC-05](./05-kms-hsm-envelope.md)、[SEC-06](./06-authn-oidc-token.md)）。
 18. **⑱ `2024-03` Anyscale Ray `ShadowRay`（`CVE-2023-48022`）致数千生产 GPU 集群沦陷** [[26]](https://www.oligo.security/blog/shadowray-attack-ai-workloads-actively-exploited-in-the-wild)：默认无鉴权的 Ray `8265` Jobs API 裸露，令攻击者批量执行命令窃取模型令牌与 GPU 算力。防线：AI 控制面强制零信任 mTLS，权重经 TEE 证明解密，外部交互入受限微虚机（[SEC-07](./07-spiffe-zero-trust.md)、[SEC-19](./19-model-supply-weight-security.md)、[SEC-20](./20-agent-sandbox-llm-guardrails.md)）。
 
 ### 5.5 四象限防御归纳：按「爆炸半径 × 恢复难度」部署硬护栏
 
-将 `18` 起公开故障投射至四象限（左上 `4 起`、右上 `5 起`、左下 `5 起`、右下 `4 起`）：
+将 `18` 起故障案例投射至四象限（左上 `4 起`、右上 `5 起`、左下 `5 起`、右下 `4 起`）：
 
-![按爆炸半径与恢复难度四象限归档 18 起公开安全故障](assets/21-security-runbook-index/fig-08.svg)
+![按爆炸半径与恢复难度四象限归档 18 起安全故障案例](assets/21-security-runbook-index/fig-08.svg)
 
 - **右上（全局自锁与供应链污染，`5 起`：① ⑦ ⑨ ⑪ ⑬）**：涉及弱熵源（① `32,767` 弱钥）、构建投毒（⑨ `18,000` 家、⑪ Log4Shell、⑬ `xz` `500 ms`）与启动级驱动（⑦ `850 万` 台），靠 SLSA L3 + 全量 SBOM + eBPF 替裸驱动 + 分级灰度截断。
-- **右下（全网同步过期与规则打满，`4 起`：② ③ ④ ⑥）**：证书到期（② `3,200 万` 用户、③ `65 min`）、吊销阻塞（④ `15-30 s`）与正则回溯（⑥ `27 min`），靠 `1/3` 自动续期 + OCSP Stapling + RE2 线性引擎根治。
-- **左上（深层凭据与集群沦陷，`4 起`：⑧ ⑮ ⑰ ⑱）**：越界夺取控制面死穴（⑮ IMDSv1、⑰ `Storm-0558`、⑧ 准入自锁、⑱ ShadowRay），靠 HSM 防导出 + IMDSv2 锁跳数 + 系统空间豁免兜底。
-- **左下（单边界失守与逃逸，`5 起`：⑤ ⑩ ⑫ ⑭ ⑯）**：靠 禁匿名面板（⑭）+ OIDC 无静态机密 CI（⑩ ⑫）+ 双根演练（⑤）+ 微虚机隔离（⑯） 封死单点。
+- **右下（全网同步过期与规则打满，`4 起`：② ③ ④ ⑥）**：证书到期（② `3,200 万` 用户、③ `65 min`）、吊销阻塞（④ `15-30 s`）与正则回溯（⑥ `27 min`），靠 `1/3` 自动续期 + OCSP Stapling + RE2 线性引擎收敛。
+- **左上（深层凭据与集群沦陷，`4 起`：⑧ ⑮ ⑰ ⑱）**：越界触及控制面要害（⑮ IMDSv1、⑰ `Storm-0558`、⑧ 准入自锁、⑱ ShadowRay），靠 HSM 防导出 + IMDSv2 锁跳数 + 系统空间豁免兜底。
+- **左下（单边界失守与逃逸，`5 起`：⑤ ⑩ ⑫ ⑭ ⑯）**：靠 禁匿名面板（⑭）+ OIDC 无静态机密 CI（⑩ ⑫）+ 双根演练（⑤）+ 微虚机隔离（⑯） 封住单点。
 
 ---
 
 ## 第 6 章 · Runbook：季度安全与韧性红蓝演练及防自锁总门禁清单
 
-按五步韧性闭环每季度将 `18` 起公开事故转化为实战演练，持续检验全书 `264` 项门禁（前 `20` 篇 `240` 项 + 本卷 `12` 项 + `SEC-22` `12` 项）：
+按五步韧性闭环每季度将 `18` 起故障案例转化为实战演练，持续检验全书 `264` 项门禁（前 `20` 篇 `240` 项 + 本卷 `12` 项 + `SEC-22` `12` 项）：
 
-![把公开安全事故沉淀为季度防自锁演练的五步韧性闭环](assets/21-security-runbook-index/fig-09.svg)
+![把安全故障案例沉淀为季度防自锁演练的五步韧性闭环](assets/21-security-runbook-index/fig-09.svg)
 
 - [ ] **1. 前 `60 秒` 只读探针与内存取证隔离实测**：抽检 `1.1` 节 `6` 条探针与 `nft` 封出口脚本。判据：`60 s` 内返回四维水位，`< 10 s` 封死单 Pod 外联并完整保留 `/proc` 与内存现场（见 `SEC-12/13`）。
 - [ ] **2. 全网证书续期余量与端口序列号黑盒对账**：扫描 VIP 与网格证书链（`>= 2` 张）及 Stapling。判据：剩 `< 1/3` 寿命（`< 720 h`）数 `= 0`，端口与磁盘序列号 `100%` 一致，装订命中率 `> 99.5%`（见 `SEC-03/04`）。
@@ -298,11 +300,11 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 
 - 📎 [SEC-00｜索引｜SRE-Security：地图、篇目与阅读路径](./README.md)：回到全书五阶段架构地图与岗位阅读路线。
 - 📎 [SEC-22｜索引｜安全工程算术速查：七组公式、适用条件与复算脚本](./22-security-arithmetic.md)：用 `tools/arith.py` 复算 Nonce 余量、握手核数、OCSP/KMS/Vault QPS、贝叶斯 `PPV`、Webhook 饱和度与 AI 槽位配额。
-- 📎 兄弟卷 [`SRE-System` SYS-21](https://zyaochen.github.io/sre-system/21-system-runbook-index.md)、[`SRE-Network` NET-21](https://zyaochen.github.io/sre-network/21-runbook-outage-index.md) 与 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)：分别衔接单机内核/GPU 排障、L3/L4 网络与 BGP 事故以及跨团队事故指挥方法论。
+- 📎 兄弟卷 [`SRE-System` SYS-21](https://zyaochen.github.io/sre-system/21-system-runbook-index/)、[`SRE-Network` NET-21](https://zyaochen.github.io/sre-network/21-runbook-outage-index/) 与 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)：分别衔接单机内核/GPU 排障、L3/L4 网络与 BGP 事故以及跨团队事故指挥方法论。
 
 ## 参考文献
 
-[1] NIST. SP 800-57 Part 1 Rev. 5: Recommendation for Key Management — Part 1: General (2020) [https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final](https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final)
+[1] NIST. SP 800-57 Part 1 Rev. 5: Recommendation for Key Management — Part 1: General (2020) [https://doi.org/10.6028/NIST.SP.800-57pt1r5](https://doi.org/10.6028/NIST.SP.800-57pt1r5)
 
 [2] Josh Aas et al. Let's Encrypt: An Automated Certificate Authority to Encrypt the Entire Web (ACM CCS, 2019) [https://doi.org/10.1145/3319535.3363192](https://doi.org/10.1145/3319535.3363192)
 
@@ -318,9 +320,9 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 
 [8] Russ Cox. Regular Expression Matching Can Be Simple And Fast (2007) [https://swtch.com/~rsc/regexp/regexp1.html](https://swtch.com/~rsc/regexp/regexp1.html)
 
-[9] Debian Security Team. DSA-1571-1 openssl — Predictable Random Number Generator (`CVE-2008-0166`) (2008) [https://www.debian.org/security/2008/dsa-1571](https://www.debian.org/security/2008/dsa-1571)
+[9] Debian Security Tracker. `CVE-2008-0166` (DSA-1571-1): Predictable Random Number Generator in Debian OpenSSL (2008) [https://security-tracker.debian.org/tracker/CVE-2008-0166](https://security-tracker.debian.org/tracker/CVE-2008-0166)
 
-[10] Ericsson Inc. Update on Software Issue Impacting Certain Customers (Expired Certificate Incident, Dec 2018) [https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers](https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers)
+[10] Leo Kelion (BBC News). O2 4G Outage Caused by Expired Ericsson Software Certificate (Dec 2018) [https://www.bbc.com/news/technology-46466531](https://www.bbc.com/news/technology-46466531)
 
 [11] IETF RFC 8555. Automatic Certificate Management Environment (ACME) (2019) [https://datatracker.ietf.org/doc/html/rfc8555](https://datatracker.ietf.org/doc/html/rfc8555)
 
@@ -330,9 +332,9 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 
 [14] John Graham-Cumming. Details of the Cloudflare Outage on July 2, 2019 (WAF Regular Expression CPU Exhaustion) (2019) [https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)
 
-[15] CrowdStrike Inc. External Technical Root Cause Analysis — Channel File 291 Incident (2024) [https://www.crowdstrike.com/blog/tech-analysis-channel-file-291/](https://www.crowdstrike.com/blog/tech-analysis-channel-file-291/)
+[15] CrowdStrike Inc. External Technical Root Cause Analysis — Channel File 291 Incident (2024) [https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)
 
-[16] Mandiant Threat Intelligence. Highly Evasive Attacker Leverages SolarWinds Supply Chain with SUNBURST Backdoor (2020) [https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor/](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor/)
+[16] Mandiant Threat Intelligence. Highly Evasive Attacker Leverages SolarWinds Supply Chain with SUNBURST Backdoor (2020) [https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor](https://cloud.google.com/blog/topics/threat-intelligence/evasive-attacker-leverages-solarwinds-supply-chain-compromises-with-sunburst-backdoor)
 
 [17] Codecov Security. Post-Mortem: April 2021 Bash Uploader Security Update Incident (2021) [https://about.codecov.io/security-update/](https://about.codecov.io/security-update/)
 
@@ -348,15 +350,19 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 
 [23] Adam Iwaniuk & Borys Popławski. `CVE-2019-5736`: runc container breakout via `/proc/self/exe` (Openwall oss-security, 2019) [https://www.openwall.com/lists/oss-security/2019/02/11/2](https://www.openwall.com/lists/oss-security/2019/02/11/2)
 
-[24] Rory McNamara (Snyk Security Labs). Leaky Vessels: `CVE-2024-21626` runc Container Breakout Vulnerabilities (2024) [https://snyk.io/blog/leaky-vessels-docker-runc-container-breakout-vulnerabilities/](https://snyk.io/blog/leaky-vessels-docker-runc-container-breakout-vulnerabilities/)
+[24] Rory McNamara (Snyk Security Labs). Leaky Vessels: `CVE-2024-21626` runc Container Breakout Vulnerabilities (2024) [https://labs.snyk.io/resources/leaky-vessels-docker-runc-container-breakout-vulnerabilities/](https://labs.snyk.io/resources/leaky-vessels-docker-runc-container-breakout-vulnerabilities/)
 
-[25] Microsoft Security Response Center (MSRC). Results of Major Technical Investigations for Storm-0558 Key Acquisition (2023) [https://msrc.microsoft.com/blog/2023/09/results-of-major-technical-investigations-for-storm-0558-key-acquisition/](https://msrc.microsoft.com/blog/2023/09/results-of-major-technical-investigations-for-storm-0558-key-acquisition/)
+[25] Cyber Safety Review Board (CISA CSRB). Review of the Summer 2023 Microsoft Exchange Online Intrusion (`Storm-0558`, Apr 2024) [https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)
 
 [26] Oligo Security Research. ShadowRay: Wild Campaign Attacking AI Workloads via Ray `CVE-2023-48022` (2024) [https://www.oligo.security/blog/shadowray-attack-ai-workloads-actively-exploited-in-the-wild](https://www.oligo.security/blog/shadowray-attack-ai-workloads-actively-exploited-in-the-wild)
 
-[27] NVIDIA Corporation. NVIDIA H100 Tensor Core GPU Confidential Computing Architecture (2023) [https://resources.nvidia.com/en-us-hopper-architecture/nvidia-h100-tensor-core-gpu](https://resources.nvidia.com/en-us-hopper-architecture/nvidia-h100-tensor-core-gpu)
+[27] NVIDIA Corporation. Confidential Computing on NVIDIA H100 GPUs for Secure and Trustworthy AI (2023) [https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)
 
 [28] OWASP Foundation. OWASP Top 10 for Large Language Model Applications v2025 (2024) [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/)
+
+[29] Tom Warren (The Verge). Microsoft Teams Goes Down After Microsoft Forgot to Renew a Certificate (Feb 2020) [https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status](https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status)
+
+[30] Lily Hay Newman (Wired). Hackers Hijacked Tesla's Amazon Cloud Account to Mine Cryptocurrency (reporting RedLock disclosure, 2018) [https://www.wired.com/story/cryptojacking-tesla-amazon-cloud/](https://www.wired.com/story/cryptojacking-tesla-amazon-cloud/)
 
 ---
 

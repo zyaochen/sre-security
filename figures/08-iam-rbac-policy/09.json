@@ -1,7 +1,7 @@
 {
   "type": "milestones",
-  "title": "四起公开授权事故印证最小权限与策略灰度的刚性边界",
-  "subtitle": "2019–2026 云角色越权、混淆代理、控制面误禁与匿名集群接管复盘及防御演进",
+  "title": "四类授权失守与自锁案例印证最小权限与灰度边界",
+  "subtitle": "2019–2026 云角色越权、混淆代理、令牌覆写自锁与匿名集群接管复盘及防御演进",
   "source": "来源：AWS Security Blog、Cloudflare 事故复盘、Aqua Security 报告与 CNCF SIG-Auth",
   "items": [
     {
@@ -26,7 +26,7 @@
       "when": "2023.01",
       "title": "Cloudflare 鉴权自锁",
       "lines": [
-        "无 Dry-Run 误禁内部服务令牌",
+        "代码发布覆写内部服务令牌",
         "核心 API 级联拒止达 121 min"
       ],
       "tone": "risk"
