@@ -128,11 +128,10 @@ def main(argv):
         for p in problems:
             print(f"WARN  {rel}: {p}")
         if check:
+            old = None
             if os.path.isfile(target):
                 with open(target, encoding="utf-8") as f:
                     old = f.read()
-            else:
-                old = None
             if old != svg:
                 bad += 1
                 print(
