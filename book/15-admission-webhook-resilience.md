@@ -378,6 +378,7 @@ gator test --filename=./gatekeeper/templates/ --filename=./gatekeeper/constraint
 - Webhook TLS 证书自动续期与过期事故复盘回看 [`SEC-04｜全自动证书生命周期`](./04-cert-rotation-outages.md)；OPA Rego 求值模型详见 [`SEC-08｜细粒度授权与策略引擎`](./08-iam-rbac-policy.md)。
 - 离线破窗凭据封存、JIT 临时提权与 WORM 审计链见 [`SEC-13｜生产运维访问与不可篡改审计`](./13-bastion-ssh-audit.md)；API Server 鉴权链与内置 PSS 基线见上一篇 [`SEC-14｜Kubernetes 控制面安全加固`](./14-k8s-controlplane-security.md)。
 - 外置 `Fail` 钩子承载的 SLSA 构建证明与 Sigstore Cosign 镜像部署验签紧接下一篇 [`SEC-16｜软件供应链安全`](./16-supply-chain-slsa-sigstore.md)；CEL 采用 RE2 线性正则引擎防范指数回溯打满 CPU 的推导详见 [`SEC-17｜应用边界防护与规则安全变更`](./17-waf-bot-edge-guardrails.md)。
+- 📎 [CTL-12｜协调循环与自动化爆炸半径](https://zyaochen.github.io/sre-control/12-reconcile-automation-blast-radius/)（SRE-Control）：协调循环与自动化的速率护栏
 
 ## 参考文献
 
