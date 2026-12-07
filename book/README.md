@@ -66,16 +66,18 @@
 
 ## 与我其他系列的分工
 
-六本 SRE 系列加上底层 GPU/推理仓库按职责正交切分，互不重复造轮子：
+八本 SRE 系列加上底层 GPU/推理仓库按职责正交切分，互不重复造轮子：
 
 | 系列 | 在这里（`SRE-Security`） | 在别处 |
 |---|---|---|
-| SRE 六书总览 | 本书（<https://zyaochen.github.io/sre-security/>）负责密码信任根、零信任身份、内核最小权限、供应链验签、入侵检测与安全控制面防自锁 | 与下列五本兄弟书共同构成完整的 SRE 工程知识网 |
+| SRE 八书总览 | 本书（<https://zyaochen.github.io/sre-security/>）负责密码信任根、零信任身份、内核最小权限、供应链验签、入侵检测与安全控制面防自锁 | 与下列七本兄弟书共同构成完整的 SRE 工程知识网 |
 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) | 只落到证书轮换门禁、准入熔断、应急吊销与安全事件止血控制环 | SLO 错误预算、On-call 值班、无责复盘、通用变更制度与跨地域容灾演练 |
 | [SRE-Network](https://zyaochen.github.io/sre-network/) | 专讲 TLS/mTLS 密码学开销、SPIFFE 东西向认证、L7 WAF ReDoS 与出口白名单 | L2–L4 协议栈、Clos/BGP 路由、跨洋骨干、CNI 转发、L3/L4 SYN Proxy 与万卡 RDMA 网络 |
 | [SRE-System](https://zyaochen.github.io/sre-system/) | 专攻 UserNS/Capabilities 提权面、LSM/Seccomp 策略、LSM-BPF 阻断与 CPU/GPU TEE 证明 | CPU 调度、虚拟内存回收、VFS/NVMe I/O、NUMA/KVM 双层页表与通用微虚机运行时性能 |
 | [SRE-Data](https://zyaochen.github.io/sre-data/) | 只讲信封加密 DEK/KEK、Vault Raft 封存解封、动态数据库租约 DDL 风暴与 WORM 防擦除 | B-Tree/LSM 存储引擎、事务隔离级别、共识复制、缓存/消息队列高可用与备份恢复演练 |
 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) | 专讲安全告警贝叶斯基率谬误、入侵遥测降噪与不可篡改取证审计链 | 指标高基数治理、结构化日志存储、分布式追踪采样、eBPF 持续性能剖析与通用告警路由 |
+| [SRE-Control](https://zyaochen.github.io/sre-control/) | SEC-15、SEC-17 只讲准入 Webhook 与 WAF 规则自身的变更护栏和防自锁 | 限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制 |
+| [SRE-Facility](https://zyaochen.github.io/sre-facility/) | SEC-10、SEC-13 只讲主机最小权限与生产运维访问审计 | 供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修闭环 |
 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/)、[从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/) | SEC-18 至 SEC-20 专讲 GPU TEE 硬件边界、权重防毒防泄、提示词注入与多租户防刷爆 | CUDA 核函数、Tensor Core、NCCL 通信原语与 vLLM PagedAttention 调度器实现 |
 
 ## 限制

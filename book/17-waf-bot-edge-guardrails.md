@@ -297,6 +297,7 @@ perf report --stdio --no-children | head -n 25
 - 边缘网关提取 `JA4` 指纹所处的 TLS 1.3 握手流程、Session Ticket 轮换与 `0-RTT` 重放攻击边界，回看 [`SEC-02｜TLS 1.3 与双向 mTLS 工程`](./02-tls-mtls-handshake.md)；复合限流键中已认证租户 JWT 令牌的无状态验签与吊销窗口核算见 [`SEC-06｜认证协议与令牌风控`](./06-authn-oidc-token.md)。
 - 第 2.2 节复盘的 CrowdStrike Ring 0 内核模块越界崩溃为何在 Linux 主机安全上应全面迁往带字节码校验器的 `LSM-BPF`，以及安全检测规则在极低基率下的贝叶斯误报精确率（PPV）算术，详见 [`SEC-12｜eBPF 运行时入侵检测与阻断`](./12-ebpf-runtime-detection.md)。
 - 将“策略即代码、静态校验与防自锁熔断”思想用于 Kubernetes 集群内部准入控制与制品签名验签，回看 [`SEC-15｜准入控制护栏与防死锁设计`](./15-admission-webhook-resilience.md) 与上一篇 [`SEC-16｜软件供应链安全`](./16-supply-chain-slsa-sigstore.md)；进入下一章 AI 基础设施篇后，硬件内存加密可信执行环境见下一篇 [`SEC-18｜机密计算与可信执行环境`](./18-confidential-computing-gpu.md)，面向大模型推理网关的 Token 级防刷爆配额与提示词注入护栏见 [`SEC-20｜AI 推理网关与 Agent 执行护栏`](./20-agent-sandbox-llm-guardrails.md)。
+- 📎 [CTL-13｜配置秒级推送与毒丸防护](https://zyaochen.github.io/sre-control/13-config-push-poison-pill/)（SRE-Control）：全局配置推送的分阶段、校验与最后已知良好版本
 
 ## 参考文献
 
