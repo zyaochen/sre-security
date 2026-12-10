@@ -1,6 +1,6 @@
 {
   "type": "graph",
-  "title": "SBOM 索引与 VEX 定界砍掉 80% 无效漏洞修补单",
+  "title": "SBOM 索引与 VEX 定界砍掉不可达的漏洞修补单",
   "subtitle": "构建期生成全量传递依赖 SBOM 入库，新爆 CVE 时 15 min 圈定资产并用 OpenVEX 剔除不可达误报",
   "source": "来源：CycloneDX v1.6、SPDX v2.3 与 CISA VEX 实践指南",
   "stages": [
@@ -15,7 +15,7 @@
       "name": "15 min 定界与降噪",
       "nodes": [
         { "id": "idx", "title": "SBOM 图谱索引库", "sub": "15 min 精准反查线上镜像", "tone": "main" },
-        { "id": "vex", "title": "OpenVEX 可达性裁剪", "sub": "压降 80% 未加载代码噪音", "tone": "good" }
+        { "id": "vex", "title": "OpenVEX 可达性裁剪", "sub": "剔除未加载代码的告警噪音", "tone": "good" }
       ]
     },
     {

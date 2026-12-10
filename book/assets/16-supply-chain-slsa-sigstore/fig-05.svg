@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 529" width="1200" height="529">
 <rect x="0" y="0" width="1200" height="529" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SBOM 索引与 VEX 定界砍掉 80% 无效漏洞修补单</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SBOM 索引与 VEX 定界砍掉不可达的漏洞修补单</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">构建期生成全量传递依赖 SBOM 入库，新爆 CVE 时 15 min 圈定资产并用 OpenVEX 剔除不可达误报</text>
 <text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">构建期清单入库</text>
 <text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">15 min 定界与降噪</text>
@@ -26,7 +26,7 @@
 <text x="600" y="266.2" font-size="12" fill="#646A73" text-anchor="middle">15 min 精准反查线上镜像</text>
 <rect x="490" y="339.5" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="600" y="367.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OpenVEX 可达性裁剪</text>
-<text x="600" y="387.2" font-size="12" fill="#646A73" text-anchor="middle">压降 80% 未加载代码噪音</text>
+<text x="600" y="387.2" font-size="12" fill="#646A73" text-anchor="middle">剔除未加载代码的告警噪音</text>
 <rect x="910" y="279" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
 <text x="1020" y="306.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">归档免修机器声明</text>
 <text x="1020" y="326.7" font-size="12" fill="#646A73" text-anchor="middle">not_affected 审计留痕</text>

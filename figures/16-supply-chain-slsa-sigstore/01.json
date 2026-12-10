@@ -26,8 +26,8 @@
     },
     {
       "title": "构建平台内存",
-      "lines": ["SUNBURST 编译期动态注入", "合法签名污染 18,000 客户"],
-      "metric": "点 F",
+      "lines": ["SUNSPOT 编译前调包源文件", "带签名后门装进 <18,000 客户"],
+      "metric": "点 E",
       "tone": "risk",
       "emph": true
     },

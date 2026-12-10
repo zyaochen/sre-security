@@ -2,7 +2,7 @@
   "type": "sequence",
   "title": "Sigstore 用 10 min 短期证书与透明日志消灭长效私钥",
   "subtitle": "Cosign 生成内存临时密钥对，Fulcio 校验 OIDC 签发短期证书，Rekor 锚定不可篡改签名时间戳",
-  "source": "来源：CNCF Sigstore (Cosign / Fulcio / Rekor) 无密钥签名规范",
+  "source": "来源：Sigstore（OpenSSF）Cosign / Fulcio / Rekor 文档",
   "actors": [
     { "name": "CI 一次性构建", "sub": "Cosign 临时密钥", "tone": "main" },
     { "name": "OIDC 身份平台", "sub": "签发工作流令牌" },

@@ -47,5 +47,5 @@
 <text x="1010" y="593.5" font-size="13" fill="#1F2329" text-anchor="end">戳 Bundle</text>
 <polyline points="1020,602 192,602" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="192,596 182,602 192,608" fill="#8F959E"/>
-<text x="40" y="656" font-size="12" fill="#646A73" data-role="source">来源：CNCF Sigstore (Cosign / Fulcio / Rekor) 无密钥签名规范</text>
+<text x="40" y="656" font-size="12" fill="#646A73" data-role="source">来源：Sigstore（OpenSSF）Cosign / Fulcio / Rekor 文档</text>
 </svg>

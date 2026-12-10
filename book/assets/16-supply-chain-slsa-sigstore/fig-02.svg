@@ -16,7 +16,7 @@
 <text x="377.3" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">pull_request_target</text>
 <line x1="60" y1="311" x2="377.3" y2="311" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="335" font-size="14" fill="#646A73">令牌权限</text>
-<text x="377.3" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">默认读写全开暴露机密</text>
+<text x="377.3" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">旧仓库默认读写令牌</text>
 <line x1="60" y1="349" x2="377.3" y2="349" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="373" font-size="14" fill="#646A73">爆炸半径</text>
 <text x="377.3" y="373" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">倾泻全库 CI 构建凭据</text>
