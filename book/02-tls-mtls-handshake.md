@@ -261,7 +261,7 @@ listener.0.0.0.0_8443.ssl.connection_error: 3
 - **`L2 兼容兜底`（TLS 1.2 `ECDHE-ECDSA-AES128-GCM-SHA256`）**：仅留给存量 TLS 1.2 合规终端，死守 `ECDHE + AEAD` 底线（签名 `35 μs` + `1.2 cpb`）；受控东西向网格建议只开 `TLSv1.3`。
 - **`L4 红线禁令`（`TLS_RSA_WITH_AES_128_CBC_SHA` 及 `3DES`/`RC4`）**：静态 RSA 解密耗 `450 μs` 且零前向安全，叠加 MAC-then-Encrypt `CBC` 模式还会暴露于 IEEE S&P 2013 Lucky Thirteen（Lucky13） 百纳秒级填充验证时序侧信道 [[21]](https://ieeexplore.ieee.org/document/6547131)，须经日志审计后全网清零。
 
-### 5.2 三起 TLS 与重连风暴故障复盘
+### 5.2 TLS 握手与重连风暴：一起事故、一份测量和一个示意
 
 1. **【公开事故】Slack 2022-02-22 缓存层抖动引发数据库级联过载，客户端 boot 失败**：Consul agent 分批升级后逐台重启，Mcrib 把离开服务目录的 memcached 节点换成空的备用节点、并清空重新加入的节点，缓存命中率下降；按用户分片的 Vitess 键空间上查询 GDM 成员的 scatter query 随缓存缺失超线性增长并大量超时，缓存回填不上，客户端 boot 变慢、失败，自动重试（已带指数退避与抖动）继续加压；团队靠限流 client boot、把查询改成只读缓存缺失的数据并读副本，逐步恢复 [[24]](https://slack.engineering/slacks-incident-on-2-22-22/)。护栏：入口对新会话（boot / 新建连接）限流，优先保已建连接，SDK 采用指数退避加随机抖动。
 2. **【公开事件·审计报告】TLS 1.3 早期草案先撞上版本不容忍的服务端、再撞上中间盒僵化（2016–2017）**：草案在 ClientHello 版本字段直接写 3.4 时，多项全网扫描测得超过 `3%` 的 TLS 1.2 服务端直接断连，draft-16 因此把版本协商挪进 `supported_versions` 扩展、ClientHello 版本回填 `0x0303`；2017 年 2 月 Chrome 与 Firefox 小比例开启 draft-18 后，部分拦截型和被动型中间盒因 TLS 1.3 去掉了 `ChangeCipherSpec`、`session_id` 等字段而让连接失败（Chrome & Gmail 成功率 TLS 1.2 为 `98.3%`、TLS 1.3 为 `92.3%`；Firefox & Cloudflare 为 `97.8%` 对 `96.1%`），draft-22 加入中间盒兼容改动后才拉平 [[25]](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)。护栏：任何协议栈、后量子 `KeyShare` 或套件删减变更均应按小流量分桶灰度对比握手成功率。
