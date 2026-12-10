@@ -49,7 +49,7 @@
 <text x="1000.8" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">误杀自动</text>
 <text x="1000.8" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">熔断</text>
 <text x="1000.8" y="233.1" font-size="26" fill="#D83931" font-weight="bold">＜ 5 s 回滚</text>
-<text x="1000.8" y="265.9" font-size="14" fill="#646A73">403/5xx 跃升 ＞</text>
+<text x="1000.8" y="265.9" font-size="14" fill="#646A73">403/429 跃升 ＞</text>
 <text x="1000.8" y="287.9" font-size="14" fill="#646A73">0.2%</text>
 <text x="1000.8" y="309.9" font-size="14" fill="#646A73">或 CPU ＞ 75% 秒退</text>
 <text x="1000.8" y="331.9" font-size="14" fill="#646A73">旧版</text>
