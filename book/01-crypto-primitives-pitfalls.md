@@ -9,7 +9,7 @@
 密码原语是全书最底层的信任根与身份锚点，也决定了检测响应与防自锁的边界：随机源或 Nonce 唯一性一旦失守，上层双向 `mTLS`（[SEC-02](./02-tls-mtls-handshake.md)）、内部 PKI（[SEC-03](./03-pki-ca-revocation.md)）、KMS 信封加密（[SEC-05](./05-kms-hsm-envelope.md)）与零信任工作负载身份（[SEC-07](./07-spiffe-zero-trust.md)）会在零告警下静默失效；反之，若盲目阻塞等待熵源或忽视分片预算强推大尺寸公钥，安全改造就会反噬生产流量。五条核心结论如下：
 
 1. **对称加密默认用 AEAD，按 Nonce 管理模型选型**：禁用裸 `AES-CBC`。单连接严格递增计数器场景（如 `TLS 1.3` 记录层 [[6]](https://datatracker.ietf.org/doc/html/rfc8446)）用 `AES-256-GCM` [[1]](https://csrc.nist.gov/pubs/sp/800/38/d/final) 吃满 `AES-NI` 的 `0.6–1.2 cpb` 吞吐；多节点无协调随机 Nonce 场景优先选 `192-bit` 空间的 `XChaCha20-Poly1305` [[5]](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha) 或抗复用的 `AES-256-GCM-SIV` [[3]](https://datatracker.ietf.org/doc/html/rfc8452)。
-2. **`96-bit` 随机 Nonce 到 $`2^{32}`$ 次前须轮换密钥**：按 NIST SP 800-38D [[1]](https://csrc.nist.gov/pubs/sp/800/38/d/final) 碰撞上限 $`P_{\text{coll}} \le 2^{-32}`$（$`2.328 \times 10^{-10}`$），单密钥随机抽取 `96-bit` Nonce 极限约 `60.7 亿` 次（$`6,074,001,000`$），工程硬上限设为 $`2^{32}`$ 次（约 `42.9 亿` 次，$`P_{\text{coll}} \approx 1.164 \times 10^{-10} = 2^{-33.00}`$）；`50,000 QPS` 集群共用一把静态密钥不到 `24 h` 即撞线。
+2. **`96-bit` 随机 Nonce 到 $`2^{32}`$ 次前须轮换密钥**：按 NIST SP 800-38D [[1]](https://csrc.nist.gov/pubs/sp/800/38/d/final) 碰撞上限 $`P_{\text{coll}} \le 2^{-32}`$（$`2.328 \times 10^{-10}`$），按该碰撞上限反推，单密钥随机抽取 `96-bit` Nonce 约 `60.7 亿` 次（$`6,074,001,000`$）触线；SP 800-38D §8.3 对随机 IV 另行规定单密钥调用总数不得超过 $`2^{32}`$ 次（约 `42.9 亿` 次，$`P_{\text{coll}} \approx 1.164 \times 10^{-10} = 2^{-33.00}`$）；`50,000 QPS` 集群共用一把静态密钥不到 `24 h` 即撞线。
 3. **Linux 随机源走 `getrandom(0)`，快照克隆配齐 `vmgenid` 重混**：内核 `ChaCha20` 池攒够 `256-bit` 初始熵置 `crng_init=2` 前 [[8]](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/char/random.c)，早启动裸读旧 `/dev/urandom` 会产出弱密钥 [[12]](https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/heninger)；虚机热快照克隆若缺 `16 B` ACPI `vmgenid` 重混 [[10]](https://www.qemu.org/docs/master/specs/vmgenid.html)，克隆副本将吐出完全相同的 Nonce。
 4. **非对称签名全面转向确定性 Nonce**：传统 `ECDSA P-256` 每次随机抽标量 $`k`$ [[14]](https://csrc.nist.gov/pubs/fips/186-5/final)，两条消息复用同一 $`k`$ 即可在 `< 1 ms` 内算术反解长期私钥；新建服务首选原生确定性的 `Ed25519`（公钥 `32 B`、签名 `64 B` [[16]](https://datatracker.ietf.org/doc/html/rfc8032)），存量 `ECDSA` 需启用 RFC 6979 [[15]](https://datatracker.ietf.org/doc/html/rfc6979)。
 5. **后量子先上混合密钥封装 `X25519+ML-KEM768`，缓切全链证书**：`X25519MLKEM768`（公钥 `1216 B`、密文 `1120 B`，净增 `2272 B` [[21]](https://csrc.nist.gov/pubs/fips/203/final) [[23]](https://datatracker.ietf.org/doc/html/draft-ietf-tls-ecdhe-mlkem)）仅把握手从 `2200 B`（`2` 段）扩至 `4472 B`（`4` 段），未超 `MSS = 1460 B` 下的 `IW10` 窗口（`14,600 B` / `14600 B`），`+0` 额外 RTT；全套 `ML-DSA-65` [[22]](https://csrc.nist.gov/pubs/fips/204/final) 证书链则会涨至 `15,400 B`（`11` 段）触发 `+1 RTT`，且跨段 `ClientHello` 需防老旧中间件丢包 [[24]](https://blog.cloudflare.com/pq-2024/)。
@@ -32,7 +32,7 @@
 
 `ChaCha20-Poly1305` 采用纯软件 ARX（模加、移位、异或）运算 [[2]](https://datatracker.ietf.org/doc/html/rfc8439)，无查表分支，在端侧芯片上天然具备常数时间抗侧信道能力，x86 AVX2 开销为 `1.5–2.5 cpb`。其扩展变体 `XChaCha20-Poly1305` 先拿前 `128-bit` Nonce 经 `HChaCha20` 派生子密钥，再配剩余 `64-bit` Nonce 加密 [[5]](https://datatracker.ietf.org/doc/html/draft-irtf-cfrg-xchacha)，将 Nonce 扩至 `192-bit`（`24 B`），随机安全上限跨越 `> 2^80` 次。
 
-`AES-256-GCM-SIV` [[3]](https://datatracker.ietf.org/doc/html/rfc8452) 采用两遍（Two-Pass）结构：先以 `POLYVAL` 扫过完整 `Nonce`、`AAD` 与明文合成伪随机初始向量 `SIV`，再驱动 `AES-CTR` 加密。x86 `AES-NI` 开销升至 `1.1–1.8 cpb` 且不支持零缓冲流式解密，但即使同一密钥下偶发撞上相同 `96-bit` Nonce，只要明文差 `1 bit` 合成的 `SIV` 就完全不同，既不泄密钥流也不泄认证键，仅在明文完全相等时暴露相等性。
+`AES-256-GCM-SIV` [[3]](https://datatracker.ietf.org/doc/html/rfc8452) 采用两遍（Two-Pass）结构：先由 Nonce 派生本条消息的子密钥，再以 `POLYVAL` 扫过 `AAD`、明文与长度块，异或 Nonce 后经 AES 加密合成兼作初始计数器的标签 `SIV`，再驱动 `AES-CTR` 加密。x86 `AES-NI` 开销升至 `1.1–1.8 cpb` 且不支持零缓冲流式解密，但即使同一密钥下偶发撞上相同 `96-bit` Nonce，只要明文差 `1 bit` 合成的 `SIV` 就完全不同，既不泄密钥流也不泄认证键，仅在明文完全相等时暴露相等性。
 
 ### 1.2 为什么 `AES-GCM` 复用一次 Nonce 就会满盘皆输
 
@@ -54,7 +54,7 @@ $$
 (C_1 \oplus C_2) \cdot H^2 \oplus (T_1 \oplus T_2) = 0 \quad \text{in } \text{GF}(2^{128})
 $$
 
-在 $`\text{GF}(2^{128})`$ 上对该多项式求根，毫秒级即可解出全密钥周期共用的秘密 `GHASH` 子密钥 $`H`$，此后攻击者可为任意伪造密文签发合法 Tag。2016 年 Böck 等人实测发现百余台公网 TLS 网关因计数器漏增复用 Nonce，直接允许中间人注入伪造响应 [[4]](https://www.usenix.org/conference/woot16/workshop-program/presentation/bock)。
+在 $`\text{GF}(2^{128})`$ 上对该多项式求根，毫秒级即可解出全密钥周期共用的秘密 `GHASH` 子密钥 $`H`$，此后攻击者可为任意伪造密文签发合法 Tag。2016 年 Böck 等人全网扫描发现 184 台 HTTPS 服务器重复使用 Nonce（重复固定值、首条之后全置零或始终为零等实现缺陷），并演示了向受影响连接注入伪造内容 [[4]](https://www.usenix.org/conference/woot16/workshop-program/presentation/bock)。
 
 ### 1.3 算清生日界：为什么 `96-bit` 随机 Nonce 到 $`2^{32}`$ 次就需换钥匙
 
@@ -88,9 +88,9 @@ collision prob 1.469e-39 (2^-129.00), safe limit q_max=1,709,679,290,101,534,818
 
 工程结论清晰直接：
 
-- **碰撞概率随调用次数平方增长**：加密次数 $`q`$ 从 `2^30` 依次翻倍到 `2^31`、`2^32`、`2^33`、`2^34` 时，碰撞概率每次翻 `4` 倍，依次为 `0.073`、`0.291`、`1.164`（`2^-33.00`）、`4.657` 与 `18.63`（单位 `10^-10`），在 `q_max≈60.7亿`（`6,074,001,000` 次）越过 NIST 红线 `2^-32`（`2.328` `×10⁻¹⁰`）。工程惯例统一在 `2^32`（约 `42.9 亿` 次） 前强制轮换密钥。
+- **碰撞概率随调用次数平方增长**：加密次数 $`q`$ 从 `2^30` 依次翻倍到 `2^31`、`2^32`、`2^33`、`2^34` 时，碰撞概率每次翻 `4` 倍，依次为 `0.073`、`0.291`、`1.164`（`2^-33.00`）、`4.657` 与 `18.63`（单位 `10^-10`），在 `q_max≈60.7亿`（`6,074,001,000` 次）越过 NIST 红线 `2^-32`（`2.328` `×10⁻¹⁰`）。SP 800-38D §8.3 对随机 IV 另有硬性规定：单密钥加密调用总数不得超过 `2^32`（约 `42.9 亿` 次），须在此前轮换密钥。
 - **静态共享密钥活不过一天**：`200` 个 Pod 共用一把静态 DEK 在 `50,000` 条/秒写入下，仅 $`4.295 \times 10^9 / 50,000 \approx 23.86\text{ h}`$ 就撞破 `2^32` 上限；`64-bit` 旧密码安全上限更是仅有 `92,681` 次。
-- **三条工程解法**：① 单连接有序流（如 `TLS 1.3` 记录层将 `64-bit` 序列号异或静态 `iv` [[6]](https://datatracker.ietf.org/doc/html/rfc8446)）用递增计数器，单密钥满 `64 GiB` 明文发 `KeyUpdate`；② 分布式存储采用信封加密（[SEC-05](./05-kms-hsm-envelope.md)）每 `5 min` 轮换本地 DEK；③ 长期无状态密钥直接用 `XChaCha20-Poly1305` 或 `AES-256-GCM-SIV`。
+- **三条工程解法**：① 单连接有序流（如 `TLS 1.3` 记录层将 `64-bit` 序列号异或静态 `iv` [[6]](https://datatracker.ietf.org/doc/html/rfc8446)）用递增计数器，`AES-GCM` 在单连接约 $`2^{24.5}`$ 条满长记录（约 2,400 万条）前发 `KeyUpdate`；② 分布式存储采用信封加密（[SEC-05](./05-kms-hsm-envelope.md)）每 `5 min` 轮换本地 DEK；③ 长期无状态密钥直接用 `XChaCha20-Poly1305` 或 `AES-256-GCM-SIV`。
 
 ![96-bit 随机 Nonce 满 2^32 次加密即逼近 NIST 碰撞红线](assets/01-crypto-primitives-pitfalls/fig-03.svg)
 
@@ -134,7 +134,7 @@ $$
 $ python3 tools/arith.py entropy 15 2 1e9
 entropy 15.00 bits, mean crack 1.638e-05 s (0.00 years)
 
-# 2) 8 位大小写字母+数字人工密码（A=62），面对慢哈希集群 R=10^11 guesses/s
+# 2) 8 位大小写字母+数字人工密码（A=62），面对 R=10^11 guesses/s（100 GH/s）的快速哈希破解集群
 $ python3 tools/arith.py entropy 8 62 1e11
 entropy 47.63 bits, mean crack 1.092e+03 s (0.00 years)
 
@@ -147,7 +147,7 @@ $ python3 tools/arith.py entropy 22 64 1e12
 entropy 132.00 bits, mean crack 2.722e+27 s (86263180196450549760.00 years)
 ```
 
-这四行输出划清了机器凭据与人工凭据的生死线：一旦内核随机源因缺陷退化到 `15.00 bits`（仅 `32,768` 种状态 [[11]](https://security-tracker.debian.org/tracker/CVE-2008-0166)），单核每秒十亿次枚举只需 `16.38 μs` 就能遍历完毕；`8` 位混合字符密码仅有 `47.63 bits` 熵，在 `100 GH/s` 算力下平均 `1,092 s`（约 `18.2 min`）即告攻破；`12` 位 Base64（`72.00 bits`）在 `1 TH/s` 下期望寿命约 `74.82 years`，面对国家级算力或预计算彩虹表仍嫌局促；只有跨过 NIST SP 800-57 规定的 `128-bit` 对称安全强度门槛 [[7]](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf)——例如用 CSPRNG 直接抽取 `16 B`（`128-bit`）至 `32 B`（`256-bit`）原始字节，编码成至少 `22` 个 Base64URL 字符（`132.00 bits`，期望穷举时间 $`2.722 \times 10^{27}\text{ s}`$）——才能让离线暴力搜索在计算上不可行。
+这四行输出划清了机器凭据与人工凭据的生死线：一旦内核随机源因缺陷退化到 `15.00 bits`（仅 `32,768` 种状态 [[11]](https://security-tracker.debian.org/tracker/CVE-2008-0166)），单核每秒十亿次枚举平均 `16.38 μs` 即可命中（遍历全部 `32,768` 种约 `32.8 μs`）；`8` 位混合字符密码仅有 `47.63 bits` 熵，在 `100 GH/s` 算力下平均 `1,092 s`（约 `18.2 min`）即告攻破；`12` 位 Base64（`72.00 bits`）在 `1 TH/s` 下期望寿命约 `74.82 years`，面对国家级算力或预计算彩虹表仍嫌局促；只有跨过 NIST SP 800-57 要求 2031 年起达到的 `128-bit` 安全强度下限（2030 年前 `112-bit` 仍可接受） [[7]](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf)——例如用 CSPRNG 直接抽取 `16 B`（`128-bit`）至 `32 B`（`256-bit`）原始字节，编码成至少 `22` 个 Base64URL 字符（`132.00 bits`，期望穷举时间 $`2.722 \times 10^{27}\text{ s}`$）——才能让离线暴力搜索在计算上不可行。
 
 ### 2.2 `/dev/random`、`/dev/urandom` 与 `getrandom(0)` 的演进真相
 
@@ -156,8 +156,8 @@ entropy 132.00 bits, mean crack 2.722e+27 s (86263180196450549760.00 years)
 ![早启动熵饥饿与虚拟机快照克隆是随机源失守的两条主路径](assets/01-crypto-primitives-pitfalls/fig-04.svg)
 
 1. **旧 `/dev/random` 引发冷启动自锁**：Linux 5.6 前 `/dev/random` 按保守估算扣减熵计数并在归零时无限挂起读进程。无外设云容器启动初期中断稀疏，JVM 若误配 `file:/dev/random` 会卡死数十秒触发探针重启自锁。实际上只要底层 `BLAKE2s` 池攒够 `256-bit` 初始真随机种子，`ChaCha20` 发生器即可无限输出计算不可区分的随机流（Linux 5.18 起 `entropy_avail` 封顶显示 `256` [[9]](https://www.zx2c4.com/projects/linux-rng-5.17-5.18/)）。
-2. **早启动裸读 `/dev/urandom` 铸造弱密钥**：真正的漏洞在开机尚未攒满最初 `256-bit` 种子的前几百毫秒（`crng_init < 2`）。旧内核 `/dev/urandom` 永不阻塞，未就绪时照吐低熵字节。2012 年 Heninger [[12]](https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/heninger) 与 Lenstra [[13]](https://eprint.iacr.org/2012/064) 扫描全球公网发现约 `0.5%` 的网络设备因开机首秒读 `/dev/urandom` 产出了共享素因子 $`p`$ 的 `RSA` 证书，外部攻击者算一次欧几里得最大公约数 $`\gcd(N_1, N_2) = p`$ 即可批量分解私钥。
-3. **标准接口 `getrandom(buf, len, 0)`**：`getrandom(0)` 在 `crng_init=2`（满 `256-bit` 种子）之前严格阻塞，就绪后永不阻塞且不占文件描述符，配合 CPU `RDRAND`（异或混入）、`virtio-rng` 与时序抖动熵，在引导阶段毫秒级完成初始化。
+2. **早启动裸读 `/dev/urandom` 铸造弱密钥**：真正的漏洞在开机尚未攒满最初 `256-bit` 种子的前几百毫秒（`crng_init < 2`）。旧内核 `/dev/urandom` 永不阻塞，未就绪时照吐低熵字节。2012 年 Heninger [[12]](https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/heninger) 与 Lenstra [[13]](https://eprint.iacr.org/2012/064) 扫描全网：Heninger 等人发现能因共享素因子 $`p`$ 分解出私钥的 TLS 主机约占 `0.50%`，主因是嵌入式网络设备在开机熵不足（boot-time entropy hole）时读 `/dev/urandom` 生成密钥；Lenstra 等人同期发现约千分之二的 `RSA` 模数不提供安全性，外部攻击者算一次欧几里得最大公约数 $`\gcd(N_1, N_2) = p`$ 即可批量分解私钥。
+3. **标准接口 `getrandom(buf, len, 0)`**：`getrandom(0)` 在 `crng_init=2`（满 `256-bit` 种子）之前严格阻塞，就绪后永不阻塞且不占文件描述符，配合 CPU `RDSEED` / `RDRAND`（5.18 起经 `BLAKE2s` 哈希混入，不再直接异或）、`virtio-rng` 与时序抖动熵，在引导阶段毫秒级完成初始化。
 
 ### 2.3 虚拟机热快照克隆、Firecracker 微虚机与用户态 Fork 复刻灾难
 
@@ -181,7 +181,7 @@ virtio_rng.0
 $ ls -d /sys/bus/acpi/devices/QEMUVGID:* /sys/devices/platform/vmgenid* 2>/dev/null
 
 # 3) 审计容器内 JVM 是否误配了阻塞式 /dev/random（正确值应为 file:/dev/./urandom 或 NativePRNGNonBlocking）
-$ java -XshowSettings:properties -version 2>&1 | grep 'securerandom'
+$ java -XshowSettings:security:properties -version 2>&1 | grep 'securerandom'   # 新版 JDK；旧版查 $JAVA_HOME/conf/security/java.security 与 -Djava.security.egd
     securerandom.drbg.config =
     securerandom.source = file:/dev/urandom
 
@@ -198,7 +198,7 @@ $ openssl rand -base64 24 | tr '+/' '-_'
 
 ### 3.1 尺寸、非对称算力偏斜与填充陷阱
 
-先横向对标五种常见签名方案在现代 `3.0 GHz` x86-64 单核上的工程参数（基于 NIST FIPS 186-5 [[14]](https://csrc.nist.gov/pubs/fips/186-5/final)、RFC 8017 [[17]](https://datatracker.ietf.org/doc/html/rfc8017)、RFC 6979 [[15]](https://datatracker.ietf.org/doc/html/rfc6979) 与 RFC 8032 [[16]](https://datatracker.ietf.org/doc/html/rfc8032)）：
+先横向对标五种常见签名方案在现代 `3.0 GHz` x86-64 单核上的工程参数（吞吐为量级示意，随 CPU 与密码库版本浮动，下列标准里没有这些数字；尺寸依据 NIST FIPS 186-5 [[14]](https://csrc.nist.gov/pubs/fips/186-5/final)、RFC 8017 [[17]](https://datatracker.ietf.org/doc/html/rfc8017)、RFC 6979 [[15]](https://datatracker.ietf.org/doc/html/rfc6979) 与 RFC 8032 [[16]](https://datatracker.ietf.org/doc/html/rfc8032)）：
 
 ![Ed25519 靠确定性 Nonce 根除随机源故障导致的私钥泄露](assets/01-crypto-primitives-pitfalls/fig-05.svg)
 
@@ -228,7 +228,7 @@ $$
 k \equiv (z_1 - z_2)(s_1 - s_2)^{-1} \pmod n \implies d \equiv (s_1 \cdot k - z_1) \cdot r^{-1} \pmod n
 $$
 
-无需任何算力穷举，普通电脑做两次扩展欧几里得模逆耗时 `< 1 ms` 即可 100% 提取私钥。甚至只要每次生成的 $`k`$ 高位存在 `4–8 bits` 固定零位偏差，攻击者收集百余条公开签名跑格基约减（Lattice Attack [[20]](https://eprint.iacr.org/2019/023)）同样能还原私钥。
+无需任何算力穷举，普通电脑做两次扩展欧几里得模逆耗时 `< 1 ms` 即可 100% 提取私钥。甚至只要每次生成的 $`k`$ 高位存在固定零位偏差（论文实验中 256 bit 曲线偏差 8 bit 时约 40 条签名即可，3–4 bit 是实用极限、需在高维格上近乎精确地求解 SVP），攻击者跑格基约减（Lattice Attack [[20]](https://eprint.iacr.org/2019/023)）同样能还原私钥。
 
 ![ECDSA 复用一次随机数 k，攻击者两次模逆即可算出私钥](assets/01-crypto-primitives-pitfalls/fig-06.svg)
 
@@ -237,7 +237,7 @@ $$
 下面给出在生产环境生成 `Ed25519` 密钥、签发验真及排查存量证书签名算法的实用命令：
 
 ```bash
-# 1) 生成 Ed25519 私钥并导出公钥（公钥体积仅 32 B，PEM 含 ASN.1 头共 44 B）
+# 1) 生成 Ed25519 私钥并导出公钥（公钥体积仅 32 B，DER 编码的 SubjectPublicKeyInfo 含 ASN.1 头共 44 B）
 $ openssl genpkey -algorithm ED25519 -out artifact-sign.key
 $ openssl pkey -in artifact-sign.key -pubout -out artifact-sign.pub
 
@@ -276,7 +276,7 @@ $$
 
 ### 4.2 握手字节膨胀、TCP `MSS` 分片与 `IW10` 拥塞窗口算术
 
-真正的工程代价在网络包尺寸上（拥塞控制详见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）。标准以太网 `MTU = 1500 B` 下单段有效载荷为 `MSS = 1460 B`，Linux 默认初始拥塞窗口 `IW10` 首轮最多发出 `10 × 1460 B =` `14,600 B`（`14600` B）：
+真正的工程代价在网络包尺寸上（拥塞控制详见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）。标准以太网 `MTU = 1500 B` 下单段有效载荷为 `MSS = 1460 B`，Linux 默认初始拥塞窗口 `IW10` 首轮最多发出 `10 × 1460 B =` `14,600 B`（`14600` B）。`IW10` 只约束服务端首轮发出的字节，`ClientHello` 不受它限制；下面把双向字节合在一起算是粗估，往返数以实测为准——Cloudflare 测得在典型拥塞窗口下，握手增量越过约 `10 kB` 就可能多一个往返 [[24]](https://blog.cloudflare.com/pq-2024/)：
 
 $$
 B_{\text{total}} = B_{\text{base}} + B_{\text{extra}}, \qquad N_{\text{seg}} = \left\lceil \frac{B_{\text{total}}}{\text{MSS}} \right\rceil, \qquad \Delta\text{RTT}_{\text{IW10}} = \max\!\left(0,\; \left\lceil \frac{N_{\text{seg}}}{10} \right\rceil - 1\right)
@@ -293,7 +293,7 @@ total 2200 B (1.00x), 2 TCP segments, +0 extra IW10 RTT
 $ python3 tools/arith.py pqc_size 2200 2272 1460 10
 total 4472 B (2.03x), 4 TCP segments, +0 extra IW10 RTT
 
-# 3) 高安全档混合密钥交换：X25519+ML-KEM1024（公钥 1568 B + 密文 1568 B = 净增 3136 B）
+# 3) 高安全档参照：ML-KEM1024 份额（公钥 1568 B + 密文 1568 B = 净增 3136 B；草案为它定义的混合组是 SecP384r1MLKEM1024，没有 X25519 组合）
 $ python3 tools/arith.py pqc_size 2200 3136 1460 10
 total 5336 B (2.43x), 4 TCP segments, +0 extra IW10 RTT
 
@@ -311,7 +311,7 @@ total 15400 B (7.00x), 11 TCP segments, +1 extra IW10 RTT
 
 ### 4.3 老旧中间件分片黑洞（Middlebox Ossification）与灰度排障
 
-过去二十年大量企业 DPI 防火墙在解析 TLS `SNI` 时写死了错误假设：“所有 `ClientHello` 必定完整装在首个 `1460 B` TCP 段内” [[24]](https://blog.cloudflare.com/pq-2024/)。
+一些中间件、负载均衡器和其他软件默认假设 `ClientHello` 总能装进一个数据包（例如只在首个 `1460 B` TCP 段里解析 `SNI`） [[24]](https://blog.cloudflare.com/pq-2024/)。
 
 ![混合 ClientHello 跨出单包 1460 B 后，老旧中间件丢包卡死握手](assets/01-crypto-primitives-pitfalls/fig-08.svg)
 
@@ -329,33 +329,31 @@ Negotiated TLS1.3 group: X25519MLKEM768
 $ sudo tcpdump -ni eth0 -c 12 'tcp port 443 and host 104.16.132.229'
 ```
 
-在企业内部网络灰度开启 `X25519MLKEM768` 时，务必遵循三条防断流原则：① 客户端 SDK（如内部 Go/Envoy Sidecar）按比例灰度开启，监控连接建立失败率与 `SYN-ACK` 后至收到 `ServerHello` 的超时率；② 一旦发现某办公分支或专线出向连接在首包大于 `1460 B` 时超时率上升，用 `openssl s_client` 加 `-padding` 人造一个 `1800 B` 的纯经典 `ClientHello` 复测——若同样卡死，即可 100% 锁定是链路上存在单包写死的 DPI 防火墙，推动网络团队升级固件（如 Fortinet、Palo Alto、SonicWall、Check Point 均已在 2023–2024 年发布了修复跨包 TLS 解析的补丁 [[24]](https://blog.cloudflare.com/pq-2024/)）；③ 网关侧将 `groups` 顺序配置为 `X25519MLKEM768:X25519:P-256`，保证老旧客户端零感知兼容协商回 `X25519`，绝不因强推新原语引发可用性事故。
+在企业内部网络灰度开启 `X25519MLKEM768` 时，务必遵循三条防断流原则：① 客户端 SDK（如内部 Go/Envoy Sidecar）按比例灰度开启，监控连接建立失败率与 `SYN-ACK` 后至收到 `ServerHello` 的超时率；② 一旦发现某办公分支或专线出向连接在首包大于 `1460 B` 时超时率上升，用 `openssl s_client` 分别以 `-groups X25519MLKEM768` 与 `-groups X25519` 对同一目标复测——若只有混合组卡死、纯经典组正常，基本可判定链路上有处理不了跨段 `ClientHello` 的中间件（`s_client` 没有 `-padding` 选项，`-record_padding` 只填充加密后的记录，撑不大明文 `ClientHello`），推动网络团队升级固件（Chrome 在多年低比例实验期间一直在联系不兼容产品的厂商修复 [[24]](https://blog.cloudflare.com/pq-2024/)）；③ 网关侧将 `groups` 顺序配置为 `X25519MLKEM768:X25519:P-256`，保证老旧客户端零感知兼容协商回 `X25519`，绝不因强推新原语引发可用性事故。
 
 ---
 
 ## 第 5 章 · 密码工程故障复盘：四次边界失守案例
 
-> 说明：本章 5.1–5.4 均为公开披露的安全漏洞、研究报告或现网排障报告，细节以引用原文为准。
+复盘 `2008.05` 至 `2024.08` 十六年间的四类真实公开密码事故，没有一起是数学原语被正面攻破，全栽在随机源与网络分片边界上。
 
-复盘 `2008.05` 至 `2024.08` 十八年间的四类真实公开密码事故，没有一起是数学原语被正面攻破，全栽在随机源与网络分片边界上。
+![十六年间四类公开密码事故，全栽在随机源与分片边界上](assets/01-crypto-primitives-pitfalls/fig-09.svg)
 
-![十八年间四类公开密码事故，全栽在随机源与分片边界上](assets/01-crypto-primitives-pitfalls/fig-09.svg)
-
-### 5.1 `2008.05` Debian OpenSSL 可预测随机数灾难（`CVE-2008-0166`）
+### 5.1 【厂商公告】`2008.05` Debian OpenSSL 可预测随机数灾难（`CVE-2008-0166`）
 
 2006 年 9 月至 `2008.05` 潜伏 `20` 个月后披露（`DSA-1571-1` [[11]](https://security-tracker.debian.org/tracker/CVE-2008-0166)）。Debian 维护者为消除 Valgrind 与 Purify 的“读取未初始化内存”告警，误注释掉 `crypto/rand/md_rand.c` 中把 `/dev/urandom` 种子混入内部池的 `MD_Update()` 调用，导致随机池唯一可变输入退化为 15 位进程号 `getpid()`，全球每种位宽仅剩 `32,768` 把可能私钥。攻击者数小时内即可枚举全量 SSH/TLS 私钥字典。教训：切勿私自裁剪密码库熵池代码，用户态应直接透传内核 `getrandom(0)`。
 
-### 5.2 `2010.12` Sony PlayStation 3 固件签名主私钥提取事件
+### 5.2 【公开事件·审计报告】`2010.12` Sony PlayStation 3 固件签名主私钥提取事件
 
-`2010.12` 第 27 届混沌通信大会（27C3）上，`fail0verflow` 展示了对 PS3 引导加载器签名体系的完整破解 [[18]](https://fahrplan.events.ccc.de/congress/2010/Fahrplan/events/4087.en.html)。Sony 在 `ECDSA` 签名实现中将临时随机数 $`k`$ 写死为全局静态常数，研究团队仅凭两份公开官方固件中相等的签名 `r` 段，代入第 3.2 节消元式瞬间算出烧死在芯片信任根中的主私钥。教训：签名实现应统一开启 `RFC 6979` 或改用 `Ed25519`。
+`2010.12` 第 27 届混沌通信大会（27C3）上，`fail0verflow` 展示了对 PS3 引导加载器签名体系的完整破解 [[18]](https://fahrplan.events.ccc.de/congress/2010/Fahrplan/events/4087.en.html)。Sony 在 `ECDSA` 签名实现中将临时随机数 $`k`$ 写死为全局静态常数，研究团队凭两份官方签名中相等的 `r` 段，代入第 3.2 节消元式算出 Sony 的签名私钥（主机里只存对应的公钥，私钥并不在芯片上），从而可以给自制程序签名。教训：签名实现应统一开启 `RFC 6979` 或改用 `Ed25519`。
 
-### 5.3 `2012–2013` 全网早启动弱密钥与 Android 热钱包 `ECDSA` 碰撞
+### 5.3 【公开事件·审计报告】+【厂商公告】`2012–2013` 全网早启动弱密钥与 Android 热钱包 `ECDSA` 碰撞
 
-2012 年 Heninger [[12]](https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/heninger) 与 Lenstra [[13]](https://eprint.iacr.org/2012/064) 实测约 `0.5%` 公网设备因早启动读未就绪 `/dev/urandom` 产生共享素因子的弱 `RSA` 证书；2013 年 8 月 Android 4.1–4.3 的 Harmony `SHA1PRNG` 因缓冲区指针缺陷引发多款比特币热钱包生成重复 `ECDSA` 随机数 $`k`$，链上公开交易出现相同 `r` 值后私钥在一秒内被套利脚本反解洗劫 [[19]](https://android-developers.googleblog.com/2013/08/some-securerandom-thoughts.html)。教训：冷启动建钥应走阻塞式 `getrandom(0)`，切勿在业务层手调 `setSeed()`。
+2012 年 Heninger [[12]](https://www.usenix.org/conference/usenixsecurity12/technical-sessions/presentation/heninger) 与 Lenstra [[13]](https://eprint.iacr.org/2012/064) 分别测得约 `0.50%` 的 TLS 主机（Heninger 等，主因是设备早启动读未就绪 `/dev/urandom`）与约千分之二的 `RSA` 模数（Lenstra 等）因共享素因子可被分解；2013 年 8 月，Android 安全团队调查一起比特币交易被盗事件后确认：用 JCA 做密钥生成、签名或随机数生成的应用，可能因底层 PRNG 初始化不当拿不到密码学强度的随机值，多款比特币应用已于 8 月 11 日更新；只在 Android 4.4 及以上运行的应用不受影响 [[19]](https://android-developers.googleblog.com/2013/08/some-securerandom-thoughts.html)。教训：冷启动建钥应走阻塞式 `getrandom(0)`，切勿在业务层手调 `setSeed()`。
 
-### 5.4 `2023–2024` Chrome / Cloudflare 后量子握手中间件断流与 `2024.08` 标准落地
+### 5.4 【公开事故】`2018–2024` Chrome / Cloudflare 后量子握手中间件断流与 `2024.08` 标准落地
 
-`2023–2024` 年 Chrome 与 Cloudflare 灰度后量子混合协商至 `2024.08` NIST `FIPS 203/204` 正式发布期间，携带 `1216 B` 公钥的 `ClientHello` 涨超 `1460 B` 跨入第 2 个 TCP 段，触发多款企业防火墙丢包断流 [[24]](https://blog.cloudflare.com/pq-2024/)。双方通过提供过渡策略开关、双路对比拨测与推动厂商升级跨包重组补丁，最终实现 `X25519MLKEM768` 默认平滑落地。教训：任何改变报文包长的密码升级都应配备灰度降级开关与分片兼容性拨测。
+Cloudflare 与 Google 在 2018 年的联合实验中，混合密钥份额（NTRU-HRSS，尺寸与 ML-KEM 相近）让 `ClientHello` 装不进单个数据包，一小部分客户端连接被默认 `ClientHello` 只占一个包的中间件、负载均衡器等软件打断；此后 Chrome 以很低比例持续实验并联系不兼容厂商，到 2024 年 3 月才为 10% 用户开启（部署的是 Kyber 预备版）；Cloudflare 测客户源站时快路径约 0.34% 连接失败，多数源于服务端没有正确实现 HelloRetryRequest [[24]](https://blog.cloudflare.com/pq-2024/)。`2024.08` NIST 正式发布 `FIPS 203/204`，最终版混合组 `X25519MLKEM768`（`0x11EC`）由 IETF 草案定义 [[23]](https://datatracker.ietf.org/doc/html/draft-ietf-tls-ecdhe-mlkem)。教训：任何改变报文包长的密码升级都应配备灰度降级开关与分片兼容性拨测。
 
 ---
 
@@ -364,11 +362,11 @@ $ sudo tcpdump -ni eth0 -c 12 'tcp port 443 and host 104.16.132.229'
 上线新加密服务、做季度安全架构评审或排查疑似弱随机与握手丢包故障时，按顺序执行以下 12 项量化检查（每项均给出只读核验命令、硬性阈值与修复动作）：
 
 - [ ] **1. 禁用非 AEAD 对称密码模式**：扫描代码库与网关配置中残留的 `AES-CBC`、`AES-ECB`、`3DES`、`RC4` 调用（如 `rg -i 'aes-(128|256)-(cbc|ecb)|des-ede3' .`）；判定阈值为新建服务非 AEAD 调用数 `= 0`；存量系统统一迁移至 `AES-256-GCM`、`ChaCha20-Poly1305` 或 `AES-256-GCM-SIV`，并将租户 ID / 记录主键绑定进 `AAD`。
-- [ ] **2. 审计 `96-bit` 随机 Nonce 的密钥轮换水位**：核查所有使用随机 Nonce 驱动 `AES-GCM` 的数据加密密钥（DEK）累计调用量；判定阈值为单颗密钥生命周期内加密次数严格 `< 2^32`（`4,294,967,296` 次，碰撞概率 `< 1.164e-10`），且单密钥累计加密明文 `< 64 GiB`；超出或无法统计时，立即切换信封加密按 `5 min` / 每百万次轮换 DEK，或改用 `AES-256-GCM-SIV` / `XChaCha20-Poly1305`（`192-bit` Nonce）。
+- [ ] **2. 审计 `96-bit` 随机 Nonce 的密钥轮换水位**：核查所有使用随机 Nonce 驱动 `AES-GCM` 的数据加密密钥（DEK）累计调用量；判定阈值为单颗密钥生命周期内加密次数严格 `< 2^32`（`4,294,967,296` 次，碰撞概率 `< 1.164e-10`），且单次加密的明文 `< 64 GiB`（SP 800-38D 单次调用上限 $`2^{39}-256`$ bit）；超出或无法统计时，立即切换信封加密按 `5 min` / 每百万次轮换 DEK，或改用 `AES-256-GCM-SIV` / `XChaCha20-Poly1305`（`192-bit` Nonce）。
 - [ ] **3. 验证宿主机与容器 CPU 硬件加密指令集透传**：在生产节点执行 `lscpu | grep -oE '\b(aes|pclmulqdq|pmull)\b'` 与 `openssl speed -evp aes-256-gcm`；判定阈值为硬件特性标志非空且 `16 KiB` 块单核吞吐 `> 2.0 GB/s`（约 `0.6–1.5 cpb`）；若不达标，修复 KVM CPU model 为 `host-passthrough` 或在无硬件加速的边缘设备上优先配置 `ChaCha20-Poly1305`。
-- [ ] **4. 确认内核 CSPRNG 就绪且无早启动抢读告警**：执行 `cat /proc/sys/kernel/random/entropy_avail` 与 `dmesg | grep -i 'urandom_read'`；判定阈值为可用熵值 `>= 256` 且无服务在 `crng init done` 之前生成长期密钥；对无盘嵌入式或极简容器节点，开启 `CONFIG_RANDOM_TRUST_CPU`（异或混入）或挂载宿主机 `virtio-rng`。
-- [ ] **5. 清理阻塞式 `/dev/random` 导致的冷启动自锁配置**：检查 JVM 参数与容器环境变量（`java -XshowSettings:properties -version 2>&1 | grep securerandom.source`）；判定阈值为生产容器内直接阻塞读 `/dev/random` 配置数 `= 0`；统一改为 `file:/dev/urandom`（底层走已就绪 `ChaCha20` 池）或语言原生 `getrandom(0)` 接口。
-- [ ] **6. 验收虚拟机快照克隆与微虚机恢复的熵池重混机制**：在云模板虚机中检查 `ls /sys/bus/acpi/devices/QEMUVGID:* /sys/devices/platform/vmgenid*`；判定阈值为启用热快照克隆的集群 100% 暴露 `16 B` `vmgenid` 设备，无 ACPI 的 Firecracker 微虚机在 `Restore` 钩子中强制通过 `RNDADDENTROPY` 注入 `>= 32 B` 宿主机随机种子并调用应用层 `RAND_poll()`。
+- [ ] **4. 确认内核 CSPRNG 就绪且无早启动抢读告警**：执行 `cat /proc/sys/kernel/random/entropy_avail` 与 `dmesg | grep -i 'urandom_read'`；判定阈值为可用熵值 `>= 256` 且无服务在 `crng init done` 之前生成长期密钥；对无盘嵌入式或极简容器节点，确认没有用启动参数 `random.trust_cpu=off` 关掉对 CPU 随机源的信任（较新内核已删除 `CONFIG_RANDOM_TRUST_CPU`、默认信任，CPU 随机数经哈希混入而非异或）或挂载宿主机 `virtio-rng`。
+- [ ] **5. 清理阻塞式 `/dev/random` 导致的冷启动自锁配置**：检查 JVM 参数与容器环境变量（新版 JDK 用 `java -XshowSettings:security:properties -version 2>&1 | grep securerandom.source`；旧版直接查 `$JAVA_HOME/conf/security/java.security` 与启动参数 `-Djava.security.egd`）；判定阈值为生产容器内直接阻塞读 `/dev/random` 配置数 `= 0`；统一改为 `file:/dev/urandom`（底层走已就绪 `ChaCha20` 池）或语言原生 `getrandom(0)` 接口。
+- [ ] **6. 验收虚拟机快照克隆与微虚机恢复的熵池重混机制**：在云模板虚机中检查 `ls /sys/bus/acpi/devices/QEMUVGID:* /sys/devices/platform/vmgenid*`；判定阈值为启用热快照克隆的集群 100% 暴露 `16 B` `vmgenid` 设备，Firecracker 1.8.0 起已在 x86_64 提供 ACPI 与 VMGenID 设备；客户机内核早于 5.18、或要消除 VMGenID 通知送达前的竞态窗口时，仍须在恢复后、业务代码运行前通过 `RNDADDENTROPY` 注入 `>= 32 B` 宿主机随机种子并 `RNDRESEEDCRNG`，再调用应用层 `RAND_poll()`。
 - [ ] **7. 审计机器 API Token、会话密钥与盐值的真实比特熵**：使用 `python3 tools/arith.py entropy <L> <Alphabet> 1e12` 核算各类自动签发凭据；判定阈值为所有机器对机器密钥、Webhook 签名密钥与会话 ID 熵度 `>= 128 bits`（Base64URL 编码长度 `>= 22` 字符，推荐 `32` 字符即 `192 bits`），切勿使用时间戳、`UUIDv1` 或 `math/rand` 充当安全凭据。
 - [ ] **8. 强制非对称签名启用确定性 Nonce**：排查内部 CA、JWT 签发服务、区块链/清结算签名组件与固件签名工具链的签名算法；判定阈值为裸随机 $`k`$ 的 `ECDSA` 实现数 `= 0`；新建系统默认采用 `Ed25519`（公钥 `32 B`、签名 `64 B`），存量 `ECDSA P-256` 需确认底层密码库已开启 `RFC 6979` 确定性派生。
 - [ ] **9. 淘汰弱哈希与过短非对称密钥**：扫描全网证书、SSH `authorized_keys` 与代码库中的 `MD5`、`SHA-1`、`RSA-1024`、`DSA`；判定阈值为安全校验与签名链路中上述弱算法占比 `= 0%`，`RSA` 存量密钥最低 `>= 2048-bit`（有效期跨 2030 年的根证书 `>= 3072-bit` 或 `ECDSA P-384` / `Ed25519`），口令存储一律使用带内存硬度的 `Argon2id`（杜绝裸 `SHA-256`）。
@@ -413,7 +411,7 @@ $ sudo tcpdump -ni eth0 -c 12 'tcp port 443 and host 104.16.132.229'
 
 [13] Arjen K. Lenstra, James P. Hughes, Maxime Augier, Joppe W. Bos, Thorsten Kleinjung, Christophe Wachter. *Ron was wrong, Whit is right*, IACR Cryptology ePrint Archive 2012/064 (2012) [https://eprint.iacr.org/2012/064](https://eprint.iacr.org/2012/064)
 
-[14] Elaine Barker, Lily Chen, Allen Roginsky, Apostol Vassilev, Richard Davis. *NIST FIPS 186-5: Digital Signature Standard (DSS)* (2023) [https://csrc.nist.gov/pubs/fips/186-5/final](https://csrc.nist.gov/pubs/fips/186-5/final)
+[14] National Institute of Standards and Technology. *NIST FIPS 186-5: Digital Signature Standard (DSS)* (2023) [https://csrc.nist.gov/pubs/fips/186-5/final](https://csrc.nist.gov/pubs/fips/186-5/final)
 
 [15] Thomas Pornin. *RFC 6979: Deterministic Usage of the Digital Signature Algorithm (DSA) and Elliptic Curve Digital Signature Algorithm (ECDSA)* (2013) [https://datatracker.ietf.org/doc/html/rfc6979](https://datatracker.ietf.org/doc/html/rfc6979)
 
@@ -431,7 +429,7 @@ $ sudo tcpdump -ni eth0 -c 12 'tcp port 443 and host 104.16.132.229'
 
 [22] National Institute of Standards and Technology. *NIST FIPS 204: Module-Lattice-Based Digital Signature Standard (ML-DSA)* (2024) [https://csrc.nist.gov/pubs/fips/204/final](https://csrc.nist.gov/pubs/fips/204/final)
 
-[23] Douglas Stebila, Scott Fluhrer, Shay Gueron. *draft-ietf-tls-ecdhe-mlkem: Hybrid key exchange in TLS 1.3* (2024) [https://datatracker.ietf.org/doc/html/draft-ietf-tls-ecdhe-mlkem](https://datatracker.ietf.org/doc/html/draft-ietf-tls-ecdhe-mlkem)
+[23] Kris Kwiatkowski, Panos Kampanakis, Bas Westerbaan, Douglas Stebila. *draft-ietf-tls-ecdhe-mlkem: Post-quantum hybrid ECDHE-MLKEM Key Agreement for TLSv1.3*（后发布为 RFC 10024） (2024) [https://datatracker.ietf.org/doc/html/draft-ietf-tls-ecdhe-mlkem](https://datatracker.ietf.org/doc/html/draft-ietf-tls-ecdhe-mlkem)
 
 [24] Bas Westerbaan. *The State of the Post-Quantum Internet*, Cloudflare Blog (2024) [https://blog.cloudflare.com/pq-2024/](https://blog.cloudflare.com/pq-2024/)
 
