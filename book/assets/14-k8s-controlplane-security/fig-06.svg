@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">KMS v2 较 v1 将冷启动解密峰值压低 3,600 倍</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对数坐标（3 台 API Server、12,000 个 Secret、10 s 冷加载算例）；v1 瞬间打穿 1,500 QPS 配额</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对数坐标（3 台 API Server、12,000 个 Secret、10 s 冷加载算例）；v1 瞬间打穿假设的 1,500 QPS 配额</text>
 <text x="249.8" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">无缓存直调 KMS（逐请求）</text>
 <rect x="263.8" y="146.4" width="896.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="263.8" y="146.4" width="546.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
@@ -24,6 +24,6 @@
 <text x="370" y="290.9" font-size="13" fill="#646A73">· 3 实例各持 1 个 Seed，占约 0.07%</text>
 <line x1="698.9" y1="140.4" x2="698.9" y2="228.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <line x1="698.9" y1="260.4" x2="698.9" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="698.9" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">常见单密钥配额 1,500 QPS</text>
+<text x="698.9" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">假设配额 1,500 QPS（示意）</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py kms_envelope 12000 36000 300 10 1500 复算结果</text>
 </svg>

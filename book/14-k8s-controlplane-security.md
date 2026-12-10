@@ -10,7 +10,7 @@
 
 1. **废除 `system:masters` 日常证书，人类与工作负载身份全部收敛进短周期可撤销令牌**：X.509 证书中的 `O = system:masters` 在鉴权链前端硬编码直接放行，无视 RBAC 且不支持 CRL/OCSP 吊销，外泄只能轮换集群 Root CA [[4]](https://kubernetes.io/docs/setup/best-practices/certificates/)；人类运维必须切至 `900 s–3,600 s` 的 OIDC 短令牌，Pod 全面启用 `3,600 s`（`2,880 s` 自动续期）且强绑 Pod UID 的 `TokenRequest` 投射卷 [[6]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/1205-bound-service-account-tokens)。
 2. **用 `Node` 鉴权图与 `NodeRestriction` 锁死失陷节点的横向爆炸半径**：单节点失陷后，`Node` 鉴权器实时校验 `Node → Pod → Secret` 内存引用图，仅允许读取本机已调度 Pod 关联的 `Secret`，跨节点机密一律返回 `403 Forbidden` [[9]](https://kubernetes.io/docs/reference/access-authn-authz/node/)；配合 `NodeRestriction` 禁改 `node-role.kubernetes.io/*` 标签，阻断诱骗高权 Pod 调度的提权路径 [[10]](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/#noderestriction)。
-3. **淘汰 `etcd` 明文落盘与 KMS v1 解密风暴，切换 KMS v2 单种子派生架构**：Base64 仅是可逆编码 [[13]](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)；KMS v1 逐对象解密在 `3` 台 API Server 冷加载 `12,000` 个 `Secret` 时会打出 `3,600 QPS`（占 `1,500 QPS` 配额 `240.0%`），而 KMS v2 用进程内 `256-bit` Seed DEK 经 `HKDF-SHA-256` 本地派生 `32 B` 子密钥，将 `3 s` 冷启动压至 `1 QPS`（占配额约 `0.07%`），峰值压低 `3,600` 倍 [[14]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/3299-kms-v2-improvements)。
+3. **淘汰 `etcd` 明文落盘与 KMS v1 解密风暴，切换 KMS v2 单种子派生架构**：Base64 仅是可逆编码 [[13]](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/)；KMS v1 逐对象解密在 `3` 台 API Server 冷加载 `12,000` 个 `Secret` 时会打出 `3,600 QPS`（是假设配额 `1,500 QPS` 的 `240.0%`），而 KMS v2 用进程内 `256-bit` Seed DEK 经 `HKDF-SHA-256` 本地派生 `32 B` 子密钥，将 `3 s` 冷启动压至 `1 QPS`（占配额约 `0.07%`），峰值压低 `3,600` 倍 [[14]](https://github.com/kubernetes/enhancements/tree/master/keps/sig-auth/3299-kms-v2-improvements)。
 4. **强制命名空间 `Restricted` 基线，并用 `IMDSv2`（`Hop Limit = 1`）加网络策略双锁元数据 SSRF**：内置 Pod Security Admission 零外部延迟拦截 `privileged`、`hostNetwork`、`hostPID` 与 `hostPath` 逃逸通道 [[18]](https://kubernetes.io/docs/concepts/security/pod-security-standards/)；宿主机切 `IMDSv2` 并将 IP 跳数上限设为 `1`（经容器路由减为 `0` 自动丢包），叠加 `NetworkPolicy` 封禁 `169.254.169.254/32` 根绝云凭据盗取 [[22]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)。
 
 ---
@@ -174,7 +174,7 @@ kubectl get clusterroles -o json | jq -r '
 2. **`HKDF-SHA-256` 逐写派生突破生日界**：若用单把 AES-256-GCM 密钥加 `96-bit` 随机 Nonce 直写，逼近 $`2^{32}`$ 次即触碰 NIST SP 800-38D 碰撞红线 [[16]](https://doi.org/10.6028/NIST.SP.800-38D)。KMS v2 每次写入结合随机盐经 RFC 5869 `HKDF-SHA-256` [[17]](https://datatracker.ietf.org/doc/html/rfc5869) 本地派生一次性 `32 B` 子密钥执行 `AES-256-GCM` 封装，以 `k8s:enc:kms:v2:<providerName>:` 前缀写入 `etcd` `db` 快照文件。
 3. **约 `60 s` 健康探活与零重启轮换**：`kube-apiserver` 在插件健康时约每分钟、不健康时每 `10 s` 调用一次插件 gRPC `Status` 核验远端 `key_id`；云端 KEK 轮换后自动切换新 Seed DEK，无需改 YAML 或重启控制面。
 
-设集群含 `3` 台 API Server、存量 `12,000` 个 `Secret`（无缓存直调峰值 `12,000 QPS`），单密钥常见配额 `1,500 QPS`。对比 KMS v1（`3 × 12,000 = 36,000` 次 DEK 解封，`10 s` 同步冷加载；`TTL = 300 s` 只是为折算稳态而设的假设，KMS v1 本身没有 DEK 有效期，而是每次写入新建 DEK、靠 `cachesize` 缓存已解封的 DEK）与 KMS v2（`3` 实例各持 `1` 个 Seed DEK，`3 s` 冷启动）：
+设集群含 `3` 台 API Server、存量 `12,000` 个 `Secret`（无缓存直调峰值 `12,000 QPS`），假设 KMS 侧给这把密钥的限流是 `1,500 QPS`（示意值：AWS KMS 对称加密操作共享区域配额，现行最低一档为 `10,000` 次/秒；自建 KMS 插件的上限取决于部署）。对比 KMS v1（`3 × 12,000 = 36,000` 次 DEK 解封，`10 s` 同步冷加载；`TTL = 300 s` 只是为折算稳态而设的假设，KMS v1 本身没有 DEK 有效期，而是每次写入新建 DEK、靠 `cachesize` 缓存已解封的 DEK）与 KMS v2（`3` 实例各持 `1` 个 Seed DEK，`3 s` 冷启动）：
 
 ```bash
 $ python3 tools/arith.py kms_envelope 12000 36000 300 10 1500
@@ -184,7 +184,7 @@ $ python3 tools/arith.py kms_envelope 12000 3 300 3 1500
 steady 0.01 QPS (1,200,000x lower), cold burst 1 QPS (0.1% quota)
 ```
 
-KMS v1 在 `10 s` 冷加载时打出 `3,600 QPS`（稳态 `120 QPS`），冲破 `1,500 QPS` 配额的 `240.0%` 触发限流死锁；切换 KMS v2 后，`3 s` 冷启动峰值降至 `1 QPS`（仅占约 `0.07%`），峰值压低 `3,600` 倍。
+KMS v1 在 `10 s` 冷加载时打出 `3,600 QPS`（稳态 `120 QPS`），达到假设配额 `1,500 QPS` 的 `240.0%` 触发限流死锁；切换 KMS v2 后，`3 s` 冷启动峰值降至 `1 QPS`（仅占约 `0.07%`），峰值压低 `3,600` 倍。
 
 ![KMS v2 较 v1 将冷启动解密峰值压低 3,600 倍](assets/14-k8s-controlplane-security/fig-06.svg)
 

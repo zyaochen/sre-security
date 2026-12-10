@@ -1,13 +1,13 @@
 {
   "type": "bars",
   "title": "KMS v2 较 v1 将冷启动解密峰值压低 3,600 倍",
-  "subtitle": "对数坐标（3 台 API Server、12,000 个 Secret、10 s 冷加载算例）；v1 瞬间打穿 1,500 QPS 配额",
+  "subtitle": "对数坐标（3 台 API Server、12,000 个 Secret、10 s 冷加载算例）；v1 瞬间打穿假设的 1,500 QPS 配额",
   "source": "来源：tools/arith.py kms_envelope 12000 36000 300 10 1500 复算结果",
   "log": true,
   "unit": " QPS",
   "ref": {
     "value": 1500,
-    "label": "常见单密钥配额 1,500 QPS"
+    "label": "假设配额 1,500 QPS（示意）"
   },
   "rows": [
     {
