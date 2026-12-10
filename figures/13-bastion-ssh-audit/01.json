@@ -20,7 +20,7 @@
         "跳板机 root 无视文件属主",
         "连入套接字请求代签握手挑战"
       ],
-      "metric": "< 5 ms",
+      "metric": "会话期内随时",
       "tone": "risk",
       "emph": true
     },

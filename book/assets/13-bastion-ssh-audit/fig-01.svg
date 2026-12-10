@@ -15,7 +15,7 @@
 <text x="525.8" y="158.5" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">2</text>
 <text x="365.1" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">失陷跳板机</text>
 <text x="365.1" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">窃权</text>
-<text x="365.1" y="233.1" font-size="26" fill="#D83931" font-weight="bold">＜ 5 ms</text>
+<text x="365.1" y="233.1" font-size="26" fill="#D83931" font-weight="bold">会话期内随时</text>
 <text x="365.1" y="265.9" font-size="14" fill="#646A73">跳板机 root 无视文件</text>
 <text x="365.1" y="287.9" font-size="14" fill="#646A73">属主</text>
 <text x="365.1" y="309.9" font-size="14" fill="#646A73">连入套接字请求代签握</text>
