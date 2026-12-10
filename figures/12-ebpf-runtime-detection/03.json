@@ -1,8 +1,8 @@
 {
   "type": "sequence",
   "title": "系统调用入口读用户态指针会被并发线程掉包绕过",
-  "subtitle": "Phantom / Rexoit 类 TOCTOU 攻击时序：探针读取与内核实际消费之间共享同一块可写用户态虚拟内存",
-  "source": "来源：USENIX Security 2021 (Phantom) 与 USENIX Security 2023 (Rexoit)",
+  "subtitle": "Phantom Attack 类 TOCTOU 攻击时序：探针读取与内核实际消费之间共享同一块可写用户态虚拟内存",
+  "source": "来源：Phantom Attack（Rex Guo、Junyuan Zeng，DEF CON 29 / DEF CON 30）",
   "actors": [
     "主调用线程 T1",
     "并发篡改线程 T2",

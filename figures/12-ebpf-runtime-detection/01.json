@@ -2,7 +2,7 @@
   "type": "compare",
   "title": "内核模块崩溃宿主而系统调用钩子存在指针竞态窗口",
   "subtitle": "三代 Linux 主机运行时安全底座的故障隔离边界与抗绕过能力对比；✓ 为现代内核推荐方案",
-  "source": "来源：Linux Kernel BPF 文档、USENIX Security 2021/2023 与 CrowdStrike 事故复盘",
+  "source": "来源：Linux Kernel BPF 文档、Phantom Attack（DEF CON 29/30）与 CrowdStrike 事故复盘",
   "cards": [
     {
       "title": "传统内核模块 LKM",
