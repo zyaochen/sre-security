@@ -26,13 +26,13 @@
       "label": "KMS v1 稳态（TTL = 300 s）",
       "value": 120,
       "tone": "contrast",
-      "note": "每对象独立 DEK 周期刷新"
+      "note": "按 300 s 折算的假设稳态"
     },
     {
       "label": "KMS v2 3 s 冷启动峰值",
       "value": 1,
       "tone": "good",
-      "note": "3 实例共享单 Seed 占 0.1%"
+      "note": "3 实例各持 1 个 Seed，占约 0.07%"
     }
   ]
 }
