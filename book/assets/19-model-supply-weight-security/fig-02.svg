@@ -26,8 +26,8 @@
 <text x="58" y="196.9" font-size="14" fill="#1F2329">字节码反序</text>
 <text x="58" y="218.9" font-size="14" fill="#1F2329">列化</text>
 <text x="208.4" y="207.9" font-size="14" fill="#1F2329">torch.load / joblib</text>
-<text x="458.6" y="196.9" font-size="14" fill="#D83931" font-weight="bold">NullifAI /</text>
-<text x="458.6" y="218.9" font-size="14" fill="#D83931" font-weight="bold">CVE-2024-3660</text>
+<text x="458.6" y="196.9" font-size="14" fill="#D83931" font-weight="bold">nullifAI（Picklescan 绕</text>
+<text x="458.6" y="218.9" font-size="14" fill="#D83931" font-weight="bold">过）</text>
 <text x="719.9" y="207.9" font-size="14" fill="#1F2329">加载瞬间执行任意指令</text>
 <text x="949.2" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">强制切 safetensors</text>
 <text x="58" y="258.9" font-size="14" fill="#1F2329">C++ 解析器</text>

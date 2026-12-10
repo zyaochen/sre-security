@@ -1,7 +1,7 @@
 {
   "type": "flow",
   "title": "Pickle 反序列化本质是栈式字节码虚拟机直接调系统调用",
-  "subtitle": "torch.load 默认 weights_only=False 解包 data.pkl，未读完张量已执行任意系统命令",
+  "subtitle": "torch.load(weights_only=False)（PyTorch 2.6 前的默认）解包 data.pkl，未读完张量已执行任意系统命令",
   "source": "来源：CPython pickle.py 栈式虚拟机规范与 PyTorch 序列化架构",
   "direction": "right",
   "numbered": true,
@@ -20,7 +20,7 @@
     },
     {
       "title": "REDUCE 触发",
-      "lines": ["操作码 0x52 弹出参数元组", "调用 __reduce__ 钩子函数"],
+      "lines": ["操作码 0x52 弹出参数元组", "调用 __reduce__ 指定的函数"],
       "metric": "RCE 爆发点",
       "tone": "risk",
       "emph": true

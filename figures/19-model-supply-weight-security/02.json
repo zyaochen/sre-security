@@ -14,7 +14,7 @@
     [
       "字节码反序列化",
       "torch.load / joblib",
-      { "text": "NullifAI / CVE-2024-3660", "tone": "risk" },
+      { "text": "nullifAI（Picklescan 绕过）", "tone": "risk" },
       "加载瞬间执行任意指令",
       { "text": "强制切 safetensors", "tone": "good", "bold": true }
     ],

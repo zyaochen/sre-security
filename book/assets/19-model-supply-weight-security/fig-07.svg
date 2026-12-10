@@ -1,42 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
-<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Ray 8265 端口默认免密让单点暴露演变为整群沦陷</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">ShadowRay (CVE-2023-48022) 攻击链：免密 Job API 直调全集群 GPU 节点，必须网关鉴权加网络封锁</text>
-<text x="180" y="147.8" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">暴露入口</text>
-<text x="600" y="147.8" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">训练编排控制面</text>
-<text x="1020" y="147.8" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">GPU 算力与资产</text>
-<polyline points="294,195.3 476,195.3" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="476,189.3 486,195.3 476,201.3" fill="#8F959E"/>
-<polyline points="294,316.3 476,316.3" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
-<polygon points="476,310.3 486,316.3 476,322.3" fill="#8F959E"/>
-<polyline points="714,195.3 896,195.3" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="896,189.3 906,195.3 896,201.3" fill="#8F959E"/>
-<polyline points="1020,231.8 1020,269.8" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="1014,269.8 1020,279.8 1026,269.8" fill="#8F959E"/>
-<polyline points="600,279.8 600,241.8" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
-<polygon points="594,241.8 600,231.8 606,241.8" fill="#8F959E"/>
-<rect x="70" y="162.8" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
-<text x="180" y="190.7" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">未授权调用方</text>
-<text x="180" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">公网扫描或 SSRF 跳板</text>
-<rect x="70" y="283.8" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
-<text x="180" y="311.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OIDC 鉴权网关</text>
-<text x="180" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">强制 mTLS 与细粒度 RBAC</text>
-<rect x="490" y="162.8" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
-<text x="600" y="190.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Ray Head 8265</text>
-<text x="600" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">POST /api/jobs/ 默认无认证</text>
-<rect x="490" y="283.8" width="220" height="65" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
-<text x="600" y="311.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NetworkPolicy</text>
-<text x="600" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">封锁 8265/10001/6379 端口</text>
-<rect x="910" y="162.8" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
-<text x="1020" y="190.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GPU Worker 池</text>
-<text x="1020" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">执行恶意脚本窃取显存分片</text>
-<rect x="910" y="283.8" width="220" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
-<text x="1020" y="311.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">权重与 KMS 凭据</text>
-<text x="1020" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">环境变量与挂载卷被横向搜刮</text>
-<text x="385" y="186.3" font-size="12" fill="#646A73" text-anchor="middle">免密投递恶意 Job</text>
-<text x="805" y="186.3" font-size="12" fill="#646A73" text-anchor="middle">全集群广播执行</text>
-<text x="1028" y="254.8" font-size="12" fill="#646A73">盗取分片与密钥</text>
-<text x="385" y="307.3" font-size="12" fill="#646A73" text-anchor="middle">仅放行已认证流量</text>
-<text x="608" y="264.8" font-size="12" fill="#646A73">阻断旁路直连</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Oligo ShadowRay 披露报告与 KubeRay 安全加固规范</text>
+<text x="180" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">暴露入口</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">训练编排控制面</text>
+<text x="1020" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">GPU 算力与资产</text>
+<polyline points="294,200 476,200" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="476,194 486,200 476,206" fill="#8F959E"/>
+<polyline points="294,340 476,340" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="476,334 486,340 476,346" fill="#8F959E"/>
+<polyline points="714,200 896,200" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="896,194 906,200 896,206" fill="#8F959E"/>
+<polyline points="1020,246 1020,284" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1014,284 1020,294 1026,284" fill="#8F959E"/>
+<polyline points="600,294 600,256" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="594,256 600,246 606,256" fill="#8F959E"/>
+<rect x="70" y="158" width="220" height="84" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="180" y="195.4" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">未授权调用方</text>
+<text x="180" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">公网扫描或 SSRF 跳板</text>
+<rect x="70" y="298" width="220" height="84" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="180" y="335.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">OIDC 鉴权网关</text>
+<text x="180" y="355.2" font-size="12" fill="#646A73" text-anchor="middle">强制 mTLS 与细粒度 RBAC</text>
+<rect x="490" y="158" width="220" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Ray Head 8265</text>
+<text x="600" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">Jobs API 在 Ray 2.61 前默认无</text>
+<text x="600" y="224.7" font-size="12" fill="#646A73" text-anchor="middle">认证</text>
+<rect x="490" y="298" width="220" height="84" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="node"/>
+<text x="600" y="335.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">NetworkPolicy</text>
+<text x="600" y="355.2" font-size="12" fill="#646A73" text-anchor="middle">封锁 8265/10001/6379 端口</text>
+<rect x="910" y="158" width="220" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="195.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">GPU Worker 池</text>
+<text x="1020" y="215.2" font-size="12" fill="#646A73" text-anchor="middle">执行恶意脚本窃取显存分片</text>
+<rect x="910" y="298" width="220" height="84" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="1020" y="335.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">权重与 KMS 凭据</text>
+<text x="1020" y="355.2" font-size="12" fill="#646A73" text-anchor="middle">环境变量与挂载卷被横向搜刮</text>
+<text x="385" y="191" font-size="12" fill="#646A73" text-anchor="middle">免密投递恶意 Job</text>
+<text x="805" y="191" font-size="12" fill="#646A73" text-anchor="middle">全集群广播执行</text>
+<text x="1028" y="269" font-size="12" fill="#646A73">盗取分片与密钥</text>
+<text x="385" y="331" font-size="12" fill="#646A73" text-anchor="middle">仅放行已认证流量</text>
+<text x="608" y="279" font-size="12" fill="#646A73">阻断旁路直连</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Oligo ShadowRay 披露报告与 KubeRay 安全加固规范</text>
 </svg>
