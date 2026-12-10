@@ -14,7 +14,7 @@
 <text x="377.3" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">冷缓存阻塞拉取</text>
 <line x1="60" y1="293" x2="377.3" y2="293" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="317" font-size="14" fill="#646A73">单次体积</text>
-<text x="377.3" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">5–80 MiB 列表</text>
+<text x="377.3" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">中位 51 KB · 最大 76 MB</text>
 <line x1="60" y1="331" x2="377.3" y2="331" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="355" font-size="14" fill="#646A73">隐私暴露</text>
 <text x="377.3" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">不暴露目标域名</text>
