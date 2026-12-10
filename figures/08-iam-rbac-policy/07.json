@@ -2,7 +2,7 @@
   "type": "table",
   "title": "本地策略包内存求值将六跳鉴权延迟压至 2.1 ms",
   "subtitle": "20,000 QPS 节点流量与 6 跳微服务调用链下三种策略决策点（PDP）部署形态对比",
-  "source": "来源：CNCF OPA 性能基准、AWS Cedar (OOPSLA 2024) 与 tools/arith.py 复算",
+  "source": "来源：本文第 4 章示意预算值与 tools/arith.py 复算（Cedar 论文实测中位 4–11 μs、p99 < 20 μs）",
   "columns": [
     "PDP 部署形态",
     "单跳 p99 延迟",
