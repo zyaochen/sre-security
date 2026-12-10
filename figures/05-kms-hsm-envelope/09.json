@@ -1,7 +1,7 @@
 {
   "type": "tree",
   "title": "线上解密报错先看错误码分流限流退避与破窗切换",
-  "subtitle": "严禁对权限与密文校验错误盲目重试；遇到 429 限流立即拉长缓存软 TTL，区域断连在 15 s 内切副本密钥",
+  "subtitle": "严禁对权限与密文校验错误盲目重试；遇到 ThrottlingException 限流立即拉长缓存软 TTL，区域断连在 15 s 内切副本密钥",
   "source": "来源：本书第 6 章 KMS 应急排障 Runbook",
   "root": {
     "label": "KMS 解密异常告警",
@@ -9,8 +9,8 @@
     "tone": "main",
     "children": [
       {
-        "label": "Throttling / HTTP 429",
-        "sub": "触碰 1,500–50,000 QPS 配额",
+        "label": "ThrottlingException（HTTP 400）",
+        "sub": "触碰账户区域共享配额",
         "tone": "contrast",
         "children": [
           { "label": "拉长 DEK 软过期窗口", "sub": "300 s 临时扩至 3,600 s" },

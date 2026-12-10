@@ -27,9 +27,9 @@
     ],
     [
       { "text": "Level 3", "bold": true },
-      { "text": "开盖探针触发 1 ms 内擦零", "tone": "good", "bold": true },
+      { "text": "开盖触发防篡改擦零", "tone": "good", "bold": true },
       { "text": "严禁明文离开 HSM", "tone": "good", "bold": true },
-      { "text": "基于身份硬件 MFA", "tone": "main" },
+      { "text": "基于身份认证", "tone": "main" },
       "云 KMS 后端 / PCIe HSM"
     ],
     [
