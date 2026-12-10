@@ -1,6 +1,6 @@
 # SEC-22｜索引｜安全工程算术速查：七组公式、适用条件与复算脚本
 
-> **一句话**：多数安全引发的线上故障并非死于零日密码破译，而是死于把 `64-bit` 随机 IV 当 `96-bit` 用、忽略 `4000` 实例冷启动在 `2 s` 内击穿云 KMS `1500 QPS` 配额、在 `1e-6` 基率下被日均 `10,000.0` 条误报淹没，或让 `4` 个串联 `Fail` 准入超时 `10 s` 积压 `500` 请求锁死 API Server；将全书 `20` 条算式与失效边界固化为 `tools/arith.py`，才能十分钟完成可复核的安全容量核算。
+> **一句话**：不少安全引发的线上故障不是因为零日密码破译，而是因为把 `64-bit` 随机 IV 当 `96-bit` 用、忽略 `4000` 实例冷启动在 `2 s` 内击穿 `1500 QPS` 的 KMS 配额预算（本书算例假设）、在 `1e-6` 基率下被日均 `10,000.0` 条误报淹没，或让 `4` 个串联 `Fail` 准入超时 `10 s` 积压 `500` 请求锁死 API Server；将全书 `20` 条算式与失效边界固化为 `tools/arith.py`，才能十分钟完成可复核的安全容量核算。
 >
 > 🎯 **这篇文档解决什么问题**：安全架构评审与复盘高频踩中四类盲区——「密码与证书上线后 CPU 飙升或限流锁死（漏算后量子分片、OCSP 穿透与 KMS 冷启尖峰）」、「切短周期凭据后控制面与数据库雪崩（忽视 SPIRE 齐发重签与 Vault `max_ttl` 角色 DDL）」、「检测与审计拖垮节点或撑爆存储（误判贝叶斯基率、eBPF 预算与 WORM 容量）」、「准入、WAF 正则与 AI 护栏反噬可用性（漏算串联折损、ReDoS 回溯、GPU TEE 弹跳与长文本占槽）」。本篇收拢 `SEC-01`–`SEC-20` 定量模型，浓缩为七组公式与耗时速查表。
 >
@@ -9,9 +9,9 @@
 ## 导读 · 先给结论
 
 - **脱离适用前提套安全公式比不估算更危险**。生日界要求 CSPRNG 均匀随机，快照克隆复用种子则首包即 `100%` 碰撞；日均 `1e8` 事件、基率 $`p = 10^{-6}`$ 时，即便 `TPR=99%`、`FPR=0.01%`，贝叶斯 `PPV` 也仅 `0.98%`。
-- **稳态均值掩盖不了冷启动、断连重签与硬上限引发的数十倍尖峰**。缓存 `300 s` DEK 将 `500,000 op/s` 对 KMS 的稳态调用压至 `13.33 QPS`（降 `37,500` 倍），但 `4000` 实例 `2 s` 冷启动会打出 `2000 QPS`（占 `1500 QPS` 配额 `133.3%`）；`50k` Pod 续签 `3600 s` SVID 稳态仅 `27.78 sign/s`，`30 s` 同步重签飙至 `1666.7 sign/s`。
-- **密钥强度按 `bit` 指数计，内存用二进制 `KiB/MiB/GiB`（$`2^{10}`$），链路与归档用十进制 `Mbps/GB/TB`（$`10^9`$）**。`50,000 ev/s`、`600 B` 审计流 `5x` 压缩留存 `180` 天为 `93.31 TB`（二进制 `84.87 TiB`）；`64 MiB` 张量经 `56 GB/s` 裸传需 `1.198 ms`，叠 `14 GB/s` GPU TEE 弹跳则升至 `6.027 ms`（慢 `5.03x`）。
-- **安全控制面串联越多、超时越长，自锁风险呈乘积放大**。`4` 个 `99.9%` 的 `Fail` Webhook 串联后可用性跌至 `99.6006%`；挂死 `10 s` 在 `50 QPS` 下积压 `500` 请求，将 API Server `200` 并发池打到 `250.0%`。
+- **稳态均值掩盖不了冷启动、断连重签与硬上限引发的数十倍尖峰**。缓存 `300 s` DEK 将 `500,000 op/s` 对 KMS 的稳态调用压至 `13.33 QPS`（降 `37,500` 倍），但 `4000` 实例 `2 s` 冷启动会打出 `2000 QPS`（占假设的 `1500 QPS` 单密钥池预算 `133.3%`）；`50k` Pod 续签 `3600 s` SVID 稳态仅 `27.78 sign/s`，`30 s` 同步重签飙至 `1666.7 sign/s`。
+- **密钥强度按 `bit` 指数计，内存用二进制 `KiB/MiB/GiB`（$`2^{10}`$），链路与归档用十进制 `Mbps/GB/TB`（$`10^9`$）**。`50,000 ev/s`、`600 B` 审计流 `5x` 压缩留存 `180` 天为 `93.31 TB`（二进制 `84.87 TiB`）；`64 MiB` 张量经 `56 GB/s` 裸传需 `1.198 ms`，按示意参数 `14 GB/s` 叠 GPU TEE 弹跳则升至 `6.027 ms`（慢 `5.03x`；NVIDIA 白皮书给的 H100 加密受限带宽约 `4 GB/s`，按它算约 `18.0 ms`）。
+- **安全控制面串联越多、超时越长，自锁风险呈乘积放大**。`4` 个 `99.9%` 的 `Fail` Webhook 串联后可用性跌至 `99.6006%`；挂死 `10 s` 在 `50 QPS` 下积压 `500` 请求，按未启用 APF 时的旧式 `200` 写并发上限估算达 `250.0%`（APF 默认开启时占满的是所属优先级的席位）。
 
 仓库内置 `tools/arith.py` 仅依赖标准库，`20` 个子命令路由如下：
 
@@ -23,15 +23,15 @@
 | 二 | `tls_cpu <conn> <us> <gbps> [cpb] [ghz]` | 握手核、AEAD 核、总核数 | 禁复用或 `RSA-4096` 核数暴涨 | [SEC-02](./02-tls-mtls-handshake.md) |
 | 二 | `cert_window <h> [frac] [ret_h] [skew]` | 续期点、余量 `h`、重试次数 | `47` 天证书重试窗口缩至 `62` 次 | [SEC-04](./04-cert-rotation-outages.md) |
 | 二 | `ocsp_storm <hs> <hit%> [n] [c] [ref]` | 穿透/刷新 QPS、回源削减比 | Stapling 失效率升至 `5%` 冲垮 CA | [SEC-03](./03-pki-ca-revocation.md) |
-| 二 | `kms_envelope <ops> <m> <ttl> [w] [q]` | 稳态/冷启 QPS、配额占比 | 全量重启 `cold_burst > 70%` 配额 | [SEC-05](./05-kms-hsm-envelope.md) |
+| 二 | `kms_envelope <ops> <m> <ttl> [w] [q]` | 稳态/冷启 QPS、配额占比 | 全量重启冷启动超 `10%` 配额预算 | [SEC-05](./05-kms-hsm-envelope.md) |
 | 三 | `jwt_window <u> <qps> <ttl> [vn] [jttl]` | 暴露秒数、IdP QPS、减负比 | 随机未知 `kid` 无冷却锁击穿 IdP | [SEC-06](./06-authn-oidc-token.md) |
 | 三 | `spiffe_renew <w> <ttl> [frac] [burst]` | 续签秒数、稳态与突发 `sign/s` | 重连无随机抖动触发 `60x` 洪峰 | [SEC-07](./07-spiffe-zero-trust.md) |
 | 三 | `vault_lease <p> <k> <ttl> [max] [frac]` | 租约数、续租 QPS、角色 `DDL/s` | 齐撞 `max_ttl` 引发系统表锁风暴 | [SEC-09](./09-secrets-vault-ha.md) |
 | 四 | `base_rate <p> <tpr> <fpr> [ev_day]` | 精确率 `PPV`、日真阳/误报 | 基率 `< 1e-5` 单规则 `PPV < 10%` | [SEC-12](./12-ebpf-runtime-detection.md) |
-| 四 | `ebpf_budget <ev_s> <ns> <cores>` | 核数、CPU 占比、`2%` 事件上限 | 挂 `read/write` 耗时超微秒拖慢节点 | [SEC-12](./12-ebpf-runtime-detection.md) |
+| 四 | `ebpf_budget <ev_s> <ns> <cores>` | 核数、CPU 占比、`2%` 事件上限 | 挂 `read/write` 事件率暴涨拖慢节点 | [SEC-12](./12-ebpf-runtime-detection.md) |
 | 四 | `audit_storage <ev> <b> <comp> <days>` | `MB/s`、日 `GB`、WORM `TB/TiB` | 须攒大块归档并先过脱敏门禁 | [SEC-13](./13-bastion-ssh-audit.md) |
 | 五 | `webhook_avail <n> <a> [to] [qps] [cap]` | 串联可用性、积压并发、饱和度 | 超 `200` 上限且未豁免系统空间自锁 | [SEC-15](./15-admission-webhook-resilience.md) |
-| 五 | `vuln_mttr <b_h> <w> <rate> [bake]` | 滚动 `h`、全量 `MTTR`、平均暴露 | 缺 SBOM 盘点耗数天；快滚防雪崩 | [SEC-16](./16-supply-chain-slsa-sigstore.md) |
+| 五 | `vuln_mttr <b_h> <w> <rate> [bake]` | 滚动 `h`、全量 `MTTR`、平均暴露 | 缺 SBOM 找包约 `12 h`；快滚防雪崩 | [SEC-16](./16-supply-chain-slsa-sigstore.md) |
 | 六 | `redos <len> [step_ns] [lin_ns]` | 回溯 `s`、线性 `us`、减速比 | 嵌套量词 `n >= 28` 单核冻结超秒级 | [SEC-17](./17-waf-bot-edge-guardrails.md) |
 | 六 | `token_bucket <r> <burst> <in_rps>` | 吸收窗 `s`、丢弃率、放行 `RPS` | 多网关独立内存桶会乘节点数放大 | [SEC-17](./17-waf-bot-edge-guardrails.md) |
 | 七 | `tee_io <mib> <pcie> <bounce> [us]` | 原生/TEE `ms`、有效带宽、倍率 | 碎张量受 `35 us` 与弹跳拷贝主导 | [SEC-18](./18-confidential-computing-gpu.md) |
@@ -74,7 +74,7 @@ H = L \log_2 A, \qquad T_{\text{mean}} = \frac{2^{H - 1}}{R_{\text{guess}}}
 $$
 
 - **② 物理口径**：`8` 位大小写数字串（$`A = 62`$）仅 `47.63 bits` 熵，在 `1 TH/s`（`1e12`）离线算力下平均 `109.2 s` 即破；`12` 位 Base64url（$`A = 64`$）达 `72.00 bits`（期望 `74.82 years`），机读 Token 统一取 `>= 22` 位 Base64url（`132.00 bits`）或 `128–256 bit` 随机字节。
-- **③ 适用与失效边界**：人造口令受词典模式制约真实熵仅 `20–30 bits`，不可套用 $`L \log_2 A`$；存储人类口令需加 Argon2id 内存硬化把 $`R_{\text{guess}}`$ 压低六个数量级；切勿用网关在线限流替弱静态密钥辩护。
+- **③ 适用与失效边界**：人造口令受词典模式制约真实熵仅 `20–30 bits`，不可套用 $`L \log_2 A`$；存储人类口令需加 Argon2id 内存硬化，按所配内存与迭代参数大幅压低 $`R_{\text{guess}}`$；切勿用网关在线限流替弱静态密钥辩护。
 - **④ 复算与输出**（见 [SEC-01](./01-crypto-primitives-pitfalls.md)、[SEC-06](./06-authn-oidc-token.md)）：
 
 ```bash
@@ -93,16 +93,16 @@ $$
 B_{\text{tot}} = B_{\text{base}} + B_{\text{pqc}}, \qquad S_{\text{seg}} = \left\lceil \frac{B_{\text{tot}}}{\text{MSS}} \right\rceil, \qquad \Delta \text{RTT} = \max\!\left(0,\; \left\lceil \frac{S_{\text{seg}}}{\text{IW}} \right\rceil - 1\right)
 $$
 
-- **② 物理口径**：`X25519MLKEM768` 中 `ML-KEM-768` 公钥 `1184 B` + 密文 `1088 B` 增 `2272 B`，叠 `2200 B` 后总计 `4472 B`（`2.03x`、`4` 段），未超 `IW10`（`14,600 B`），`+0 extra IW10 RTT`；若三级证书链全换 `ML-DSA-65`（增 `13,000 B`），单趟达 `15,200 B`（`11` 段），多付 `+1 extra IW10 RTT`。
-- **③ 适用与失效边界**：老旧中间件可能丢弃超 `4 KiB` 分片 ClientHello；弱网丢包 `> 1%` 时多段并发重传会使尾延迟高于零丢包模型；QUIC 首包还受 `3x` 反放大字节限制。
+- **② 物理口径**：`X25519MLKEM768` 中 `ML-KEM-768` 公钥 `1184 B` + 密文 `1088 B` 增 `2272 B`，叠 `2200 B` 后总计 `4472 B`（`2.03x`、`4` 段），未超 `IW10`（`14,600 B`），`+0 extra IW10 RTT`（`IW10` 只约束服务端首轮发出的字节，`ClientHello` 不受它限制，把双向字节合在一起算只是粗估，往返数以实测为准）；若再把三级证书与握手签名全换 `ML-DSA-65`（连同混合密钥份额净增约 `13,200 B`），合计达 `15,400 B`（`7.00x`、`11` 段），按双向合算粗估多付 `+1 extra IW10 RTT`。
+- **③ 适用与失效边界**：一些中间件、负载均衡器默认 `ClientHello` 只占一个包，混合份额把它撑过单包 `1460 B`（约 `1600–1800 B`、`2` 段）时可能断连；弱网丢包 `> 1%` 时多段并发重传会使尾延迟高于零丢包模型；QUIC 首包还受 `3x` 反放大字节限制。
 - **④ 复算与输出**（见 [SEC-01](./01-crypto-primitives-pitfalls.md)、[SEC-02](./02-tls-mtls-handshake.md)）：
 
 ```bash
 $ python3 tools/arith.py pqc_size 2200 2272 1460 10
 total 4472 B (2.03x), 4 TCP segments, +0 extra IW10 RTT
 
-$ python3 tools/arith.py pqc_size 2200 13000 1460 10
-total 15200 B (6.91x), 11 TCP segments, +1 extra IW10 RTT
+$ python3 tools/arith.py pqc_size 2200 13200 1460 10
+total 15400 B (7.00x), 11 TCP segments, +1 extra IW10 RTT
 ```
 
 ---
@@ -117,16 +117,16 @@ $$
 C_{\text{hs}} = \lambda_{\text{conn}} \times \frac{t_{\text{sign}}}{10^6}, \qquad C_{\text{rec}} = \frac{(B_{\text{gbps}} \times 10^9 / 8) \times c_{\text{aead}}}{f_{\text{ghz}} \times 10^9}, \qquad C_{\text{tot}} = C_{\text{hs}} + C_{\text{rec}}
 $$
 
-- **② 物理口径**：`3.0 GHz` 核心开启 AES-NI 跑 `AES-128-GCM`（`1.2 cpb`），`40 Gbps` 仅耗 `2.00 cores`。配 `ECDSA P-256`（`35 μs`）接 `10,000 conn/s` 新连接仅占 `0.35 cores`（总 `2.35 cores`）；退回 `RSA-4096`（`480 μs`）则握手飙至 `4.80 cores`（总 `6.80 cores`）。
-- **③ 适用与失效边界**：双向 mTLS 须在 $`t_{\text{sign}}`$ 叠加上对端证书链验签耗时（`+40–90 μs`）；STEK 轮换失步令 Session 复用归零会让 $`\lambda_{\text{conn}}`$ 瞬时跳涨 `4–6x`。
+- **② 物理口径**：`3.0 GHz` 核心开启 AES-NI 跑 `AES-128-GCM`（按约 `1.2 cpb` 估算；Intel 白皮书在 Westmere 上实测的是 AES-128 CTR `1.38 cpb`，按它算约 `2.30 cores`），`40 Gbps` 仅耗 `2.00 cores`。配 `ECDSA P-256`（`35 μs`）接 `10,000 conn/s` 新连接仅占 `0.35 cores`（总 `2.35 cores`）；退回 `RSA-4096`（取 `1800 μs`，按 `RSA-2048` 约 `450 μs` 的 `4` 倍保守估算）则握手飙至 `18.00 cores`（总 `20.00 cores`）。
+- **③ 适用与失效边界**：双向 mTLS 须在 $`t_{\text{sign}}`$ 叠加上对端证书链验签耗时（`+40–90 μs`）；STEK 轮换失步令 Session 复用失效会让 $`\lambda_{\text{conn}}`$ 瞬时跳涨（SEC-02 的示意场景：恢复率 `85%` 跌到 `10%`，完整握手占比由 `15%` 升到 `90%`，约 `6x`）。
 - **④ 复算与输出**（见 [SEC-02](./02-tls-mtls-handshake.md)）：
 
 ```bash
 $ python3 tools/arith.py tls_cpu 10000 35 40 1.2 3.0
 handshake 0.35 cores + AEAD record 2.00 cores = 2.35 cores
 
-$ python3 tools/arith.py tls_cpu 10000 480 40 1.2 3.0
-handshake 4.80 cores + AEAD record 2.00 cores = 6.80 cores
+$ python3 tools/arith.py tls_cpu 10000 1800 40 1.2 3.0
+handshake 18.00 cores + AEAD record 2.00 cores = 20.00 cores
 ```
 
 ### 2.2 自动化证书续期水线、时钟偏置与重试余量（`cert_window`）
@@ -137,7 +137,7 @@ $$
 T_{\text{renew}} = L_{\text{h}}(1 - \alpha), \qquad M_{\text{h}} = \max\!\left(0,\; L_{\text{h}} \alpha - \frac{\delta_{\text{skew}}}{60}\right), \qquad N_{\text{retry}} = \left\lfloor \frac{M_{\text{h}}}{I_{\text{retry}}} \right\rfloor
 $$
 
-- **② 物理口径**：如下图所示，取剩余 `1/3`（`0.333333`）、`6 h` 重试与 `5 min` 偏置时，`90` 天（`2160 h`）证书在 `1440.0 h` 触发续期，余量 `719.92 h`（`119` 次重试）；CA/B Forum SC-081v3 将公网证书缩至 `47` 天（`1128 h`）[[7]](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)，`752.0 h` 触发后余量缩至 `375.92 h`（`62` 次），超 `1128 h` 即硬过期断流。
+- **② 物理口径**：如下图所示，取剩余 `1/3`（`0.333333`）、`6 h` 重试与 `5 min` 偏置时，`90` 天（`2160 h`）证书在 `1440.0 h` 触发续期，余量 `719.92 h`（`119` 次重试）；CA/B Forum SC-081v3 将公网证书自 `2029-03-15` 起缩至 `47` 天（`1128 h`）[[7]](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)，`752.0 h` 触发后余量缩至 `375.92 h`（`62` 次），超 `1128 h` 即硬过期断流。
 
 ![90 天证书剩 1/3 续期留出 719.92 小时与 119 次重试](assets/22-security-arithmetic/fig-02.svg)
 
@@ -180,7 +180,7 @@ $$
 Q_{\text{steady}} = \min\!\left(Q_{\text{crypto}},\; \frac{M}{T_{\text{dek}}}\right), \qquad Q_{\text{burst}} = \frac{M}{W_{\text{cold}}}, \qquad U_{\text{quota}} = \frac{Q_{\text{burst}}}{Q_{\text{quota}}} \times 100\%
 $$
 
-- **② 物理口径**：如下图所示，`500,000 op/s`（`500k op/s`）流量经 `4000` 实例缓存 `300 s` DEK 后，稳态 KMS 调用仅 `13.33 QPS`（降 `37,500` 倍）；但全量重启在 `2 s` 内齐发会打出 `2000 QPS`，突破 `1500 QPS` 配额（达 `133.3%`），诱发健康检查失败与无限重启自锁。
+- **② 物理口径**：如下图所示，`500,000 op/s`（`500k op/s`）流量经 `4000` 实例缓存 `300 s` DEK 后，稳态 KMS 调用仅 `13.33 QPS`（降 `37,500` 倍）；但全量重启在 `2 s` 内齐发会打出 `2000 QPS`，达到本书算例假设的 `1500 QPS` 单密钥池预算的 `133.3%`（超出 `33.3%`；AWS KMS 对称密钥操作是区域共享配额，现行 `10,000`、`20,000` 或 `100,000 QPS`，没有单密钥配额），诱发健康检查失败与无限重启自锁。
 
 ![DEK 缓存稳态降压 37,500 倍，冷启动齐发仍超配额 133.3%](assets/22-security-arithmetic/fig-03.svg)
 
@@ -205,7 +205,7 @@ E_{\text{exp}} = \frac{T_{\text{jwt}}}{2}, \qquad Q_{\text{idp}} = \frac{U_{\tex
 $$
 
 - **② 物理口径**：`300,000`（`300k`）用户驱动 `150,000 QPS` 时，签 `300 s` JWT 配 `200` 网关 `600 s` JWKS 缓存可将 IdP 压至 `1000.33 QPS`（减负 `150.0x`），代价是注销后平均 `150.0 s` 暴露盲区。
-- **③ 适用与失效边界**：验签库遇未知 `kid` 必须加 Singleflight 与 `30 s` 最小刷新冷却锁防伪造请求击穿 IdP；资金与改密等高敏操作须叠有状态黑名单二次校验。
+- **③ 适用与失效边界**：验签库遇未知 `kid` 必须加 Singleflight 与未知 `kid` 冷却窗（单实例每 `60 s` 最多回源 `1` 次）防伪造请求击穿 IdP；资金与改密等高敏操作须叠有状态黑名单二次校验。
 - **④ 复算与输出**（见 [SEC-06](./06-authn-oidc-token.md)）：
 
 ```bash
@@ -222,7 +222,7 @@ T_{\text{every}} = \beta \, T_{\text{svid}}, \qquad Q_{\text{steady}} = \frac{W}
 $$
 
 - **② 物理口径**：`50,000`（`50k`）Pod 用 `3600 s` SVID 在半衰期（`1800 s`）轮换，稳态仅 `27.78 sign/s`；断链恢复 `30 s` 齐发重签则暴涨至 `1666.7 sign/s`。
-- **③ 适用与失效边界**：叶子签发必须由中间 CA 内存私钥承接（禁逐张透传慢速 HSM），并在 Agent 续签点注入随机抖动。
+- **③ 适用与失效边界**：叶子签发必须由中间 CA 内存私钥承接（禁逐张透传慢速 HSM 或直调云 KMS），并保留 SPIRE Agent 默认在半衰期上下 `±10%` 的随机抖动（`1800 s` 续期点打散到 `[1620 s, 1980 s]`）。
 - **④ 复算与输出**（见 [SEC-07](./07-spiffe-zero-trust.md)）：
 
 ```bash
@@ -242,7 +242,7 @@ $$
 
 ![短周期凭据压缩暴露面，同步重启与硬上限触发控制面尖峰](assets/22-security-arithmetic/fig-04.svg)
 
-- **③ 适用与失效边界**：同批滚动的 Pod 会在 `1 h` 后同秒撞上 `max_ttl`，密集 `DROP ROLE` 锁死 PostgreSQL `pg_authid` 系统表；大规模微服务宜改用 Vault Static Roles 或 IAM 数据库令牌。
+- **③ 适用与失效边界**：同批滚动的 Pod 会在 `1 h` 后同秒撞上 `max_ttl`，密集 `CREATE/DROP ROLE` 引发共享目录表（`pg_shdepend` 等）锁等待与 `pg_authid` 目录膨胀；大规模微服务宜改用 Vault Static Roles 或 IAM 数据库令牌。
 - **④ 复算与输出**（见 [SEC-09](./09-secrets-vault-ha.md)）：
 
 ```bash
@@ -266,7 +266,7 @@ $$
 
 ![基率 1e-6 下 99% 检出率仅换回 0.98% 告警精确率](assets/22-security-arithmetic/fig-05.svg)
 
-- **③ 适用与失效边界**：低基率场景必须将进程树、敏感路径与异常外连做多阶段正交合取，把联合 `FPR` 压进 $`10^{-7}`$ 以下方可接入值班寻呼。
+- **③ 适用与失效边界**：低基率场景必须将进程树、敏感路径与异常外连做多阶段正交合取，把联合 `FPR` 压到 $`10^{-6}`$ 以下（`PPV >= 49.75%`）方可接入值班寻呼，自动阻断要求 $`10^{-7}`$ 以下（`PPV >= 90.83%`）。
 - **④ 复算与输出**（见 [SEC-12](./12-ebpf-runtime-detection.md)）：
 
 ```bash
@@ -285,8 +285,8 @@ $$
 C_{\text{bpf}} = \frac{E_{\text{sec}} \times t_{\text{hook}}}{10^9}, \qquad U_{\text{cpu}} = \frac{C_{\text{bpf}}}{C_{\text{node}}} \times 100\%, \qquad E_{\text{cap2\%}} = \frac{0.02 \times C_{\text{node}} \times 10^9}{t_{\text{hook}}}
 $$
 
-- **② 物理口径**：`64` 核节点每秒 `2,000,000` 事件、单次过滤 `350 ns` 时占 `0.70 cores`（`1.09%`，`2%` 上限 `3,657,143 events/s`）；若误挂 `read/write` 涨至 `1200 ns` 则升至 `2.40 cores`（`3.75%`，上限缩至 `1,066,667 events/s`）。
-- **③ 适用与失效边界**：必须在内核 eBPF Map 内就地过滤白名单噪音，否则用户态消费守护进程解析开销会达内核态的 `3–8x`；单线程打满单核时还须单独核算绑核局部抢占。
+- **② 物理口径**：`64` 核节点每秒 `2,000,000` 事件、单次过滤 `350 ns` 时占 `0.70 cores`（`1.09%`，`2%` 上限 `3,657,143 events/s`）；若单次钩子耗时涨至 `1200 ns`（示例）则升至 `2.40 cores`（`3.75%`，上限缩至 `1,066,667 events/s`）；误挂 `read`/`write` 的代价主要在事件率，SEC-12 按假设的 `33,000,000 events/s` 估算会占 `11.55 cores`（`18.05%`）。
+- **③ 适用与失效边界**：必须在内核 eBPF Map 内就地过滤白名单噪音，否则海量事件经 RingBuf 送往用户态解析，CPU 开销与溢出丢包风险都会上升；单线程打满单核时还须单独核算绑核局部抢占。
 - **④ 复算与输出**（见 [SEC-11](./11-lsm-selinux-seccomp.md)、[SEC-12](./12-ebpf-runtime-detection.md)）：
 
 ```bash
@@ -326,7 +326,7 @@ $$
 A_{\text{chain}} = A_{\text{single}}^{\,n}, \qquad B_{\text{hung}} = Q_{\text{adm}} \times T_{\text{out}}, \qquad S_{\text{cap}} = \frac{B_{\text{hung}}}{M_{\text{cap}}} \times 100\%
 $$
 
-- **② 物理口径**：如下图所示，单实例 `99.9%` 可用性串联 `4` 跳（`0.999^4`）后跌至 `99.6006%`（`8` 跳跌至 `99.2028%`）；默认超时 `10 s` 下，后端挂死会在 `50 QPS` 流量中冻结 `500` 个在途请求，达默认 `200` 并发上限的 `250.0%`，连坐阻断自愈 Pod 重建。
+- **② 物理口径**：如下图所示，单实例 `99.9%` 可用性串联 `4` 跳（`0.999^4`）后跌至 `99.6006%`（`8` 跳跌至 `99.2028%`）；默认超时 `10 s` 下，后端挂死会在 `50 QPS` 流量中积压 `500` 个在途请求（满 `10 s` 后的稳态值）；按未启用 APF 时旧式 `--max-mutating-requests-inflight` 默认 `200` 估算达 `250.0%`、约 `4 s` 占满写席位。APF（v1.29 GA、默认开启）下它与 `--max-requests-inflight` 默认 `400` 相加成总并发 `600` 再按优先级切分，被占满的是同一优先级的席位，同样会连坐阻断自愈 Pod 重建。
 
 ![4 个串联 Fail 准入挂死 10 秒积压 500 请求打爆队列](assets/22-security-arithmetic/fig-06.svg)
 
@@ -350,7 +350,7 @@ T_{\text{roll}} = T_{\text{bake}} + \frac{W_{\text{tot}}}{R_{\text{roll}}}, \qqu
 $$
 
 - **② 物理口径**：构建签名 `1.5 h`、金丝雀烘烤 `0.5 h`，对 `4000` 实例按 `1000` 个/小时灰度滚动（发布共 `4.50 h`），全量修复 `MTTR` 为 `6.00 h`，平均暴露 `4.00 h`。
-- **③ 适用与失效边界**：缺 SBOM 时仅资产盘点就耗数天；盲目提速滚动会诱发 KMS 冷启动或带宽雪崩，首小时须先上 WAF 虚拟补丁或 LSM-BPF 热阻断。
+- **③ 适用与失效边界**：缺 SBOM 时仅找包定界就要约 `12 h`（SEC-16 算例 `vuln_mttr 12 4000 400 0.5`：全量 `MTTR` `22.50 h`、平均暴露 `17.50 h`）；盲目提速滚动会诱发 KMS 冷启动或带宽雪崩，首小时须先上 WAF 虚拟补丁或 LSM-BPF 热阻断。
 - **④ 复算与输出**（见 [SEC-16](./16-supply-chain-slsa-sigstore.md)）：
 
 ```bash
@@ -370,11 +370,11 @@ $$
 T_{\text{bt}} = \frac{2^n \times t_{\text{step}}}{10^9}\;\text{(s)}, \qquad T_{\text{lin}} = \frac{n \times t_{\text{lin}}}{10^3}\;\text{(}\mu\text{s)}, \qquad K_{\text{slow}} = \frac{2^n \times t_{\text{step}}}{n \times t_{\text{lin}}}
 $$
 
-- **② 物理口径**：2019 年 Cloudflare 全球中断即源于单条回溯 WAF 正则打满 CPU [[20]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。如下图所示（`log10` 对数坐标，`5 ns/step` vs `8 ns/B`），RE2 扫描 `n=30` 字节仅 `0.240 μs`（`0.24`）；回溯 NFA 从 `n=16`（`327.7 μs`，`0.0003 s`，`2,560x`）、`n=20`（`5242.9 μs`，`0.0052 s`，`32,768x`）、`n=24`（`83886.1 μs`，`0.0839 s`，`436,907x`）、`n=28`（`1342177.3 μs`，`1.3422 s`）飙至 `n=30` 的 `5.3687 s`（`5368709.1 μs`，慢 `22,369,621x`）。
+- **② 物理口径**：2019-07-02 Cloudflare 全球中断（`27 min`）源于单条回溯 WAF 正则打满 CPU，但那条 `.*(?:.*=.*)` 的耗时随输入长度超线性（多项式级）增长，并非下面的 $`2^n`$ 指数模型 [[20]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。如下图所示（`log10` 对数坐标，`5 ns/step` vs `8 ns/B`），RE2 扫描 `n=30` 字节仅 `0.240 μs`（`0.24`）；回溯 NFA 从 `n=16`（`327.7 μs`，`0.0003 s`，`2,560x`）、`n=20`（`5242.9 μs`，`0.0052 s`，`32,768x`）、`n=24`（`83886.1 μs`，`0.0839 s`，`436,907x`）、`n=28`（`1342177.3 μs`，`1.3422 s`）飙至 `n=30` 的 `5.3687 s`（`5368709.1 μs`，慢 `22,369,621x`）。
 
 ![30 字节恶意输入触发指数回溯，单次匹配退化至 5.3687 秒](assets/22-security-arithmetic/fig-07.svg)
 
-- **③ 适用与失效边界**：数据面 WAF 与网关路由必须强制使用 RE2 / Hyperscan 线性引擎（编译拒绝反向引用）；遗留 PCRE 必须硬卡 `match_limit <= 1000` 熔断。
+- **③ 适用与失效边界**：数据面 WAF 与网关路由必须强制使用 RE2 / Hyperscan 线性引擎（编译拒绝反向引用）；遗留 ModSecurity 须确认 `SecPcreMatchLimit` 保持在 `1,000–2,000` 步（v2 编译默认 `1500`、推荐配置 `1000`；绕过它直接调用 PCRE2 时库默认 `match_limit` 是 `10,000,000`，必须显式调低）。
 - **④ 复算与输出**（见 [SEC-17](./17-waf-bot-edge-guardrails.md)）：
 
 ```bash
@@ -414,7 +414,7 @@ $$
 T_{\text{nat}} = \frac{S_{\text{MiB}} \times 1024^2}{B_{\text{pcie}} \times 10^9}, \qquad T_{\text{tee}} = \frac{t_{\text{setup}}}{10^6} + \frac{S_{\text{MiB}} \times 1024^2}{B_{\text{bounce}} \times 10^9} + T_{\text{nat}}, \qquad B_{\text{eff}} = \frac{S_{\text{MiB}} \times 1024^2 / 10^9}{T_{\text{tee}}}
 $$
 
-- **② 物理口径**：传输 `64 MiB` 张量经 `56 GB/s` Gen5 裸传需 `1.198 ms`；开启 H100 TEE 经 `35 μs` 设置与 `14 GB/s` 共享弹跳池 AEAD 拷贝后增至 `6.027 ms`（降速 `5.03x`，有效带宽 `11.13 GB/s`）。
+- **② 物理口径**：按示意参数，传输 `64 MiB` 张量经 `56 GB/s`（PCIe 5.0 x16 扣除开销后的估算）裸传需 `1.198 ms`；开启 H100 TEE，按 `35 μs` 固定开销与 `14 GB/s` 弹跳加密拷贝（均为示意值）增至 `6.027 ms`（降速 `5.03x`，有效带宽 `11.13 GB/s`）。NVIDIA H100 机密计算白皮书写的 CPU–GPU 带宽受 CPU 加密限制、约 `4 GB/s`，按它代入约 `18.0 ms`（慢约 `15.0x`，有效 `3.73 GB/s`），上面的结果偏乐观。
 - **③ 适用与失效边界**：显存内长推理计算主导下端到端损耗 `< 7%`，但高频跨 PCIe 搬运碎张量或卸载 KV Cache 会被弹跳墙严重拖慢，必须拼批传输。
 - **④ 复算与输出**（见 [SEC-18](./18-confidential-computing-gpu.md)）：
 
@@ -466,18 +466,18 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 
 将密码原语、内核探针、TEE 弹跳、控制面超时与合规留存对齐到同一时间标尺，直观识别热路径阻塞与超时自锁错配：
 
-| 安全工程关键事件或窗口 | 典型实测 / 算例值 | 统一尺度 | 防自锁工程底线 | 关联算式 |
+| 安全工程关键事件或窗口 | 算例值（多为示意参数） | 统一尺度 | 防自锁工程底线 | 关联算式 |
 |---|---|---|---|---|
 | `3.0 GHz` AES-NI `AES-128-GCM` 单字节 | `0.40 ns/B` (`1.2 cpb`) | `0.0004 μs` | `40 Gbps` 仅耗 `2.00` 核 | `tls_cpu` |
 | RE2 线性自动机扫描 `30 B` 载荷 | `0.240 μs` (`8 ns/B`) | `0.24 μs` | 数据面 WAF 唯一允许的 $`O(n)`$ 量级 | `redos` |
 | 内核 LSM-BPF 探针单次过滤 | `350 ns` | `0.35 μs` | `64` 核 `2M ev/s` 占 `1.09%`（`<= 2%`） | `ebpf_budget` |
-| Kubernetes 原生 CEL 单策略评估 | `2–15 μs` | `10 μs` | 进程内零网络跳，替代远程 Webhook | `SEC-15` |
+| Kubernetes 原生 CEL 单策略评估（量级估计） | `15–80 μs` | `15–80 μs` | 进程内零网络跳，替代远程 Webhook | `SEC-15` |
 | `ECDSA P-256` 服务端握手签名 | `35 μs` | `35 μs` | `10k conn/s` 仅占 `0.35` 核 | `tls_cpu` |
-| `RSA-4096` 服务端私钥运算 | `480 μs` | `480 μs` | 慢 `13.7x`，`10k conn/s` 耗 `4.80` 核 | `tls_cpu` |
+| `RSA-4096` 服务端私钥运算（估算） | `1800 μs` | `1.8 ms` | 慢 `51.4x`，`10k conn/s` 耗 `18.00` 核 | `tls_cpu` |
 | `64 MiB` 张量 PCIe Gen5 裸传 / TEE 弹跳 | `1.198 ms` / `6.027 ms` | `6,027 μs` | TEE 降速 `5.03x`，有效 `11.13 GB/s` | `tee_io` |
 | 令牌桶（`500` 突发）吸收 `3500 RPS` 窗 | `0.200 s` | `200 ms` | 桶空后稳态丢弃 `71.43%` | `token_bucket` |
 | 回溯 NFA 遇 `30 B` 恶意输入（ReDoS） | `5.3687 s` | `5.37 s` | 退化 `22,369,621x`，打死网关工作核 | `redos` |
-| 准入 Webhook 默认超时阻塞窗口 | `10 s` | `10 s` | `50 QPS` 积压 `500` 请求锁死 `200` 池 | `webhook_avail` |
+| 准入 Webhook 默认超时阻塞窗口 | `10 s` | `10 s` | `50 QPS` 积压 `500` 请求，占旧式（未启用 APF）`200` 写上限的 `250%` | `webhook_avail` |
 | 长文本（`4096 tok`）独占 GPU 槽位 | `64.40 s` | `1.07 min` | `2M TPM` 占 `524.1` 槽（`204.7%`） | `llm_quota` |
 | 无状态 JWT 寿命 / 平均暴露窗 | `300 s` / `150.0 s` | `5 min` | 配 `600 s` JWKS 缓存将 IdP 压降 `150.0x` | `jwt_window` |
 | SPIFFE SVID 半衰期自动轮换点 | `1800 s` (`3600 s` TTL) | `30 min` | 防断连恢复 `30 s` 齐发 `1666.7 sign/s` | `spiffe_renew` |
@@ -497,13 +497,13 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 - [ ] **1. 严审 AEAD 随机 Nonce 与轮换红线**：运行 `arith.py birthday <bits> <ops>`。判据：禁用 `64-bit` 随机 IV；`96-bit` 随机 Nonce 满 `2^32`（`4,294,967,296`）次前强制轮换 DEK，海量无状态写换 `XChaCha20`。
 - [ ] **2. 机读密钥熵与后量子分片双达标**：运行 `arith.py entropy` 与 `pqc_size 2200 <extra> 1460 10`。判据：机读凭据 `>= 128 bits`；`X25519MLKEM768` 握手控在 `IW10` 内保 `+0 extra IW10 RTT`。
 - [ ] **3. 按零复用极端场景核定 TLS 网关 CPU**：运行 `arith.py tls_cpu <peak_conn> <sign_us> <gbps>`。判据：清退 `RSA-4096` 切 `ECDSA/Ed25519`；峰值核数 `<= 60%` 网关池总核数。
-- [ ] **4. 对齐 `47` 天短证书续期告警与端口拨测**：运行 `arith.py cert_window <life_h> 0.333333 6 5`。判据：直接拨测远端 TLS 端口 `notAfter`，剩余寿命 `< 25%` 升级寻呼。
-- [ ] **5. 压测 OCSP 预热与 KMS 全量冷启动限流**：运行 `arith.py ocsp_storm` 与 `kms_envelope`。判据：Stapling 命中率 `>= 99%`；全量重启 `cold_burst < 70%` KMS 配额（杜绝 `133.3%` 自锁）。
-- [ ] **6. 封堵 JWKS 未知 `kid` 击穿与续签同步风暴**：运行 `arith.py jwt_window`、`spiffe_renew` 与 `vault_lease`。判据：JWKS 加 `30 s` 冷却锁；SVID/租约注入 `20%` 抖动；数据库角色 `DDL/s < 5/s`。
+- [ ] **4. 对齐 `47` 天短证书续期告警与端口拨测**：运行 `arith.py cert_window <life_h> 0.333333 6 5`。判据：直接拨测远端 TLS 端口 `notAfter`，`90` 天与 `47` 天证书剩余寿命 `< 14 d` 预警、`< 7 d` 寻呼（`160 h` 短期证 `< 36 h` 寻呼）。
+- [ ] **5. 压测 OCSP 预热与 KMS 全量冷启动限流**：运行 `arith.py ocsp_storm` 与 `kms_envelope`。判据：使用含 OCSP 扩展证书的网关 Stapling 命中率 `>= 99.9%`；全量重启冷启动请求 `< 10%` KMS 配额预算（杜绝 `133.3%` 自锁）。
+- [ ] **6. 封堵 JWKS 未知 `kid` 击穿与续签同步风暴**：运行 `arith.py jwt_window`、`spiffe_renew` 与 `vault_lease`。判据：JWKS 未知 `kid` 冷却窗单实例每 `60 s` 最多回源 `1` 次；SVID 保留 SPIRE 默认的半衰期 `±10%` 续期抖动，租约续期同样错峰；Vault 续期写负载 `< 100 QPS`，数据库角色 DDL 不高于连接池基准（`6.67/s`）。
 - [ ] **7. 用贝叶斯 `PPV` 守门值班寻呼告警**：运行 `arith.py base_rate <p> <tpr> <fpr> <ev>`。判据：单规则 `PPV < 50%`（如 `0.98%`）禁入寻呼，须经多阶段信号正交合取后触发。
 - [ ] **8. 卡死 eBPF 安全探针 `2%` CPU 红线**：用 `bpftool prog profile` 实测后跑 `arith.py ebpf_budget`。判据：整机占比 `<= 2.0%`，禁无过滤挂 `read/write`。
 - [ ] **9. 核算 WORM 分块归档与脱敏门禁**：运行 `arith.py audit_storage`。判据：攒 `64 MiB`/`60 s` 签名归档至独立安全账号，切 `Compliance` 前必过凭据脱敏测试。
-- [ ] **10. 消除串联 `Fail` 准入死锁环**：运行 `arith.py webhook_avail`。判据：优先转原生 CEL；远程 `Fail` Webhook `<= 2` 个、`timeoutSeconds <= 3 s`、`hung < 30%` 并发池，豁免 `kube-system`。
+- [ ] **10. 消除串联 `Fail` 准入死锁环**：运行 `arith.py webhook_avail`。判据：优先转原生 CEL；远程 `Fail` Webhook `<= 2` 个、`timeoutSeconds <= 3 s`、挂起数 `< 80%` 写并发上限（`max-mutating-requests-inflight`，未启用 APF 时默认 `200`），豁免 `kube-system`。
 - [ ] **11. 清零数据面回溯正则并核验令牌桶**：运行 `arith.py redos` 与 `token_bucket`。判据：WAF 强制 RE2/Hyperscan 线性引擎；核对 `burst` 窗口防脉冲冲垮下游。
 - [ ] **12. 配齐 AI 集群 TEE 拼批、出口限速与并发槽上限**：运行 `arith.py tee_io`、`weight_exfil` 与 `llm_quota`。判据：TEE 拼 `>= 16 MiB` 大块拷贝；权重容器禁公网或挂 `5 GiB` 熔断；LLM 网关双限 `TPM` 与单租户并发槽（`<= 20%` 集群槽位）。
 
@@ -530,7 +530,7 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 
 [6] Richard Barnes et al. RFC 8555: Automatic Certificate Management Environment (ACME) (2019) [https://datatracker.ietf.org/doc/html/rfc8555](https://datatracker.ietf.org/doc/html/rfc8555)
 
-[7] CA/Browser Forum. Ballot SC-081v3: Schedule of Reducing Certificate Validity (2025) [https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)
+[7] CA/Browser Forum. Ballot SC081v3: Introduce Schedule of Reducing Validity and Data Reuse Periods (2025) [https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)
 
 [8] Donald Eastlake 3rd. RFC 6066: TLS Extensions (OCSP Status Request) (2011) [https://datatracker.ietf.org/doc/html/rfc6066](https://datatracker.ietf.org/doc/html/rfc6066)
 
@@ -540,17 +540,17 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 
 [11] Justin Richer. RFC 7662: OAuth 2.0 Token Introspection (2015) [https://datatracker.ietf.org/doc/html/rfc7662](https://datatracker.ietf.org/doc/html/rfc7662)
 
-[12] SPIFFE Project. SPIFFE Concepts & X.509-SVID Rotation (2024) [https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/)
+[12] SPIFFE Project. SPIFFE Concepts (2024) [https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/](https://spiffe.io/docs/latest/spiffe-about/spiffe-concepts/)
 
-[13] HashiCorp. Vault Lease, TTL, and Max TTL Concepts (2024) [https://developer.hashicorp.com/vault/docs/concepts/lease](https://developer.hashicorp.com/vault/docs/concepts/lease)
+[13] HashiCorp. Vault: Lease, Renew, and Revoke (2024) [https://developer.hashicorp.com/vault/docs/concepts/lease](https://developer.hashicorp.com/vault/docs/concepts/lease)
 
-[14] Stefan Axelsson. The Base-Rate Fallacy and Intrusion Detection (ACM TISSEC, 2000) [https://doi.org/10.1145/357830.357849](https://doi.org/10.1145/357830.357849)
+[14] Stefan Axelsson. The Base-Rate Fallacy and the Difficulty of Intrusion Detection (ACM TISSEC, 2000) [https://doi.org/10.1145/357830.357849](https://doi.org/10.1145/357830.357849)
 
 [15] Linux Kernel. BPF Linux Security Module (LSM-BPF) (2024) [https://docs.kernel.org/bpf/prog_lsm.html](https://docs.kernel.org/bpf/prog_lsm.html)
 
 [16] U.S. SEC. 17 CFR § 240.17a-4(f): WORM Electronic Recordkeeping Amendments (Release No. 34-96034, 2022) [https://www.law.cornell.edu/cfr/text/17/240.17a-4](https://www.law.cornell.edu/cfr/text/17/240.17a-4)
 
-[17] Kubernetes SIG-Auth. Dynamic Admission Control & CEL Policy (2024) [https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)
+[17] Kubernetes Documentation. Dynamic Admission Control (2024) [https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)
 
 [18] OpenSSF. SLSA Specification v1.0 (2023) [https://slsa.dev/spec/v1.0/](https://slsa.dev/spec/v1.0/)
 

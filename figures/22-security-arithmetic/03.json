@@ -32,9 +32,9 @@
       "emph": true
     },
     {
-      "title": "KMS 账户配额",
+      "title": "KMS 配额预算",
       "lines": [
-        "突破 1500 QPS 限流线"
+        "超出 1500 QPS 假设预算"
       ],
       "metric": "133.3%",
       "tone": "risk"

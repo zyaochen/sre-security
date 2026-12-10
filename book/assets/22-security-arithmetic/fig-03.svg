@@ -23,9 +23,9 @@
 <rect x="1024.7" y="164.8" width="235.3" height="136" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="step"/>
 <circle cx="1236" cy="190.8" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
 <text x="1236" y="195.3" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">4</text>
-<text x="1044.7" y="205.1" font-size="18" fill="#1F2329" font-weight="bold">KMS 账户配额</text>
+<text x="1044.7" y="205.1" font-size="18" fill="#1F2329" font-weight="bold">KMS 配额预算</text>
 <text x="1044.7" y="241.9" font-size="26" fill="#D83931" font-weight="bold">133.3%</text>
-<text x="1044.7" y="274.7" font-size="14" fill="#646A73">突破 1500 QPS 限流线</text>
+<text x="1044.7" y="274.7" font-size="14" fill="#646A73">超出 1500 QPS 假设预算</text>
 <polyline points="281.3,232.8 352.2,232.8" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="352.2,226.8 362.2,232.8 352.2,238.8" fill="#8F959E"/>
 <text x="321.8" y="223.8" font-size="12" fill="#646A73" text-anchor="middle">÷ 37,500</text>
