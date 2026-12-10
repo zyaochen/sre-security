@@ -14,7 +14,7 @@
       "name": "节点投射层",
       "nodes": [
         { "id": "sds", "title": "SDS 控制流", "sub": "xDS gRPC 流推送", "tone": "good" },
-        { "id": "sym", "title": "kubelet 卷同步", "sub": "..data 切换 60–90 s", "tone": "base" },
+        { "id": "sym", "title": "kubelet 卷同步", "sub": "..data 切换 ≤ 同步周期 + 传播延迟", "tone": "base" },
         { "id": "sub", "title": "subPath 单文件", "sub": "挂载时固定 inode", "tone": "risk" }
       ]
     },
