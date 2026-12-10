@@ -16,7 +16,7 @@
 <text x="256.3" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2019.07</text>
 <text x="256.3" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">Capital One 元数据跳板</text>
 <text x="256.3" y="382.6" font-size="13" fill="#646A73">WAF SSRF 窃取 169.254 凭据</text>
-<text x="256.3" y="402.6" font-size="13" fill="#646A73">催生 AWS IMDSv2 会话绑定</text>
+<text x="256.3" y="402.6" font-size="13" fill="#646A73">此后 AWS 推出 IMDSv2</text>
 <line x1="600" y1="269" x2="600" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="464.3" y="128" width="271.4" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="600" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
