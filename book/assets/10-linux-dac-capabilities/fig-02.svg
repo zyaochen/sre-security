@@ -23,14 +23,14 @@
 <text x="498.2" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2023.10</text>
 <text x="498.2" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">Looney Tunables</text>
 <text x="498.2" y="205.6" font-size="13" fill="#646A73">CVE-2023-4911 ld.so 溢出</text>
-<text x="498.2" y="225.6" font-size="13" fill="#646A73">借任意 SUID 夺取 UID 0</text>
+<text x="498.2" y="225.6" font-size="13" fill="#646A73">借多数默认 SUID 夺取 UID 0</text>
 <line x1="824" y1="285" x2="824" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="706.2" y="305" width="235.6" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="824" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
 <text x="722.2" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2024.01</text>
 <text x="722.2" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">glibc syslog 溢出</text>
 <text x="722.2" y="382.6" font-size="13" fill="#646A73">CVE-2023-6246 堆缓冲区越界</text>
-<text x="722.2" y="402.6" font-size="13" fill="#646A73">经 su / sudo 触发本地提权</text>
+<text x="722.2" y="402.6" font-size="13" fill="#646A73">经 SUID 程序 su 触发本地提权</text>
 <line x1="1048" y1="269" x2="1048" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="924.4" y="128" width="235.6" height="121" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="milestone"/>
 <circle cx="1048" cy="277" r="13" fill="#E4FAE1" stroke="#8EE085" stroke-width="1"/>
