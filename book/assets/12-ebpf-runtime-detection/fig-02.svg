@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 628" width="1200" height="628">
 <rect x="0" y="0" width="1200" height="628" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">校验器静态证明有界执行从根源杜绝内核态崩溃</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比 LKM 裸指针风险（2024.07 致 850 万台主机蓝屏），eBPF 在加载期用静态形式化验证锁死爆炸半径</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比内核驱动裸指针风险（2024.07 CrowdStrike Windows 驱动致约 850 万台设备蓝屏），eBPF 在加载期用静态形式化验证锁死爆炸半径</text>
 <rect x="40" y="128" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">编译重定位层</text>
 <text x="60" y="190.2" font-size="12" fill="#646A73">用户态构建</text>

@@ -1,6 +1,6 @@
 {
   "type": "milestones",
-  "title": "十八年间四类公开密码事故，全栽在随机源与分片边界上",
+  "title": "十六年间四类公开密码事故，全栽在随机源与分片边界上",
   "subtitle": "没有一起是 AES 或椭圆曲线数学被正面攻破，全是工程实现与运行环境失守",
   "source": "来源：CVE-2008-0166、27C3、USENIX Security 2012 与 Cloudflare 报告",
   "items": [
@@ -23,7 +23,7 @@
       "tone": "contrast"
     },
     {
-      "when": "2023–2024",
+      "when": "2018–2024",
       "title": "PQC 握手中间件断流",
       "lines": ["ClientHello 涨超 1460 B", "老旧防火墙丢弃跨段包"],
       "tone": "main"

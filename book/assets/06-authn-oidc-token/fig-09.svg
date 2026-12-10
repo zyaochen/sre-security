@@ -8,15 +8,15 @@
 <circle cx="152" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
 <text x="56" y="156.6" font-size="13" fill="#D83931" font-weight="bold">2022.08</text>
 <text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">Twilio 短信钓鱼失陷</text>
-<text x="56" y="205.6" font-size="13" fill="#646A73">AiTM 实时窃取动态码</text>
-<text x="56" y="225.6" font-size="13" fill="#646A73">波及 163 家下游客户</text>
+<text x="56" y="205.6" font-size="13" fill="#646A73">仿冒 Okta 页骗取员工凭据</text>
+<text x="56" y="225.6" font-size="13" fill="#646A73">209 家客户账户受影响</text>
 <line x1="376" y1="285" x2="376" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="247.8" y="305" width="256.3" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="376" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
 <text x="263.8" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2022.09</text>
 <text x="263.8" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">Uber 推送疲劳破防</text>
-<text x="263.8" y="382.6" font-size="13" fill="#646A73">持续 ＞ 1 h 高频弹窗轰炸</text>
-<text x="263.8" y="402.6" font-size="13" fill="#646A73">诱导误批后接管 PAM 库</text>
+<text x="263.8" y="382.6" font-size="13" fill="#646A73">反复登录触发 MFA 批准请求</text>
+<text x="263.8" y="402.6" font-size="13" fill="#646A73">承包商误批一次后横向提权</text>
 <line x1="600" y1="269" x2="600" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="471.8" y="128" width="256.3" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
 <circle cx="600" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
@@ -29,8 +29,8 @@
 <circle cx="824" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
 <text x="711.8" y="333.6" font-size="13" fill="#D83931" font-weight="bold">2023.07</text>
 <text x="711.8" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">Storm-0558 伪造令牌</text>
-<text x="711.8" y="382.6" font-size="13" fill="#646A73">MSA 签名密钥外泄跨云越界</text>
-<text x="711.8" y="402.6" font-size="13" fill="#646A73">伪签令牌潜入 25 家机构邮箱</text>
+<text x="711.8" y="382.6" font-size="13" fill="#646A73">被盗 MSA 消费者签名密钥</text>
+<text x="711.8" y="402.6" font-size="13" fill="#646A73">伪签令牌潜入 22 家机构邮箱</text>
 <line x1="1048" y1="269" x2="1048" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="903.7" y="128" width="256.3" height="121" rx="12" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="milestone"/>
 <circle cx="1048" cy="277" r="13" fill="#E4FAE1" stroke="#8EE085" stroke-width="1"/>
@@ -39,5 +39,5 @@
 <text x="919.7" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">FIDO2 与硬件锁钥基线</text>
 <text x="919.7" y="205.6" font-size="13" fill="#646A73">特权账号强制 FIDO2 AAL3</text>
 <text x="919.7" y="225.6" font-size="13" fill="#646A73">签名密钥驻留 HSM 按域硬隔离</text>
-<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：Twilio、Uber、CircleCI、Microsoft CSRC 公开复盘报告与 NIST SP 800-63B</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：Twilio、Uber、CircleCI 事故通报，CSRB 审查报告与 NIST SP 800-63B</text>
 </svg>

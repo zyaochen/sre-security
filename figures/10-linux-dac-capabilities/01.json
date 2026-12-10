@@ -10,7 +10,7 @@
       "tone": "good",
       "items": [
         { "label": "no_new_privs=1", "sub": "锁死 execve 提权增益" },
-        { "label": "Seccomp-BPF", "sub": "拦截 300+ 高危系统调用" }
+        { "label": "Seccomp-BPF", "sub": "300+ 个中默认禁用约 44 个" }
       ]
     },
     {

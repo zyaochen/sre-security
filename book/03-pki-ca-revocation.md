@@ -9,8 +9,8 @@
 1. **根 CA 的职责是「物理断网冬眠」而非直接签叶证书**：一旦写入数万台主机与镜像的根 CA 私钥泄露，没有任何在线吊销协议能废止一颗自签名信任锚；需用 `10–20 yr` 气隙根配合 `3-of-5` 门限分片，签发寿命 `1–3 yr`、带 `pathlen:0` 与名字约束的在线中间 CA，把失守半径锁死在单域内[[1]](https://datatracker.ietf.org/doc/html/rfc5280)[[2]](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf)。
 2. **X.509 验证是图搜索而非单链表遍历，未剪枝交叉签名链会在旧库上触发「有效叶证书被过期老根拖死」**：Sectigo `AddTrust` 与 Let's Encrypt `DST Root CA X3` 过期事故证明，缺少 `X509_V_FLAG_TRUSTED_FIRST` 的 OpenSSL 1.0.2 及早期 GnuTLS 会死磕交叉签名路径撞上过期老根，即便本地早已信任 `2035` 年到期的 `ISRG Root X1`[[6]](https://docs.openssl.org/master/man3/X509_VERIFY_PARAM_set_flags/)[[8]](https://www.agwa.name/blog/post/fixing_the_addtrust_root_expiration)[[9]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)。
 3. **事前靠 DNS CAA 限权，事中靠证书透明度（CT）把全网 CA 关进公开 Merkle 树**：单颗公网 CA 默认可签任意域名；要求叶证书内嵌至少 `2` 家独立运营方的签名证书时间戳（SCT，承诺 `≤ 24 h` 最大合并延迟 MMD），配合 `5 min` 级 CT 监控比对，才能及时捕获暗签[[5]](https://datatracker.ietf.org/doc/html/rfc8659)[[10]](https://datatracker.ietf.org/doc/html/rfc6962)[[12]](https://googlechrome.github.io/CertificateTransparency/ct_policy.html)。
-4. **传统在线吊销在安全性与可用性上天然互斥**：同步拉取 `5–80 MiB` CRL 会推高冷启动带宽；客户端直连 OCSP 既暴露隐私又陷入两难——软失败（Soft-Fail）在主动中间人丢包面前形同虚设，硬失败（Hard-Fail）或盲开 `Must-Staple` 则把业务可用性死绑在第三方 OCSP 源站上[[13]](https://datatracker.ietf.org/doc/html/rfc6960)[[15]](https://datatracker.ietf.org/doc/html/rfc7633)[[16]](https://conferences.sigcomm.org/imc/2015/papers/p183.pdf)。
-5. **网关 OCSP Stapling 漏装订 `5%`（命中率跌至 `95%` / `95.0%`）即放大 `361` 倍回源，终局是 CRLite 推送加 `≤ 7 d` 免吊销证**：`200,000 QPS` 握手下，`500` 台网关管 `200` 张证书（每 `3,600 s` 刷新）在 `100%` 命中时仅产生 `27.8 QPS` 回源（降载 `7,200.0x`）；命中率跌至 `95.0%` 时回源升至 `10027.8 QPS`。行业正用浏览器 CRLite 级联布隆过滤（全量 `1–10 MiB`、日增 `300–600 KiB`）与 `RFC 9608` 短命免吊销证（`TTL ≤ 7 d`，网格 `≤ 24 h`）摘除握手期外网依赖[[17]](https://ieeexplore.ieee.org/document/7958597)[[18]](https://datatracker.ietf.org/doc/html/rfc9608)[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp)。
+4. **传统在线吊销在安全性与可用性上天然互斥**：同步拉取 CRL（IMC 2015 测得按证书加权中位约 `51 KB`、个别达 `76 MB`）会推高冷启动带宽；客户端直连 OCSP 既暴露隐私又陷入两难——软失败（Soft-Fail）在主动中间人丢包面前形同虚设，硬失败（Hard-Fail）或盲开 `Must-Staple` 则把业务可用性死绑在第三方 OCSP 源站上[[13]](https://datatracker.ietf.org/doc/html/rfc6960)[[15]](https://datatracker.ietf.org/doc/html/rfc7633)[[16]](https://conferences.sigcomm.org/imc/2015/papers/p183.pdf)。
+5. **网关 OCSP Stapling 漏装订 `5%`（命中率跌至 `95%` / `95.0%`）即放大 `361` 倍回源，终局是 CRLite 推送加 `≤ 7 d` 免吊销证**：`200,000 QPS` 握手下，`500` 台网关管 `200` 张证书（每 `3,600 s` 刷新）在 `100%` 命中时仅产生 `27.8 QPS` 回源（降载 `7,200.0x`）；命中率跌至 `95.0%` 时回源升至 `10027.8 QPS`。行业正用浏览器 CRLite 级联布隆过滤（论文原型全量约 `10 MB`、日增约 `580 KB`）与 `RFC 9608` `noRevAvail` 短命证（RFC 不规定时长，本文建议公网 `TTL ≤ 7 d`、网格 `≤ 24 h`）摘除握手期外网依赖[[17]](https://ieeexplore.ieee.org/document/7958597)[[18]](https://datatracker.ietf.org/doc/html/rfc9608)[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp)。
 
 ---
 
@@ -89,7 +89,7 @@ openssl x509 -in edge-issuing-ca.pem -noout -text | grep -A 8 -E "Basic Constrai
 
 ## 第 2 章 · 信任库与暗签防御：交叉签名过期陷阱与证书透明度（CT）Merkle 审计
 
-许多 SRE 习惯把 TLS 握手证书链当成单向链表：只要叶证书与中间 CA 未过期，握手就理应成功。这一直觉在 2020 年 5 月 30 日与 2021 年 9 月 30 日两次全球断网事故中被击碎——大批叶证书仍在有效期内且本地已安装新根的后端微服务、Webhook 与嵌入式网关，在同一秒集体抛出 `certificate has expired` 断连[[7]](https://medium.com/@sleevi_/path-building-vs-path-verifying-the-chain-of-pain-9fbab861d7d6)[[8]](https://www.agwa.name/blog/post/fixing_the_addtrust_root_expiration)[[9]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)。
+许多 SRE 习惯把 TLS 握手证书链当成单向链表：只要叶证书与中间 CA 未过期，握手就理应成功。这一直觉在 2020 年 5 月 30 日与 2021 年 9 月 30 日两次老根到期事件中被打破——大批叶证书仍在有效期内且本地已安装新根的后端微服务、Webhook 与嵌入式网关，在同一秒集体抛出 `certificate has expired` 断连[[7]](https://medium.com/@sleevi_/path-building-vs-path-verifying-the-chain-of-pain-9fbab861d7d6)[[8]](https://www.agwa.name/blog/post/fixing_the_addtrust_root_expiration)[[9]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)。
 
 ### 2.1 交叉签名（Cross-Signing）与旧版验证器的路径构建死胡同
 
@@ -118,7 +118,7 @@ openssl s_client -connect api.example.org:443 -servername api.example.org \
 
 ### 2.2 DNS CAA 与证书透明度（CT）：把全网公网 CA 关进只追加 Merkle 树
 
-开放互联网的浏览器信任库装有上百颗公网根 CA 及数百颗无名字约束的通用中间 CA——任何一家受信 CA 一旦遭遇 BGP 路由劫持欺骗域名验证（DCV）、代码缺陷或内部渗透，都能为你的核心域名签出全网放行的真证书（如 2011 年荷兰 DigiNotar CA 失守暗签事件）[[10]](https://datatracker.ietf.org/doc/html/rfc6962)。防御该风险依赖三层联动：
+开放互联网的浏览器信任库装有上百颗公网根 CA 及数百颗无名字约束的通用中间 CA——任何一家受信 CA 一旦遭遇 BGP 路由劫持欺骗域名验证（DCV）、代码缺陷或内部渗透，都能为你的核心域名签出全网放行的真证书[[10]](https://datatracker.ietf.org/doc/html/rfc6962)。防御该风险依赖三层联动：
 
 第一层是 DNS CAA（RFC 8659）事前限权[[5]](https://datatracker.ietf.org/doc/html/rfc8659)：权威 DNS 发布 `CAA` 记录声明允许签发普通证（`issue`）与通配符证（`issuewild`）的白名单 CA 及告警地址（`iodef`）。公网 CA 签发前须递归核查 CAA，但这防不住 CA 自身验证逻辑缺陷或私钥失窃后的离线暗签。
 
@@ -148,9 +148,9 @@ openssl s_client -connect www.example.org:443 -servername www.example.org </dev/
 
 ### 3.1 全量 CRL、直连 OCSP 与软硬失败（Soft-Fail vs Hard-Fail）死结
 
-早期 RFC `5280` 给出了证书吊销列表（CRL）[[1]](https://datatracker.ietf.org/doc/html/rfc5280)：CA 定期签发包含所有未过期被吊销序列号的黑名单，客户端按 `crlDistributionPoints` 下载。但在批量重签后，单张 DER 编码的全量 CRL 极易膨胀至 `5–80 MiB`[[16]](https://conferences.sigcomm.org/imc/2015/papers/p183.pdf)，冷缓存并发拉取容易占满 CDN 带宽并拖慢弱网握手。
+早期 RFC `5280` 给出了证书吊销列表（CRL）[[1]](https://datatracker.ietf.org/doc/html/rfc5280)：CA 定期签发包含所有未过期被吊销序列号的黑名单，客户端按 `crlDistributionPoints` 下载。IMC 2015 的测量显示，按证书加权的 CRL 中位大小为 `51 KB`，个别 CRL 可达 `76 MB`（Apple 托管）[[16]](https://conferences.sigcomm.org/imc/2015/papers/p183.pdf)，冷缓存并发拉取容易占满 CDN 带宽并拖慢弱网握手。
 
-为此 IETF RFC `6960` 引入在线证书状态协议（OCSP）[[13]](https://datatracker.ietf.org/doc/html/rfc6960)：客户端发送百字节 `CertID` 请求，换回 `1–4 KiB` 签名响应（`good` / `revoked` / `unknown`）。
+为此 IETF 定义了在线证书状态协议（OCSP，最早为 1999 年的 RFC 2560，现行版本 RFC `6960`）[[13]](https://datatracker.ietf.org/doc/html/rfc6960)：客户端发送百字节 `CertID` 请求，换回 `1–4 KiB` 签名响应（`good` / `revoked` / `unknown`）。
 
 ![全量 CRL、OCSP 直连与 OCSP Stapling 的可用性与隐私对比](assets/03-pki-ca-revocation/fig-05.svg)
 
@@ -210,45 +210,43 @@ openssl ocsp -issuer issuing-ca.pem -cert leaf.pem -url "$OCSP_URI" \
 
 ## 第 4 章 · 吊销范式重构与公开故障复盘：从 CRLite 推送过滤、≤7 d 免吊销证书到五起真实事故
 
-既然「客户端拉全量 CRL 太重、直连 OCSP 泄密且软失败无效、开启 Must-Staple 又极易自锁」，行业到底靠什么走出这个三难困局？2017 年至 2025 年间，现代浏览器厂商与头部公网 CA 联手完成了一场彻底的架构解耦：把吊销状态同步从「TLS 握手关键路径上的实时拉取」重构为「依托 CT 全集的终端压缩增量推送 + 服务端超短周期免吊销证书」。
+既然「客户端拉全量 CRL 太重、直连 OCSP 泄密且软失败无效、开启 Must-Staple 又极易自锁」，行业到底靠什么走出这个三难困局？2017 年至 2025 年间，浏览器厂商与头部公网 CA 逐步推动一场架构转向：把吊销状态同步从「TLS 握手关键路径上的实时拉取」重构为「依托 CT 全集的终端压缩增量推送 + 服务端超短周期免吊销证书」。
 
 ### 4.1 级联布隆过滤器（CRLite）与 `≤ 7 d` 短周期免吊销证书
 
 传统客户端之所以压缩不了 CRL，是因为客户端只知道「黑名单集合 $`R`$」（被吊销的序列号），不知道全网到底签发了哪些「正常未过期证书集合 $`S`$」——如果直接把 $`R`$ 塞进单层布隆过滤器（Bloom Filter），由于布隆过滤器存在固有假阳性（False Positive），就必然会把集合 $`S`$ 里的某张正常生产大站证书误判成「已吊销」造成误杀断网。
 
-证书透明度（CT）的全量普及彻底改变了数学前提：既然全网所有未过期的公网受信证书（约 `3–4 亿` 张有效证）都已经躺在公开的 CT Merkle 日志里，中心聚合节点就可以每 `6–24 h` 把 CT 全集与各家 CA 分片发布的 CRL 对齐，拿到精确且封闭的正负样本全集 $`R`$（已吊销）与 $`S`$（正常有效）。Larisch 等人在 IEEE S&P `2017` 提出的 CRLite（现已在 Mozilla Firefox 生产全量运行，并与 Apple `Valid`、Chrome `CRLSets` 共同构成终端本地吊销底座）利用这一确定全集构造了级联布隆过滤器（Cascade of Bloom Filters）[[17]](https://ieeexplore.ieee.org/document/7958597)[[24]](https://blog.mozilla.org/security/2020/01/09/crlite-part-1-all-web-pki-revocations-compressed/)：
+证书透明度（CT）的全量普及彻底改变了数学前提：既然未过期的公网受信证书基本都能从公开的 CT 日志里拿到（CRLite 原型另用 Rapid7 与密歇根大学的全网扫描补全），中心聚合节点就可以每 `6–24 h` 把 CT 全集与各家 CA 分片发布的 CRL 对齐，拿到精确且封闭的正负样本全集 $`R`$（已吊销）与 $`S`$（正常有效）。Larisch 等人在 IEEE S&P `2017` 提出的 CRLite（现已在 Mozilla Firefox 生产全量运行，并与 Apple `Valid`、Chrome `CRLSets` 共同构成终端本地吊销底座）利用这一确定全集构造了级联布隆过滤器（Cascade of Bloom Filters）[[17]](https://ieeexplore.ieee.org/document/7958597)[[24]](https://blog.mozilla.org/security/2020/01/09/crlite-part-1-all-web-pki-revocations-compressed/)：
 
 ![终端布隆过滤推送与 ≤7 d 短周期证书终结握手期在线查询](assets/03-pki-ca-revocation/fig-07.svg)
 
 其压缩闭环如上图所示：
 1. 第 1 层布隆过滤器 $`B_1`$ 装入全部已吊销集合 $`R`$（天然保证零假阴性，即被吊销的证书绝不漏网）；接着拿已知的全网正常证书集 $`S`$ 扫一遍 $`B_1`$，挑出所有发生哈希碰撞被误伤的正常证书子集 $`S_{\text{fp}} \subset S`$。
-2. 第 2 层布隆过滤器 $`B_2`$ 专门装入这批被误伤的正常证书 $`S_{\text{fp}}`$（白名单纠偏）；再拿 $`R`$ 去扫 $`B_2`$，挑出在白名单里又发生二次碰撞的已吊销子集塞入第 3 层 $`B_3`$……由于每一层假阳性率按常数因子指数衰减，仅需数层迭代直至集合为空，就能把全网 `3–4 亿` 张证书的完整吊销状态无损压进 `1–10 MiB` 的静态位图快照中，实现数学上严格的零漏报、零误杀。
-3. 客户端每天在后台空闲时静默拉取仅 `300–600 KiB` 的增量差分补丁（Stash）；等到真正发起 TLS 握手时，只需在本地内存里做几次微秒级的 `O(1)` 位图查表，彻底消灭了外网同步 RTT、隐私上报与 OCSP 源站单点。
+2. 第 2 层布隆过滤器 $`B_2`$ 专门装入这批被误伤的正常证书 $`S_{\text{fp}}`$（白名单纠偏）；再拿 $`R`$ 去扫 $`B_2`$，挑出在白名单里又发生二次碰撞的已吊销子集塞入第 3 层 $`B_3`$……由于每一层假阳性率按常数因子指数衰减，仅需数层迭代直至集合为空，论文原型用约 `10 MB` 表示了当时 3,000 多万张有效证书的吊销状态（Mozilla 2020 年称可把 `300 MB` 吊销数据压到约 `1 MB`），实现数学上严格的零漏报、零误杀。
+3. 客户端在后台拉取增量更新（论文原型日均约 `580 KB`；Mozilla 2020 年每天更新 4 次数据集）；等到真正发起 TLS 握手时，只需在本地内存里做几次微秒级的 `O(1)` 位图查表，彻底消灭了外网同步 RTT、隐私上报与 OCSP 源站单点。
 
-另一条平行演进的终极防线，是直接把叶证书寿命压短到比传统应急吊销窗口还要短。IETF 在 2024 年正式发布 RFC 9608（`noRevAvail` 扩展，OID `2.5.29.56`）[[18]](https://datatracker.ietf.org/doc/html/rfc9608)：当叶证书有效期 `TTL ≤ 7 d`（即 `TTL ≤ 168 h`，甚至如 Let's Encrypt 于 `2025` 年推出的 `6 d` 短期证书与内部网格 `≤ 24 h` 的 SPIFFE SVID）时，CA 直接在叶证书内打上 `noRevAvail` 标签，并且不再写入任何 CRL 分发点或 OCSP URI，客户端看到该扩展即跳过一切吊销查找[[18]](https://datatracker.ietf.org/doc/html/rfc9608)[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp)。正因浏览器端有了 CRLite 且服务端自动化 ACME 短周期续期走向成熟，全球最大公网 CA Let's Encrypt 正式宣布于 `2025-05`（2025 年 5 月）全面关停 OCSP 服务，终结了公网 OCSP 时代[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp)。
+另一条平行演进的终极防线，是直接把叶证书寿命压短到比传统应急吊销窗口还要短。IETF 在 2024 年正式发布 RFC 9608（`noRevAvail` 扩展，OID `2.5.29.56`）[[18]](https://datatracker.ietf.org/doc/html/rfc9608)：RFC 本身不规定有效期门槛：CA 不为某张证书发布吊销信息时（典型是短周期证书，本文建议公网 `TTL ≤ 7 d`、内部网格 SPIFFE SVID `≤ 24 h`）可写入 `noRevAvail` 扩展，此时不得再写 CRL 分发点或带 OCSP 的 AIA，依赖方看到该扩展即跳过吊销检查；Let's Encrypt 的 `6 d`（160 h）短期证书 2025-02 首发、2026-01 正式开放，不含 OCSP 与 CRL URL[[18]](https://datatracker.ietf.org/doc/html/rfc9608)[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp)。全球最大公网 CA Let's Encrypt 于 2024-12 公布时间表：`2025-05-07` 起签发的证书不再含 OCSP URL，`2025-08-06` 关停 OCSP 响应器，此后只经 CRL 发布吊销信息；官方给出的理由是 OCSP 的隐私风险与维护成本，而不是 CRLite 或短周期证书[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp)。
 
 ### 4.2 五起公开 PKI 与吊销生产事故深度复盘（`2016–2025`）
-
-> 说明：本节五起案例均为公开披露的公网 CA 与终端系统故障，细节以引用原文为准。
 
 回看 `2016–2025` 年间公开发布的五起标志性 PKI 与吊销故障，每一场事故都精准印证了前文拆解的耦合陷阱：
 
 ![五起公开 PKI 与吊销故障暴露在线验证链与固定时钟死线的脆弱性](assets/03-pki-ca-revocation/fig-08.svg)
 
-#### 事故一：GlobalSign OCSP 交叉证书误判与多级缓存污染导致正常站点报「已吊销」（`2016-10`）
-2016 年 10 月 13 日，GlobalSign 在 CRL/OCSP 库中吊销一颗与根 `R1` 共享相同公钥与 Subject 的退役交叉签名证书后，OCSP 响应器按公钥与主体匹配逻辑误将 `R1` 旗下多颗活跃中间 CA 判为「已吊销」，且带 `4 d` 有效期的错误响应被 CDN 与客户端系统缓存，影响持续约 `4 d`（至 10 月 17 日消退）[[20]](https://www.fastly.com/blog/globalsign-tls-certificate-revocation-errors)。未实施强校验的浏览器幸免，而直接缓存坏响应的装订站点与硬校验客户端遭遇大面积 `ERR_CERT_REVOKED` 断服。教训：网关更新装订文件前应先验签并确认 `good`。
+#### 事故一：【公开事故】GlobalSign OCSP 交叉证书误判与多级缓存污染导致正常站点报「已吊销」（`2016-10`）
+GlobalSign 约在 2016 年 10 月 7 日移除一张交叉证书并在 CRL 中列出；因编制 OCSP 响应时的技术错误，10 月 13 日约 11:10 GMT 起其 OCSP 响应器对多颗中间 CA 返回错误状态，部分浏览器据此判定这些中间 CA 已吊销。错误响应有效期为 `4 d`，GlobalSign 修正后仍被其 OCSP 所用的第三方 CDN 与客户端操作系统缓存，部分客户端最长受影响约 `4 d`[[20]](https://www.fastly.com/blog/globalsign-tls-certificate-revocation-errors)。并非所有浏览器都会在访问前校验 OCSP，报错（如 `NET::ERR_CERT_REVOKED`）呈零星分布、只波及部分用户，Fastly 未观察到客户整体流量明显下降。教训：网关更新装订文件前应先验签并确认 `good`。
 
-#### 事故二：Let's Encrypt CAA 循环校验缺陷与 `3,048,289` 张证书强拆危机（`2020-03`）
-2020 年 2 月 29 日，Let's Encrypt 签发引擎 Boulder 曝出 Go 循环变量引用缺陷：多 SAN 订单重验 CAA 时把同一域名重复检查 $`k`$ 遍而漏检其余 $`k-1`$ 个域名，波及 `3,048,289` 张（逾 `304 万` 张）活跃证书[[21]](https://community.letsencrypt.org/t/2020-02-29-caa-rechecking-bug/114591)。按基线规则需在 `24 h` 至 `5 d` 内吊销，但首轮死线前仍有约 170 万张人工运维证书未能换新，强行统一吊销将同时造成百万站点断连与全网 CRL/OCSP 带宽洪峰[[21]](https://community.letsencrypt.org/t/2020-02-29-caa-rechecking-bug/114591)。教训：手工换证在 `24 h` 合规吊销令下无法按时收敛。
+#### 事故二：【公开事故】Let's Encrypt CAA 循环校验缺陷与 `3,048,289` 张证书强拆危机（`2020-03`）
+2020 年 2 月 29 日，Let's Encrypt 签发引擎 Boulder 曝出 Go 循环变量引用缺陷：多 SAN 订单重验 CAA 时把同一域名重复检查 $`k`$ 遍而漏检其余 $`k-1`$ 个域名，波及 `3,048,289` 张（逾 `304 万` 张）活跃证书[[21]](https://community.letsencrypt.org/t/2020-02-29-caa-rechecking-bug/114591)。合规吊销死线是 2020-03-05 03:00 UTC（约 `5 d`）。不到 48 h 内已有逾 170 万张证书完成替换，其中 1,706,505 张连同 445 张当时 CAA 已禁止 Let's Encrypt 签发的证书在死线前吊销；但仍有逾 100 万张来不及替换，Let's Encrypt 判断强行吊销会让大量站点中断，决定不在死线前吊销这部分证书，靠 90 d 有效期让它们自然退出[[21]](https://community.letsencrypt.org/t/2020-02-29-caa-rechecking-bug/114591)。教训：即使以自动化为主，`5 d` 的合规吊销期内仍有大量证书无法按时换新。
 
-#### 事故三：Apple macOS Gatekeeper `ocspd` 拥塞冻结全球桌面 `15–60 s`（`2020-11`）
-2020 年 11 月 12 日，macOS Gatekeeper 在冷启动第三方签名应用时，由 `trustd` / `ocspd` 经明文 HTTP 同步查询 `ocsp.apple.com`；上游拥塞丢包导致全球 Mac 打开应用与编译器卡死 `15–60 s`，且明文暴露软件启动指纹[[22]](https://support.apple.com/en-us/102445)。事后 Apple 改用加密通道、离线票据装订与异步降级[[22]](https://support.apple.com/en-us/102445)。教训：进程启动与 RPC 热路径切勿塞入同步外部状态查询。
+#### 事故三：【公开事故·媒体报道】Apple macOS Gatekeeper 在线吊销检查拖慢应用启动（`2020-11`）
+2020 年 11 月 12 日，大量 Mac 打开第三方应用时长时间无响应；外部分析把原因指向 Gatekeeper 经明文 HTTP 同步查询 `ocsp.apple.com` 时服务端响应缓慢。Apple 没有发布事故复盘，也没有给出卡顿时长。Apple 随后在支持文档中说明 Gatekeeper 会在线检查开发者签名证书是否被吊销，并承诺一年内推出加密的 Developer ID 证书吊销检查协议、针对服务器故障的强保护，以及允许用户关闭这些检查的选项[[22]](https://web.archive.org/web/20201201111910/https://support.apple.com/en-us/HT202491)。教训：进程启动与 RPC 热路径切勿塞入同步外部状态查询。
 
-#### 事故四：Sectigo `AddTrust`（`2020-05`）与 Let's Encrypt `DST Root CA X3`（`2021-09`）交叉根过期雪崩
-如第 2.1 节剖析[[8]](https://www.agwa.name/blog/post/fixing_the_addtrust_root_expiration)[[9]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)，两次老根到期时现代浏览器毫发无损，中断的全是数年未重打镜像的 `OpenSSL 1.0.2` 容器、回调 SDK 与嵌入式固件。教训：`ca-certificates` 与 OpenSSL（`≥ 1.1.1` / `3.x`）应纳入基础镜像月度自动重建。
+#### 事故四：【公开事故·媒体报道】Sectigo `AddTrust`（`2020-05`）与 Let's Encrypt `DST Root CA X3`（`2021-09`）交叉根过期雪崩
+如第 2.1 节剖析[[8]](https://www.agwa.name/blog/post/fixing_the_addtrust_root_expiration)[[9]](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)，两次老根到期时主流现代浏览器基本不受影响，中断主要出现在 OpenSSL 1.0.x、GnuTLS、LibreSSL 等旧 TLS 库上的非浏览器客户端（Sleevi 举了 Debian apt、macOS 自带 cURL、LG 智能电视与 Roku 设备）[[7]](https://medium.com/@sleevi_/path-building-vs-path-verifying-the-chain-of-pain-9fbab861d7d6)，以及不信任 ISRG Root X1 的旧设备。教训：`ca-certificates` 与 OpenSSL（`≥ 1.1.1` / `3.x`）应纳入基础镜像月度自动重建。
 
-#### 事故五：DigiCert DCV 下划线缺陷触发 `83,267` 张证书强制吊销（`2024-07`）与 OCSP 退场（`2025-05`）
-`2024-07`（2024 年 7 月 29 日），DigiCert 披露 CNAME DCV 随机令牌比对遗漏前导下划线（`_`），按基线规则触发 `24 h` 强制吊销令（后因关键基础设施抢修冲击展期至 8 月 3 日集中吊销），波及 `83,267` 张多用于银行、航空与大型 SaaS 的企业证书，迫使大批无 ACME 与双 CA 热备的团队通宵抢修[[23]](https://bugzilla.mozilla.org/show_bug.cgi?id=1910322)。随后 Let's Encrypt 在 `2025-05` 正式关停 OCSP 并推进 `≤ 7 d` 免吊销短命证[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp)，终结了手工长周期加在线吊销的旧范式。
+#### 事故五：【公开事故】DigiCert DCV 下划线缺陷触发 `83,267` 张证书强制吊销（`2024-07`）与 Let's Encrypt OCSP 退场（`2025-08`）
+`2024-07`（2024 年 7 月 29 日），DigiCert 在 Mozilla Bugzilla 披露：迁到微服务后，CNAME 方式 DCV 有一条路径没有给用作子域的随机值加前导下划线（`_`）。因涉及域名验证，基线要求 `24 h` 内吊销；DigiCert 称部分关键基础设施、电信、云与医疗客户无法及时换证，另有客户申请到法院临时禁令（7 月 30 日），最终于 8 月 3 日 20:47 UTC 吊销完毕，波及 `6,807` 家客户的 `83,267` 张证书，DigiCert 就延迟吊销另开 Bug 1910805[[23]](https://bugzilla.mozilla.org/show_bug.cgi?id=1910322)。此后 Let's Encrypt 按 2024-12 公布的时间表，`2025-05-07` 起不再在证书里写 OCSP URL，`2025-08-06` 关停 OCSP 响应器，改为只经 CRL 发布吊销信息[[19]](https://letsencrypt.org/2024/12/05/ending-ocsp)；它给出的理由是 OCSP 的隐私风险与维护成本，与 DigiCert 事件无关。
 
 ---
 
@@ -326,19 +324,19 @@ fi
 
 [4] CA/Browser Forum. *Baseline Requirements for the Issuance and Management of Publicly-Trusted TLS Server Certificates* (2024) [https://cabforum.org/working-groups/server/baseline-requirements/documents/](https://cabforum.org/working-groups/server/baseline-requirements/documents/)
 
-[5] Hoffman-Andrews, J., & McCarney, D. *DNS Certification Authority Authorization (CAA) Resource Record*, IETF RFC 8659 (2019) [https://datatracker.ietf.org/doc/html/rfc8659](https://datatracker.ietf.org/doc/html/rfc8659)
+[5] Hallam-Baker, P., Stradling, R., & Hoffman-Andrews, J. *DNS Certification Authority Authorization (CAA) Resource Record*, IETF RFC 8659 (2019) [https://datatracker.ietf.org/doc/html/rfc8659](https://datatracker.ietf.org/doc/html/rfc8659)
 
 [6] OpenSSL Project. *X509_VERIFY_PARAM_set_flags Documentation* (2023) [https://docs.openssl.org/master/man3/X509_VERIFY_PARAM_set_flags/](https://docs.openssl.org/master/man3/X509_VERIFY_PARAM_set_flags/)
 
 [7] Sleevi, R. *Path Building vs Path Verifying: The Chain of Pain* (2020) [https://medium.com/@sleevi_/path-building-vs-path-verifying-the-chain-of-pain-9fbab861d7d6](https://medium.com/@sleevi_/path-building-vs-path-verifying-the-chain-of-pain-9fbab861d7d6)
 
-[8] Ayer, A. *Fixing the AddTrust External CA Root Expiration*, SSLMate Blog (2020) [https://www.agwa.name/blog/post/fixing_the_addtrust_root_expiration](https://www.agwa.name/blog/post/fixing_the_addtrust_root_expiration)
+[8] Ayer, A. *Fixing the Breakage from the AddTrust External CA Root Expiration*, agwa.name (2020) [https://www.agwa.name/blog/post/fixing_the_addtrust_root_expiration](https://www.agwa.name/blog/post/fixing_the_addtrust_root_expiration)
 
 [9] Aas, J. *DST Root CA X3 Expiration (September 2021)*, Let's Encrypt Documentation (2021) [https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/](https://letsencrypt.org/docs/dst-root-ca-x3-expiration-september-2021/)
 
 [10] Laurie, B., Langley, A., & Kasper, E. *Certificate Transparency*, IETF RFC 6962 (2013) [https://datatracker.ietf.org/doc/html/rfc6962](https://datatracker.ietf.org/doc/html/rfc6962)
 
-[11] Laurie, B., Langley, A., Kasper, E., Messeri, E., & Stradling, R. *Certificate Transparency Version 2.0*, IETF RFC 9162 (2021) [https://datatracker.ietf.org/doc/html/rfc9162](https://datatracker.ietf.org/doc/html/rfc9162)
+[11] Laurie, B., Messeri, E., & Stradling, R. *Certificate Transparency Version 2.0*, IETF RFC 9162 (2021) [https://datatracker.ietf.org/doc/html/rfc9162](https://datatracker.ietf.org/doc/html/rfc9162)
 
 [12] Google Chromium Project. *Chrome Certificate Transparency Policy* (2024) [https://googlechrome.github.io/CertificateTransparency/ct_policy.html](https://googlechrome.github.io/CertificateTransparency/ct_policy.html)
 
@@ -352,7 +350,7 @@ fi
 
 [17] Larisch, J., Choffnes, D., Levin, D., Maggs, B. M., Mislove, A., & Wilson, C. *CRLite: A Scalable System for Pushing All TLS Revocations to All Browsers*, IEEE Symposium on Security and Privacy (S&P) (2017) [https://ieeexplore.ieee.org/document/7958597](https://ieeexplore.ieee.org/document/7958597)
 
-[18] Housley, R., & Corey, C. *No Revocation Available for X.509 Public Key Certificates*, IETF RFC 9608 (2024) [https://datatracker.ietf.org/doc/html/rfc9608](https://datatracker.ietf.org/doc/html/rfc9608)
+[18] Housley, R., Okubo, T., & Mandel, J. *No Revocation Available for X.509 Public Key Certificates*, IETF RFC 9608 (2024) [https://datatracker.ietf.org/doc/html/rfc9608](https://datatracker.ietf.org/doc/html/rfc9608)
 
 [19] Gable, A. *Ending OCSP Support in 2025*, Let's Encrypt Engineering Blog (2024) [https://letsencrypt.org/2024/12/05/ending-ocsp](https://letsencrypt.org/2024/12/05/ending-ocsp)
 
@@ -360,11 +358,11 @@ fi
 
 [21] Aas, J., & Hoffman-Andrews, J. *2020.02.29 CAA Rechecking Bug Incident Report*, Let's Encrypt Community (2020) [https://community.letsencrypt.org/t/2020-02-29-caa-rechecking-bug/114591](https://community.letsencrypt.org/t/2020-02-29-caa-rechecking-bug/114591)
 
-[22] Apple Inc. *Safely Open Apps on Your Mac* (2021) [https://support.apple.com/en-us/102445](https://support.apple.com/en-us/102445)
+[22] Apple Inc. *Safely open apps on your Mac*, Apple Support HT202491（2020-11-30 版，Wayback 存档）(2020) [https://web.archive.org/web/20201201111910/https://support.apple.com/en-us/HT202491](https://web.archive.org/web/20201201111910/https://support.apple.com/en-us/HT202491)
 
-[23] Mozilla CA Certificate Compliance. *Bug 1910322: DigiCert: Underscore Prefix Validation*, Mozilla Bugzilla (2024) [https://bugzilla.mozilla.org/show_bug.cgi?id=1910322](https://bugzilla.mozilla.org/show_bug.cgi?id=1910322)
+[23] DigiCert. *Bug 1910322: DigiCert: Random value in CNAME without underscore prefix*, Mozilla Bugzilla (2024) [https://bugzilla.mozilla.org/show_bug.cgi?id=1910322](https://bugzilla.mozilla.org/show_bug.cgi?id=1910322)
 
-[24] Jones, J. C., & Larisch, J. *Introducing CRLite: All of the Web PKI's Revocations, Compressed*, Mozilla Security Blog (2020) [https://blog.mozilla.org/security/2020/01/09/crlite-part-1-all-web-pki-revocations-compressed/](https://blog.mozilla.org/security/2020/01/09/crlite-part-1-all-web-pki-revocations-compressed/)
+[24] Jones, J. C. *Introducing CRLite: All of the Web PKI's Revocations, Compressed*, Mozilla Security Blog (2020) [https://blog.mozilla.org/security/2020/01/09/crlite-part-1-all-web-pki-revocations-compressed/](https://blog.mozilla.org/security/2020/01/09/crlite-part-1-all-web-pki-revocations-compressed/)
 
 ---
 

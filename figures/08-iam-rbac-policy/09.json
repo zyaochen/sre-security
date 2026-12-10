@@ -14,11 +14,11 @@
       "tone": "risk"
     },
     {
-      "when": "2022.09",
+      "when": "示意",
       "title": "跨租户混淆代理",
       "lines": [
         "AssumeRole 漏检 ExternalId",
-        "推动 SourceArn 全局强制绑定"
+        "缺 SourceArn 源绑定校验"
       ],
       "tone": "risk"
     },
@@ -32,11 +32,11 @@
       "tone": "risk"
     },
     {
-      "when": "2024.03",
-      "title": "K8s 匿名特权失陷",
+      "when": "2023.04",
+      "title": "K8s RBAC 后门",
       "lines": [
-        "anonymous 误绑 cluster-admin",
-        "逾 350 家暴露集群遭接管"
+        "匿名访问误配被植入绑定",
+        "≥ 60 个集群有攻击痕迹"
       ],
       "tone": "risk"
     },

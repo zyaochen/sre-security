@@ -4,7 +4,7 @@
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单 Webhook 99.9% 可用性、50 QPS 准入流量与 200 并发上限下的控制面自锁分层</text>
 <rect x="40" y="128" width="1120" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="168.8" font-size="18" fill="#D83931" font-weight="bold">API 并发槽位</text>
-<text x="60" y="190.2" font-size="12" fill="#646A73">上限 200 inflight</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">旧式写上限 200（未启用 APF）</text>
 <rect x="237.5" y="144" width="447.3" height="56" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="layer-chip"/>
 <text x="461.1" y="167" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">10 s 超时阻塞积压</text>
 <text x="461.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">50 QPS × 10 s = 500 请求</text>

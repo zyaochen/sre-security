@@ -51,7 +51,7 @@
     {
       "from": "宿主机 runc 进程",
       "to": "宿主机 VFS 与 /proc",
-      "text": "修补：execve 前 close_range 强制清扫句柄",
+      "text": "修补：execve 前关闭全部内部句柄",
       "reply": true
     }
   ],

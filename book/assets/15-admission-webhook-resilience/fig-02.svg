@@ -25,6 +25,6 @@
 <line x1="463.2" y1="140.4" x2="463.2" y2="228.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <line x1="463.2" y1="260.4" x2="463.2" y2="270.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <line x1="463.2" y1="302.4" x2="463.2" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="463.2" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">API Server 默认变更并发上限 200</text>
+<text x="463.2" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">旧式写并发上限 200（未启用 APF）</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py webhook_avail 4 0.999 {10,5,3,2} 50 200 复算结果</text>
 </svg>

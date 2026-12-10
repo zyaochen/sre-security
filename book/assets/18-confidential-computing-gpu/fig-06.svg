@@ -54,5 +54,5 @@
 <text x="935" y="397.1" font-size="13" fill="#D83931" font-weight="bold">H100 弹跳缓冲加密</text>
 <text x="935" y="413.1" font-size="12" fill="#D83931">11.18GB/s</text>
 <text x="752.9" y="418.4" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">64 MiB 耗时 6.027 ms（慢 5.03x）</text>
-<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py tee_io 复算结果（H100 软加密 14 GB/s + 35 us；B200 900 GB/s + 5 us）</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py tee_io 示意参数复算（H100 14 GB/s + 35 us，白皮书实际约 4 GB/s；B200 900 GB/s + 5 us）</text>
 </svg>

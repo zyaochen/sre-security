@@ -1,7 +1,7 @@
 {
   "type": "graph",
   "title": "致命三要素同时具备必然打穿指令与数据隔离",
-  "subtitle": "不可信内容、私有数据读取与外部通信汇聚于单一上下文时，间接提示词注入必然导致外泄",
+  "subtitle": "不可信内容、私有数据读取与外部通信汇聚于单一上下文时，攻击者可借间接提示词注入轻易诱导外泄",
   "source": "来源：Simon Willison Lethal Trifecta 模型与 OWASP LLM01:2025 规范",
   "stages": [
     {

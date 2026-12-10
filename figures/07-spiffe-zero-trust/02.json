@@ -2,7 +2,7 @@
   "type": "layers",
   "title": "BeyondCorp 与 NIST SP 800-207 按逐次请求动态评估信任",
   "subtitle": "剥离办公网与生产 VPC 的隐式特权，由策略判定点与执行点协同完成每次会话准入",
-  "source": "来源：Google BeyondCorp 架构论文与 NIST SP 800-207 §2.1",
+  "source": "来源：Google BeyondCorp 架构论文与 NIST SP 800-207 §3",
   "arrows": true,
   "layers": [
     {

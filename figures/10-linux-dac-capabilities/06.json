@@ -5,7 +5,7 @@
   "source": "来源：Kubernetes Pod Security Standards（Restricted 级别）基线整理",
   "root": {
     "label": "最小特权 Pod 契约",
-    "sub": "PSS Restricted 四件套",
+    "sub": "PSS Restricted + 只读根盘",
     "tone": "main",
     "children": [
       {
@@ -33,7 +33,7 @@
             "sub": "剥离默认 14 项特权"
           },
           {
-            "label": "监听 ≥ 8080 端口",
+            "label": "监听 ≥ 1024 端口",
             "sub": "免除 NET_BIND_SERVICE"
           }
         ]

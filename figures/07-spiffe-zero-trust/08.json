@@ -18,7 +18,7 @@
       "title": "节点级代领 SVID",
       "lines": [
         "ztunnel 传调用方 Pod UID",
-        "内存开销下降 > 70%"
+        "内存按节点而非按 Pod 计"
       ],
       "metric": "Pod 级私钥",
       "tone": "main",
@@ -37,9 +37,9 @@
       "title": "SAN 精确策略放行",
       "lines": [
         "核验对端 spiffe:// 身份",
-        "执行四层与七层白名单"
+        "执行四层授权策略"
       ],
-      "metric": "403 拒止",
+      "metric": "401 拒绝",
       "tone": "good"
     }
   ],

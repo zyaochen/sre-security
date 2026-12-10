@@ -38,12 +38,12 @@
     {
       "when": "短期证演进",
       "title": "160 小时免吊销",
-      "lines": ["Let's Encrypt 短期证", "对齐 OCSP 效期免 CRL"],
+      "lines": ["Let's Encrypt 短期证", "不带 OCSP / CRL URL"],
       "tone": "extra"
     }
   ],
   "callout": {
-    "text": "47 天周期下每年至少轮换 12 次（按 2/3 寿命续期），靠工单和日历提醒必出全局断流事故",
+    "text": "47 天周期下每年约轮换 12 次（按 2/3 寿命续期），靠工单和日历提醒必出全局断流事故",
     "tone": "risk"
   }
 }

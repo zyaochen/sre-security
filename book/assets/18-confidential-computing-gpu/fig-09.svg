@@ -29,9 +29,9 @@
 <polyline points="773.4,310.5 773.4,403.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="773.4,310.5 853.4,310.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="853.4" y="270" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
-<text x="973.4" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">排查 SWIOTLB 64 MiB</text>
+<text x="973.4" y="294.9" font-size="14" fill="#1F2329" text-anchor="middle">排查 SWIOTLB 弹跳池</text>
 <text x="973.4" y="316.9" font-size="14" fill="#1F2329" text-anchor="middle">耗尽</text>
-<text x="973.4" y="336.7" font-size="12" fill="#646A73" text-anchor="middle">扩容至 512 MiB 消除弹跳阻塞</text>
+<text x="973.4" y="336.7" font-size="12" fill="#646A73" text-anchor="middle">先查实际大小（默认内存 6%）再扩容</text>
 <polyline points="773.4,403.5 853.4,403.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="853.4" y="363" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
 <text x="973.4" y="387.9" font-size="14" fill="#1F2329" text-anchor="middle">核查 SPDM 会话与多卡</text>

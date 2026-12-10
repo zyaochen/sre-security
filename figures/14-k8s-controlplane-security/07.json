@@ -43,7 +43,7 @@
       "Seccomp 系统调用过滤",
       "不限制",
       "允许默认或未设",
-      { "text": "强制 RuntimeDefault", "tone": "good", "bold": true },
+      { "text": "强制 RuntimeDefault 或 Localhost", "tone": "good", "bold": true },
       "暴露高危内核态系统调用"
     ]
   ],

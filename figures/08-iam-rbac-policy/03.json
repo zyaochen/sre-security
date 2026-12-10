@@ -2,7 +2,7 @@
   "type": "sequence",
   "title": "陈旧权限副本晚于内容更新会触发新敌人越权泄露",
   "subtitle": "移除 Bob 权限 (t=100 ms) 后写入新机密 (t=120 ms)：滞后副本 t=90 误放行，携带 Zookie>=120 精准拒止",
-  "source": "来源：Google Zanzibar (USENIX ATC 2019) §2.4 New Enemy Problem 与 Zookie 协议",
+  "source": "来源：Google Zanzibar (USENIX ATC 2019) §2.2 New Enemy Problem 与 Zookie 协议",
   "actors": [
     "拥有者 Alice",
     {

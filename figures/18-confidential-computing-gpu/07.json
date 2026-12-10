@@ -2,7 +2,7 @@
   "type": "table",
   "title": "LLM 解码因小载荷计算密集把 TEE 损耗压在 5% 内",
   "subtitle": "对比五类典型 AI 负载在 H100 弹跳缓冲模式与 B200 TEE-I/O 模式下的吞吐保留率与根因",
-  "source": "来源：NVIDIA Confidential Computing 基准测试白皮书与 tools/arith.py tee_io 复算",
+  "source": "来源：解码一行为 arXiv 2409.03992 实测；其余保留率为示意估计；耗时与带宽为 tools/arith.py tee_io 示意参数复算",
   "columns": [
     "AI 生产工作负载",
     "单次 PCIe 载荷",
@@ -14,7 +14,7 @@
     [
       "70B LLM 自回归解码",
       "4 KiB–64 KiB Token",
-      { "text": "95%–98%（损耗 <5%）", "tone": "good", "bold": true },
+      { "text": "70B 约 100%，8B 约 93%（实测）", "tone": "good", "bold": true },
       { "text": ">99%（线速）", "tone": "good", "bold": true },
       "受限于 HBM 显存带宽，PCIe 占比极小"
     ],
@@ -35,7 +35,7 @@
     [
       "8 卡张量并行大模型",
       "高频 AllReduce 张量",
-      { "text": "35%–55%（禁明文 NVLink）", "tone": "risk" },
+      { "text": "PPCIe 模式（NVLink 不加密）", "tone": "risk" },
       { "text": "94%–97%", "tone": "good", "bold": true },
       "B200 开启 1.8 TB/s NVLink 硬件加密"
     ],

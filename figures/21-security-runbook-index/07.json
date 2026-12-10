@@ -18,7 +18,7 @@
       "title": "正则打满与证书雪崩",
       "lines": [
         "Cloudflare WAF CPU 100% 停 27 min",
-        "Capital One · Spotify 断流 65 min"
+        "Capital One · Spotify 断流约 1 h"
       ],
       "tone": "contrast"
     },
@@ -26,8 +26,8 @@
       "when": "2020-2021",
       "title": "吊销拥塞与构建投毒",
       "lines": [
-        "macOS ocspd · DST Root X3 过期",
-        "SolarWinds 18,000 家 · Codecov"
+        "macOS Gatekeeper · DST Root X3 过期",
+        "SolarWinds < 18,000 家 · Codecov"
       ],
       "tone": "risk"
     },
@@ -45,7 +45,7 @@
       "title": "CI 轮换与签名密钥失窃",
       "lines": [
         "CircleCI 全平台客户机密大轮换",
-        "Storm-0558 签名密钥跨云伪造"
+        "Storm-0558 签名密钥跨作用域伪造"
       ],
       "tone": "contrast"
     },

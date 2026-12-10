@@ -1,15 +1,15 @@
 # SEC-05｜密码与证书｜硬件安全模块与信封加密：HSM/KMS 密钥分层、DEK/KEK 轮换算术、解密限流与冷启动自锁防护
 
-> 🎯 **这篇文档解决什么问题**：数据库、对象存储与 Kubernetes `etcd` 开启静态加密（Encryption at Rest）后，最常把生产集群拖入全站中断的往往是密钥管理底座本身——要么开发代码每处理一笔请求就远程调用一次云 KMS `Decrypt`，在流量洪峰下瞬间触碰单区域 `10,000–50,000 QPS`（或单密钥 `1,500 QPS`）的硬性限流墙；要么盲目缓存数据密钥却漏掉了 AEAD 密钥承诺（Key Commitment）与消息数上限，埋下多密钥碰撞篡改与 Nonce 生日界隐患；更棘手的是机房断电黑启动（Black Start）时，KMS 控制面依赖 IAM 与底层数据库，而底层数据库的块存储卷又等着调用 KMS 解密才能挂载，形成谁也起不来的循环死锁。本文从 FIPS 140-3 Level 3 硬件安全模块（HSM）的物理擦零边界讲起，拆解 `HMK → KEK → DEK` 三级信封加密（Envelope Encryption）的数据流、DEK 本地缓存与冷启动限流算术、PB 级数据零停机密钥轮换与密码学擦除（Cryptographic Erasure），最后给出斩断循环依赖的分层引导架构、Shamir `3-of-5` 门限离线破窗（Break-Glass）方案与 12 条量化加固清单。
+> 🎯 **这篇文档解决什么问题**：数据库、对象存储与 Kubernetes `etcd` 开启静态加密（Encryption at Rest）后，最常把生产集群拖入全站中断的往往是密钥管理底座本身——要么开发代码每处理一笔请求就远程调用一次云 KMS `Decrypt`，在流量洪峰下瞬间触碰账户区域共享配额（AWS KMS 对称密钥默认 `10,000`、`20,000` 或 `100,000 QPS`，按区域不同）或本文算例给单个密钥池划定的 `1,500 QPS` 预算；要么盲目缓存数据密钥却漏掉了 AEAD 密钥承诺（Key Commitment）与消息数上限，埋下多密钥碰撞篡改与 Nonce 生日界隐患；更棘手的是机房断电黑启动（Black Start）时，KMS 控制面依赖 IAM 与底层数据库，而底层数据库的块存储卷又等着调用 KMS 解密才能挂载，形成谁也起不来的循环死锁。本文从 FIPS 140-3 Level 3 硬件安全模块（HSM）的物理擦零边界讲起，拆解 `HMK → KEK → DEK` 三级信封加密（Envelope Encryption）的数据流、DEK 本地缓存与冷启动限流算术、PB 级数据零停机密钥轮换与密码学擦除（Cryptographic Erasure），最后给出斩断循环依赖的分层引导架构、Shamir `3-of-5` 门限离线破窗（Break-Glass）方案与 12 条量化加固清单。
 >
-> 使用方式：正在评审存储静态加密、字段级加密或云 KMS 配额方案的读者，按第 1→2→3 章顺序阅读并用仓库脚本 `python3 tools/arith.py kms_envelope` 核算稳态与冷启动峰值 QPS；正在设计多地域容灾、私有云 KMS 或 Kubernetes `etcd` KMS v2 插件的架构师重点读第 4→5 章；线上正遭遇 `ThrottlingException`（HTTP `429`）、`InvalidCiphertextException` 或集群重启卡死的值班工程师，直接翻到第 5 章分流树与第 6 章 Runbook 对照止血。文中公开规范与云厂商配额数据核对于 2026 年 12 月。
+> 使用方式：正在评审存储静态加密、字段级加密或云 KMS 配额方案的读者，按第 1→2→3 章顺序阅读并用仓库脚本 `python3 tools/arith.py kms_envelope` 核算稳态与冷启动峰值 QPS；正在设计多地域容灾、私有云 KMS 或 Kubernetes `etcd` KMS v2 插件的架构师重点读第 4→5 章；线上正遭遇 `ThrottlingException`（HTTP `400`）、`InvalidCiphertextException` 或集群重启卡死的值班工程师，直接翻到第 5 章分流树与第 6 章 Runbook 对照止血。文中公开规范与云厂商配额数据核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
 把根密钥存进环境变量或普通服务器内存，一旦宿主机遭遇容器逃逸或核心转储（Core Dump）泄露，攻击者就能拷走主密钥离线解开全部历史密文；反过来，若把每笔业务明文都发往远端硬件安全模块（HSM）或密钥管理服务（KMS）加解密，单次 RPC 的 `5–15 ms` 网络延迟与有限硬件配额又会瞬间拖垮高并发数据面。信封加密（Envelope Encryption）正是同时化解这两个极端矛盾的标准工程解：
 
-1. **主密钥锁死在 FIPS 140-3 Level 3 硬件边界内，数据面加解密留在进程本地 `< 2 μs` 完成**：根密钥（HSM Master Key, HMK）与密钥加密密钥（Key Encryption Key, KEK / CMK）受防篡改导电网格保护，开盖或探针入侵在 `1 ms` 内触发硬件主动擦零（Zeroization），明文终生不出硬件边界 [[1]](https://csrc.nist.gov/pubs/fips/140-3/final)；加密 PB 级负载的 `256-bit` 数据加密密钥（DEK）缓存在业务内存中靠 `AES-NI` 高速执行，磁盘上仅随数据落盘一段核心载荷 `32 B` 的密钥密文 `EncryptedDEK` [[6]](https://docs.aws.amazon.com/kms/latest/cryptographic-details/intro.html)。
-2. **DEK 缓存能把稳态 KMS 调用压低 `37,500` 倍，却挡不住滚动重启的同步冷启动洪峰**：按 `4,000` 个业务 Pod、加密吞吐 `500,000 op/s`、缓存 `TTL = 300 s` 复算，稳态 KMS 请求率从 `500,000 QPS` 降至 `13.33 QPS`；但若整批实例在 `2 s` 内同步拉起，冷缓存回源会打出 `2,000 QPS` 尖峰，超出单密钥 `1,500 QPS` 配额的 `133.3%`。需叠加 `60 s` 启动抖动窗口（压回 `67 QPS`，占配额 `4.4%`）与进程内单飞合并（Singleflight）才能消除限流雪崩。
+1. **主密钥锁死在 FIPS 140-3 Level 3 硬件边界内，数据面加解密留在进程本地 `< 2 μs` 完成**：根密钥（HSM Master Key, HMK）与密钥加密密钥（Key Encryption Key, KEK / CMK）受防篡改导电网格保护，开盖等物理入侵会触发硬件主动擦零（Zeroization），明文终生不出硬件边界 [[1]](https://csrc.nist.gov/pubs/fips/140-3/final)；加密 PB 级负载的 `256-bit` 数据加密密钥（DEK）缓存在业务内存中靠 `AES-NI` 高速执行，磁盘上仅随数据落盘一段核心载荷 `32 B` 的密钥密文 `EncryptedDEK` [[6]](https://docs.aws.amazon.com/kms/latest/cryptographic-details/intro.html)。
+2. **DEK 缓存能把稳态 KMS 调用压低 `37,500` 倍，却挡不住滚动重启的同步冷启动洪峰**：按 `4,000` 个业务 Pod、加密吞吐 `500,000 op/s`、缓存 `TTL = 300 s` 复算，稳态 KMS 请求率从 `500,000 QPS` 降至 `13.33 QPS`；但若整批实例在 `2 s` 内同步拉起，冷缓存回源会打出 `2,000 QPS` 尖峰，达到单密钥池 `1,500 QPS` 预算的 `133.3%`（超出 `33.3%`）。需叠加 `60 s` 启动抖动窗口（压回 `67 QPS`，占配额 `4.4%`）与进程内单飞合并（Singleflight）才能消除限流雪崩。
 3. **缓存复用 DEK 需配套 HKDF 逐包派生与 `256-bit` 密钥承诺（Key Commitment）**：原生 AES-GCM 在同一密钥下随机生成 `96-bit`（`12 B`）Nonce 受生日界 $`2^{32}`$ 约束，且缺乏密钥承诺属性——攻击者可构造一段密文在两把不同 DEK 下均通过 `16 B` GHASH 校验却解出不同明文（“隐形蝾螈”攻击）[[12]](https://eprint.iacr.org/2019/016)。客户端应启用经 `HKDF-SHA-512` 派生逐消息子密钥并附带 `256-bit` 承诺标签的套件 [[15]](https://aws.amazon.com/blogs/security/improved-client-side-encryption-explicit-keyids-and-key-commitment/)。
 4. **KEK 轮换靠重包 `32 B` 信封而非重写 `10 PB` 密文，防自锁靠斩断控制面反向依赖**：`10 PB` 对象全量重写按 `10 GB/s` 需 `11.6 d`，而对 `1 亿` 条 `32 B` 信封调 `ReEncrypt` 在 `5,000 QPS` 下仅需 `5.56 h`；Tier-0 底座（宿主机、SDN/DNS、IAM 库与 HSM 宿主）应仅依赖主板本地 `TPM 2.0` 与离线 Shamir `3-of-5` 智能卡门限解封，避免全机房黑启动循环死锁。
 
@@ -27,7 +27,7 @@
 
 - **Level 1（纯软件模块）**：仅验证算法实现符合标准向量并通过上电自检（POST），无专门物理防护 [[1]](https://csrc.nist.gov/pubs/fips/140-3/final)。OpenSSL FIPS Provider 或 BoringCrypto 即属此类，密钥驻留进程堆内存，仅适合承载短期会话密钥或缓存态 DEK。
 - **Level 2（防拆封留痕与角色鉴权）**：具备防揭涂层或易碎封条等“篡改留痕”能力并要求基于角色（RBAC）鉴权，但被撬开瞬间不会主动销毁芯片密钥 [[1]](https://csrc.nist.gov/pubs/fips/140-3/final)。主板焊接的 TPM 2.0 芯片 [[4]](https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification) 典型覆盖 Level 2，适合绑定单机引导完整性（PCR 寄存器），但算力较低且受控配置下仍可导出包装密钥。
-- **Level 3（防篡改探测、`1 ms` 主动擦零与明文禁出边界）**：公有云 KMS 后端硬件与生产 PCIe/网络 HSM 的准入线 [[1]](https://csrc.nist.gov/pubs/fips/140-3/final) [[6]](https://docs.aws.amazon.com/kms/latest/cryptographic-details/intro.html)。模块由环氧树脂灌封层与多层导电蛇形探测网包裹，板载锂电池全天候监控；无论通电还是库存断电，机械开盖、钻孔或微探针刺穿网格都会在 `1 ms` 内切断电池备份 SRAM（BBRAM）供电并拉低擦除电路，物理清零全部主密钥槽位。逻辑层要求基于身份的多因素硬件认证（智能卡 + PIN），不允许明文关键安全参数离开 HSM 边界。
+- **Level 3（防篡改探测与响应、主动擦零与明文禁出边界）**：公有云 KMS 后端硬件与生产 PCIe/网络 HSM 的准入线 [[1]](https://csrc.nist.gov/pubs/fips/140-3/final) [[6]](https://docs.aws.amazon.com/kms/latest/cryptographic-details/intro.html)。模块由环氧树脂灌封层与多层导电蛇形探测网包裹，板载锂电池全天候监控；标准对 Level 3 的要求是高概率探测并响应物理访问企图，例如用坚固外壳加防篡改探测 / 响应电路，在可拆卸盖板或门被打开时清零全部明文关键安全参数；标准没有规定擦零时限，从任意方向探测穿透的完整包覆是 Level 4 的要求。灌封层、导电探测网和电池备份 SRAM（BBRAM）是厂商常见的实现方式，不是标准条款。逻辑层要求基于身份的操作员认证（在 Level 2 基于角色认证之上再核验具体身份），不允许明文关键安全参数离开 HSM 边界。
 - **Level 4（全包覆环境越界主动擦零）**：扩展为全包覆物理探测网，实时监测电压毛刺与极端高低温（抵御液氮冷冻残影提取或欠压差分故障注入），越界即刻全盘擦零 [[1]](https://csrc.nist.gov/pubs/fips/140-3/final)。因传感器对常规风冷机房温压波动极敏感，主要部署于恒温金库充当离线根 CA（见 `SEC-03`）。
 
 在接口层，KMS 控制面通过 PKCS #11 v3.0 [[3]](https://docs.oasis-open.org/pkcs11/pkcs11-base/v3.0/pkcs11-base-v3.0.html) 操纵 HSM 槽位。生成主密钥时需在硬件内原子锁死两个不可逆属性：
@@ -45,7 +45,7 @@ CKA_EXTRACTABLE = CK_FALSE  # 禁止 C_WrapKey 将该密钥打包导出；一旦
 
 1. **载荷硬上限仅数 KiB**：AWS KMS `Encrypt` 单次最多接受 `4,096 B`（`4 KiB`）明文 [[6]](https://docs.aws.amazon.com/kms/latest/cryptographic-details/intro.html)，Google Cloud KMS 上限为 `64 KiB` [[7]](https://docs.cloud.google.com/kms/docs/envelope-encryption)，无法直接处理镜像层、快照或大文件。
 2. **网络 RTT 比本地指令慢四个数量级**：现代 CPU 开启 `AES-NI` 加密 `4 KiB` AES-256-GCM 耗时 `< 2 μs`，单核吞吐达 `3–5 GB/s`；同地域 KMS HTTPS 调用经网关、IAM 求值与 HSM 调度需 `5–15 ms`，延迟放大数千倍。
-3. **硬件配额天花板严格受限**：公有云 KMS 对对称主密钥密码学操作的账户区域配额通常落在 `10,000–50,000 QPS` [[10]](https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html)，而在多业务切分子配额或自建 HSM 分区下，单密钥池配额常压在 `1,500 QPS`（即 `1,500–50,000 QPS` 区间），无法承接每秒数十万次的数据面直调。
+3. **硬件配额天花板严格受限**：AWS KMS 对称密钥密码学操作的账户区域共享配额默认为 `10,000`、`20,000` 或 `100,000 QPS`（按区域不同），没有按单把密钥的配额，CloudHSM 与外部密钥库另有每个密钥库 `1,800 QPS` 的上限 [[10]](https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html)；多业务切分预算时，本文算例假设分给单个密钥池 `1,500 QPS`，无法承接每秒数十万次的数据面直调。
 
 ### 1.3 三级信封加密（HMK → KEK → DEK）与 Encryption Context 防混淆绑定
 
@@ -103,7 +103,7 @@ aws kms decrypt \
 
 设集群运行 $`M`$ 个实例（Pod），聚合加解密吞吐率为 $`R_{\text{crypto}}`$（`op/s`），分配给该密钥池的 KMS 配额为 $`Q_{\text{quota}}`$（`QPS`）：
 
-- **无缓存直调**：KMS 负载 $`Q_{\text{direct}} = R_{\text{crypto}}`$，一旦上量即超出单区域 `10,000–50,000 QPS` 总配额 [[10]](https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html) 或单密钥 `1,500 QPS` 子预算，触发 HTTP `429`（`ThrottlingException`）。
+- **无缓存直调**：KMS 负载 $`Q_{\text{direct}} = R_{\text{crypto}}`$，一旦上量即超出账户区域共享配额（AWS 默认 `10,000`、`20,000` 或 `100,000 QPS`，按区域不同）[[10]](https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html) 或本文算例假设的单密钥池 `1,500 QPS` 预算，返回 `ThrottlingException`（HTTP `400`）。
 - **本地 DEK 缓存稳态** [[11]](https://docs.aws.amazon.com/encryption-sdk/latest/developer-guide/data-key-caching.html)：单实例在内存缓存中按 `(KeyId, EncryptionContext)` 复用活跃 DEK 达 $`T_{\text{ttl}}`$ 秒（每实例每 $`T_{\text{ttl}}`$ 秒仅发起 `1 次` 请求），稳态请求率与降幅倍数为：
   $$Q_{\text{steady}} = \min\!\left(R_{\text{crypto}},\, \frac{M}{T_{\text{ttl}}}\right), \qquad K_{\text{red}} = \frac{R_{\text{crypto}}}{Q_{\text{steady}}}$$
 - **同步冷启动突发峰值**：当可用区重连、全量滚动发布或共享缓存同秒过期时，$`M`$ 个空缓存实例在冷窗口 $`W_{\text{cold}}`$（`s`）内集中回源，突发请求率与配额占用率为：
@@ -123,21 +123,21 @@ steady 13.33 QPS (37,500x lower), cold burst 67 QPS (4.4% quota)
 
 复算结果直接给出三条容量红线：
 1. `300 s` 缓存将稳态负载从 `500,000 QPS` 压到 `13.33 QPS`，降低 `37,500` 倍；
-2. 若 `4,000` 个实例在 `2 s` 内同步冷启动，瞬时 `2,000 QPS`（`2000 QPS`）会超出 `1,500 QPS` 配额的 `133.3%`；若实例内 `50` 个并发协程未做单飞合并（Singleflight），更会穿透放大至 `100,000 QPS` 拖垮全区；
+2. 若 `4,000` 个实例在 `2 s` 内同步冷启动，瞬时 `2,000 QPS` 会达到 `1,500 QPS` 配额的 `133.3%`（超出 `33.3%`）；若实例内 `50` 个并发协程未做单飞合并（Singleflight），更会穿透放大至 `100,000 QPS` 拖垮全区；
 3. 生产客户端需同时落地进程内 `singleflight` 合并、TTL 随机抖动（`300 s ± 20%`）+ 软硬双过期（`3,600 s` 硬上限兜底限流期只读解密），并将冷启动窗口展平至 `60 s` 以上（压回 `67 QPS`，仅占配额 `4.4%`）。
 
 ### 2.2 缓存复用 DEK 的两条密码学红线：Nonce 生日界与隐形蝾螈多密钥碰撞
 
 如果在内存里把同一把 `256-bit` `PlaintextDEK` 直接塞给原生 AES-256-GCM 无限制加密上亿条消息，会同时踩中两条密码学红线：
 
-1. **随机 `96-bit` Nonce 生日界 $`2^{32}`$**：依 NIST SP 800-38D [[16]](https://csrc.nist.gov/pubs/sp/800/38/d/final) 规定（参见 `SEC-01`），同一把原生 AES-GCM 密钥配合随机 `12 B` Nonce 累计加密不得超过 $`2^{32}`$ 次（`4,294,967,296` 次，复算碰撞概率 $`1.164 \times 10^{-10} \approx 2^{-33.00}`$）。一旦发生单次 `(Key, Nonce)` 碰撞（或进程 `fork()` 克隆了相同用户态 PRNG 状态），攻击者即可在有限域 $`\text{GF}(2^{128})`$ 中解出认证子密钥 $`H = \text{AES}_K(0^{128})`$ 伪造任意标签。因此缓存需配置 `max_messages_encrypted`（常取 $`2^{20}`$）硬上限 [[11]](https://docs.aws.amazon.com/encryption-sdk/latest/developer-guide/data-key-caching.html)。
-2. **缺乏密钥承诺（Key Commitment）引发“隐形蝾螈”攻击**：Dodis 等人在 CRYPTO 2018 揭示 [[12]](https://eprint.iacr.org/2019/016)，并由 Albertini 等人（USENIX Security 2022）[[13]](https://www.usenix.org/conference/usenixsecurity22/presentation/albertini) 与 Menda 等人（EUROCRYPT 2023）[[14]](https://eprint.iacr.org/2022/1260) 在信封加密 SDK 中实证：标准 AES-GCM 不具备密钥承诺性。给定两把不同密钥 $`K_1 \neq K_2`$ 与同一 Nonce $`N`$，设其 GHASH 子密钥与掩码分别为 $`(H_1, S_1)`$ 与 $`(H_2, S_2)`$，攻击者在 $`\text{GF}(2^{128})`$ 中令两端 `16 B` 标签相等：
+1. **随机 `96-bit` Nonce 生日界 $`2^{32}`$**：依 NIST SP 800-38D [[16]](https://csrc.nist.gov/pubs/sp/800/38/d/final) 规定（参见 `SEC-01`），同一把原生 AES-GCM 密钥配合随机 `12 B` Nonce 累计加密不得超过 $`2^{32}`$ 次（`4,294,967,296` 次，复算碰撞概率 $`1.164 \times 10^{-10} \approx 2^{-33.00}`$）。一旦发生单次 `(Key, Nonce)` 碰撞（或进程 `fork()` 克隆了相同用户态 PRNG 状态），攻击者即可在有限域 $`\text{GF}(2^{128})`$ 中解出认证子密钥 $`H = \text{AES}_K(0^{128})`$ 伪造任意标签。因此缓存需配置 `max_messages_encrypted` 硬上限（AWS Encryption SDK 允许 1 到 $`2^{32}`$，默认 $`2^{32}`$；本文示例取 $`2^{20}`$）[[11]](https://docs.aws.amazon.com/encryption-sdk/latest/developer-guide/data-key-caching.html)。
+2. **缺乏密钥承诺（Key Commitment）引发“隐形蝾螈”攻击**：Dodis 等人在 CRYPTO 2018 揭示 [[12]](https://eprint.iacr.org/2019/016)，Albertini 等人（USENIX Security 2022）[[13]](https://www.usenix.org/conference/usenixsecurity22/presentation/albertini) 指出信封加密场景（早期 AWS Encryption SDK）可被利用，Menda 等人（EUROCRYPT 2023）[[14]](https://eprint.iacr.org/2023/526) 把这类攻击推广到 CCM、EAX、SIV 等模式：标准 AES-GCM 不具备密钥承诺性。给定两把不同密钥 $`K_1 \neq K_2`$ 与同一 Nonce $`N`$，设其 GHASH 子密钥与掩码分别为 $`(H_1, S_1)`$ 与 $`(H_2, S_2)`$，攻击者在 $`\text{GF}(2^{128})`$ 中令两端 `16 B` 标签相等：
    $$C_1 \cdot H_1 \oplus S_1 = C_1 \cdot H_2 \oplus S_2 \implies C_1 = (S_1 \oplus S_2) \cdot (H_1 \oplus H_2)^{-1}$$
-   不到 `1 ms` 即可构造出同一份密文，使其在 $`K_1`$ 下解出良性图片绕过安检扫描，而在生产服务用 $`K_2`$ 解密时输出恶意载荷 [[13]](https://www.usenix.org/conference/usenixsecurity22/presentation/albertini) [[15]](https://aws.amazon.com/blogs/security/improved-client-side-encryption-explicit-keyids-and-key-commitment/)。
+   可以高效构造出同一份密文，使其在 $`K_1`$ 下解出良性图片绕过安检扫描，而在生产服务用 $`K_2`$ 解密时输出恶意载荷 [[13]](https://www.usenix.org/conference/usenixsecurity22/presentation/albertini) [[15]](https://aws.amazon.com/blogs/security/improved-client-side-encryption-explicit-keyids-and-key-commitment/)。
 
 ### 2.3 工业级标准解：HKDF 逐消息派生 + `256-bit` 密钥承诺套件
 
-现代信封加密协议（如 AWS Encryption SDK v4 默认套件 `ALG_AES_256_GCM_HKDF_SHA512_COMMIT_KEY`）[[15]](https://aws.amazon.com/blogs/security/improved-client-side-encryption-explicit-keyids-and-key-commitment/) 引入 RFC 5869 HKDF [[9]](https://datatracker.ietf.org/doc/html/rfc5869)，在 `0 远端调用` 且本地耗时 `< 2 μs` 的热路径上一次性消除上述两项隐患：
+现代信封加密协议（如 AWS Encryption SDK 自 2.0 起默认的承诺套件 `AES_256_GCM_HKDF_SHA512_COMMIT_KEY_ECDSA_P384`，不带签名的变体为 `AES_256_GCM_HKDF_SHA512_COMMIT_KEY`）[[15]](https://aws.amazon.com/blogs/security/improved-client-side-encryption-explicit-keyids-and-key-commitment/) 引入 RFC 5869 HKDF [[9]](https://datatracker.ietf.org/doc/html/rfc5869)，在 `0 远端调用` 且本地耗时 `< 2 μs` 的热路径上一次性消除上述两项隐患：
 
 ![DEK 缓存与密钥承诺把 KMS 调用压到按 TTL](assets/05-kms-hsm-envelope/fig-03.svg)
 
@@ -181,9 +181,9 @@ caching_cmm = CachingCryptoMaterialsManager(
    $$T_{\text{full}} = \frac{10 \times 10^{15}\text{ B}}{10 \times 10^{9}\text{ B/s}} = 1,000,000\text{ s} \approx 11.6\text{ d}$$
    持续 `11.6 d` 的全速读写会严重冲击在线业务尾延迟，仅在底层 DEK 明文确认外泄时才被迫启用。
 2. **路径 ②：惰性双读与新写切 `v2`**。云 KMS 自动年度轮换（`365 d` 周期）的默认模式 [[6]](https://docs.aws.amazon.com/kms/latest/cryptographic-details/intro.html)：新调用 `GenerateDataKey` 全部由 `v2` 包装，后台扫描开销为 `0`；HSM 内保留 `v1` 供存量老对象按头部版本元数据透明解封。其前提是 `v1` 未泄露，不能立即吊销 `v1`。
-3. **路径 ③：`ReEncrypt` 信封重包装（应急轮换推荐解）**。当怀疑 `KEK v1` 存在暴露风险需在轮换后立即吊销 `v1` 时，底层 `10 PB` 业务密文因使用独立 DEK 加密而无需改动一字节；迁移任务只需遍历 `1 亿` 条 `32 B` 信封头调用 KMS `ReEncrypt` [[6]](https://docs.aws.amazon.com/kms/latest/cryptographic-details/intro.html)，在 HSM 硬件边界内原子完成“`v1` 解封 → `v2` 重包”。按后台批处理速率 `5,000 QPS` 计算，有效密钥载荷仅 `3.2 GB`，总耗时：
+3. **路径 ③：`ReEncrypt` 信封重包装（应急轮换推荐解）**。当怀疑 `KEK v1` 存在暴露风险需要尽快停用它时，新建一把 KMS 密钥作为 `v2`（AWS KMS 自动轮换会永久保留旧版本密钥材料，不能单独禁用某个版本，只能整把密钥禁用或删除），底层 `10 PB` 业务密文因使用独立 DEK 加密而无需改动一字节；迁移任务只需遍历 `1 亿` 条 `32 B` 信封头调用 KMS `ReEncrypt` [[6]](https://docs.aws.amazon.com/kms/latest/cryptographic-details/intro.html)，在 HSM 硬件边界内原子完成“`v1` 解封 → `v2` 重包”。按后台批处理速率 `5,000 QPS` 计算，有效密钥载荷仅 `3.2 GB`，总耗时：
    $$T_{\text{rewrap}} = \frac{10^{8}\text{ objects}}{5,000\text{ QPS}} = 20,000\text{ s} \approx 5.56\text{ h}$$
-   `5.56 h` 后核验审计日志无 `v1` 调用即可安全禁用旧版本。同理，在 Kubernetes KMS Provider v2 [[19]](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/) 中更新 `key_id` 后，分批原地刷新 `Secret` 即可平滑完成 `etcd` 信封头重包装：
+   `5.56 h` 后核验审计日志无旧密钥调用，即可禁用旧密钥并进入删除等待期。同理，在 Kubernetes KMS Provider v2 [[19]](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/) 中更新 `key_id` 后，分批原地刷新 `Secret` 即可平滑完成 `etcd` 信封头重包装：
 
 ```bash
 kubectl get --raw /healthz/kms-providers
@@ -195,7 +195,7 @@ done
 
 ### 3.2 密码学擦除（Cryptographic Erasure）：跨 SSD 磨损均衡与异地冷备秒级销毁
 
-Wei 等人在 USENIX FAST 2011 拆焊实测表明 [[18]](https://www.usenix.org/legacy/events/fast11/tech/full_papers/Wei.pdf)，NVMe SSD 闪存转换层（FTL）存在异地写重定向、磨损均衡与预留块，逻辑层单文件覆写无法清除旧物理页残影，更无法抹除异地对象历史版本与离线磁带副本。NIST SP 800-88 Rev. 1 [[17]](https://doi.org/10.6028/NIST.SP.800-88r1) 据此确立密码学擦除（Cryptographic Erasure, CE）：只要租户全量数据自写入起均由受唯一 KEK 包装的 `256-bit` 随机 DEK 加密，在 HSM 内物理擦零该把 KEK，跨介质残留密文即刻报废（暴力恢复代价 $`\ge 2^{128}`$，即 `2^128` 量级）：
+Wei 等人在 USENIX FAST 2011 拆开 SATA SSD 与 U 盘、直读闪存芯片实测表明 [[18]](https://www.usenix.org/legacy/events/fast11/tech/full_papers/Wei.pdf)，SSD 闪存转换层（FTL）存在异地写重定向、磨损均衡与预留块，逻辑层单文件覆写无法清除旧物理页残影，更无法抹除异地对象历史版本与离线磁带副本。NIST SP 800-88 Rev. 1 [[17]](https://doi.org/10.6028/NIST.SP.800-88r1) 据此确立密码学擦除（Cryptographic Erasure, CE）：只要租户全量数据自写入起均由受唯一 KEK 包装的 `256-bit` 随机 DEK 加密，在 HSM 内物理擦零该把 KEK，跨介质残留密文即刻报废（暴力恢复代价 $`\ge 2^{128}`$，即 `2^128` 量级）：
 
 ![密码学擦除销毁租户 KEK 后秒级报废跨介质残留密文](assets/05-kms-hsm-envelope/fig-06.svg)
 
@@ -213,7 +213,7 @@ Wei 等人在 USENIX FAST 2011 拆焊实测表明 [[18]](https://www.usenix.org/
 2. **IAM 与身份网关** → 卡在连接底层元数据库或 Kubernetes `etcd`；
 3. **元数据库与 `etcd`** → 数据卷因统一安全基线开启了 KMS 静态加密，等待挂载；
 4. **分布式块存储控制面** → 拿卷头 `EncryptedDEK` 调 KMS `Decrypt` 解封失败（KMS 正在第 1 步等 IAM）；
-5. **核心网 SDN 与 DNS** → 若控制器镜像盘同样挂在 KMS 加密卷上，连基础路由与域名解析都全部中断。同理，若把 Kubernetes `etcd` KMS 插件当作普通 Pod 部署在同一集群内并挂载集群 `Secret` 证书，全集群重启时 API Server 与 KMS 插件也会互相死等 [[19]](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/)。
+5. **核心网 SDN 与 DNS** → 若控制器镜像盘同样挂在 KMS 加密卷上，连基础路由与域名解析都全部中断。同理，Kubernetes 文档要求 KMS 插件与 API Server 运行在同一主机上 [[19]](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/)；若把插件当作普通 Pod 部署在同一集群内并挂载集群 `Secret` 证书，可以推断全集群重启时 API Server 与 KMS 插件会互相死等。
 
 ### 4.1 斩断死锁环：Tier-0 本地 `TPM 2.0` 直解与 Shamir `3-of-5` 离线门限解封
 
@@ -221,7 +221,7 @@ Wei 等人在 USENIX FAST 2011 拆焊实测表明 [[18]](https://www.usenix.org/
 
 ![零外部依赖引导层与 Shamir 3-of-5 分片斩断自锁环](assets/05-kms-hsm-envelope/fig-08.svg)
 
-- **Tier-0 零外部依赖底座（本地 `TPM 2.0` 直解系统盘）**：核心 SDN/DNS、HSM 宿主机、KMS 控制面节点与 Kubernetes Master 节点的根分区静态加密，应绑定主板本地 TPM 2.0 芯片（PCR `0` 固件 + PCR `7` UEFI Secure Boot 度量）[[4]](https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification)，`initramfs` 上电经片上总线毫秒级本地解封，`0` 网络调用；`etcd` KMS v2 插件应以宿主机 `systemd` 服务或同机 Static Pod 运行 [[19]](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/)：
+- **Tier-0 零外部依赖底座（本地 `TPM 2.0` 直解系统盘）**：核心 SDN/DNS、HSM 宿主机、KMS 控制面节点与 Kubernetes Master 节点的根分区静态加密，应绑定主板本地 TPM 2.0 芯片（PCR `0` 固件 + PCR `7` UEFI Secure Boot 度量）[[4]](https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification)，`initramfs` 上电经片上总线毫秒级本地解封，`0` 网络调用；`etcd` KMS v2 插件应与 API Server 同机运行 [[19]](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/)，落地方式可以是宿主机 `systemd` 服务或同机 Static Pod：
 
 ```bash
 systemd-analyze pcrs 0 7
@@ -237,11 +237,9 @@ sudo cryptsetup luksDump /dev/nvme0n1p3
 
 ## 第 5 章 · 多地域容灾、公有云限流故障复盘与五分钟止血分流
 
-### 5.1 公有云控制面拥塞与 KMS 重试放大复盘
+### 5.1 【公开事故】AWS us-east-1 内部网络拥塞（2021-12-07）+【示意】KMS 重试放大链
 
-> 说明：本节中 2021 年 12 月 AWS `us-east-1` 控制面拥塞为公开事件，其余扩容限流与重试放大链条按云厂商配额文档归纳，数字为示意。
-
-复盘 2021 年 12 月 AWS `us-east-1` 内部网络与控制面拥塞事件 [[23]](https://aws.amazon.com/message/12721/) 及大客户扩容限流案例，局部抖动演变为全局中断遵循四步放大链：① 突发扩容上千节点或网络闪断导致大批无缓存实例并发调用 `Decrypt`；② 触碰 `1,500–50,000 QPS` 配额 [[10]](https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html) 返回 HTTP `429` 后，客户端固定间隔同步重试将 `2,000 QPS` 自激倍增至近万 QPS，耗尽同账号共享令牌桶；③ 错误地对确定性失败（`AccessDeniedException`、`InvalidCiphertextException`）无限重试；④ 使用单区域绑定 CMK，导致灾备区即便拿到异步复制过来的密文也无法跨区解密。
+AWS 2021-12-07 `us-east-1` 事故的复盘 [[23]](https://aws.amazon.com/message/12721/) 写的是：太平洋时间 7:30 一次自动扩容触发内部网络里大量客户端的异常行为，连接激增压垮内部网络与主网络之间的网络设备，延迟和错误又引来更多连接和重试；这些客户端本有退避逻辑，但一个潜在缺陷让它们没能充分退避，网络设备到 14:22 才全部恢复。复盘没有涉及 KMS。下面的 KMS 限流放大链是按配额文档构造的示意，数字为示意，局部抖动演变为全局中断遵循四步：① 突发扩容上千节点或网络闪断导致大批无缓存实例并发调用 `Decrypt`；② 触碰账户区域共享配额 [[10]](https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html) 返回 `ThrottlingException`（HTTP `400`）后，客户端固定间隔同步重试将 `2,000 QPS` 自激倍增至近万 QPS，耗尽同账号共享令牌桶；③ 错误地对确定性失败（`AccessDeniedException`、`InvalidCiphertextException`）无限重试；④ 使用单区域绑定 CMK，导致灾备区即便拿到异步复制过来的密文也无法跨区解密。
 
 ### 5.2 Multi-Region 副本密钥与全抖动退避（Full Jitter）
 
@@ -258,13 +256,13 @@ $$T_{\text{sleep}}(r) \sim \text{Uniform}\!\left(0,\; \min\!\left(T_{\text{cap}}
 执行三组只读诊断命令锁定配额消耗、异常码分布与副本健康度：
 
 ```bash
-# 1. 查询最近 10 分钟目标密钥的 CloudWatch ThrottleCount 限流计数
-aws cloudwatch get-metric-statistics --namespace AWS/KMS --metric-name ThrottleCount \
-  --dimensions Name=KeyId,Value=mrk-8f9a1b2c3d4e5f60718293a4b5c6d7e8 \
+# 1. 查询最近 10 分钟目标密钥的 Decrypt 成功请求数（AWS/KMS 没有按密钥的限流计数指标，限流看 Service Quotas 用量与第 2 条的错误码）
+aws cloudwatch get-metric-statistics --namespace AWS/KMS --metric-name SuccessfulRequest \
+  --dimensions Name=KeyArn,Value=arn:aws:kms:us-east-1:111122223333:key/mrk-8f9a1b2c3d4e5f60718293a4b5c6d7e8 Name=Operation,Value=Decrypt \
   --start-time "$(date -u -v-10M +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -d '10 minutes ago' +%Y-%m-%dT%H:%M:%SZ)" \
   --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --period 60 --statistics Sum
 
-# 2. 聚合最近 CloudTrail KMS 报错事件，区分 Throttling (429)、InvalidCiphertext 与 AccessDenied 并定位肇事角色
+# 2. 聚合最近 CloudTrail KMS 报错事件，区分 ThrottlingException（HTTP 400）、InvalidCiphertext 与 AccessDenied 并定位肇事角色
 aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventSource,AttributeValue=kms.amazonaws.com \
   --max-results 50 --query 'Events[].CloudTrailEvent' --output text | \
   jq -r 'select(.errorCode != null) | [.eventName, .errorCode, .userIdentity.arn] | @tsv' | sort | uniq -c | sort -rn
@@ -274,7 +272,7 @@ aws kms describe-key --key-id alias/prod-orders-cmk \
   --query 'KeyMetadata.{KeyId:KeyId,State:KeyState,MultiRegion:MultiRegion,Replicas:MultiRegionConfiguration.ReplicaKeys[].Region}'
 ```
 
-按错误码精准处置：① `Throttling` / HTTP `429`：通过配置中心将本地 DEK 缓存软过期从 `300 s` 临时扩至 `3,600 s`，暂停离线批处理冷读，开启 `singleflight` 与全抖动退避；② `InvalidCiphertextException`：立即停止重试，核对 `EncryptionContext` 键值变更与 `256-bit` 密钥承诺策略兼容性；③ 区域断连或黑启动死锁：在线服务 `15 s` 熔断切 `Multi-Region` 副本密钥，本地机房黑启动按 `Tier-0 TPM 2.0 → Tier-1 Shamir 3-of-5 破窗` 顺序单向恢复。
+按错误码精准处置：① `ThrottlingException`（HTTP `400`）：通过配置中心将本地 DEK 缓存软过期从 `300 s` 临时扩至 `3,600 s`，暂停离线批处理冷读，开启 `singleflight` 与全抖动退避；② `InvalidCiphertextException`：立即停止重试，核对 `EncryptionContext` 键值变更与 `256-bit` 密钥承诺策略兼容性；③ 区域断连或黑启动死锁：在线服务 `15 s` 熔断切 `Multi-Region` 副本密钥，本地机房黑启动按 `Tier-0 TPM 2.0 → Tier-1 Shamir 3-of-5 破窗` 顺序单向恢复。
 
 ---
 
@@ -282,14 +280,14 @@ aws kms describe-key --key-id alias/prod-orders-cmk \
 
 将本章架构防线与排障阈值收敛为 12 条可直接用于上线前安全评审与值班巡检的量化检查项：
 
-- [ ] **HSM 硬件信任根等级核验**：核查承载生产 CMK / KEK 的云 KMS 或自建密码机认证证书，确认满足 FIPS 140-3 Level 3 及以上标准，PKCS #11 主密钥槽位锁死 `CKA_SENSITIVE=TRUE` 与 `CKA_EXTRACTABLE=FALSE`，开盖或探针入侵具备 `≤ 1 ms` 硬件主动擦零能力。
+- [ ] **HSM 硬件信任根等级核验**：核查承载生产 CMK / KEK 的云 KMS 或自建密码机认证证书，确认满足 FIPS 140-3 Level 3 及以上标准，PKCS #11 主密钥槽位锁死 `CKA_SENSITIVE=TRUE` 与 `CKA_EXTRACTABLE=FALSE`，开盖等物理入侵具备硬件主动擦零能力（擦零时限以产品安全策略文档为准，标准未规定）。
 - [ ] **信封加密上下文（AAD）强制绑定**：扫描所有调用 `GenerateDataKey`、`Encrypt`、`Decrypt` 与 `ReEncrypt` 的代码路径，确认 `100%` 传入包含租户 ID、服务名与数据表名的结构化 `EncryptionContext`（AAD），且 IAM / Key Policy 配置了对应的 `kms:EncryptionContext:*` 条件约束以阻断跨租户混淆代理人攻击。
 - [ ] **解密端受信任主密钥白名单锁定**：核查客户端加密 SDK 初始化参数，禁止使用无限制 `Discovery` 模式；配置 `StrictAwsKmsMasterKeyProvider`（或等价显式 Key ARN 列表），拒绝解密密文头部指向未知外部账号的任何 `EncryptedDEK`。
 - [ ] **密钥承诺（Key Commitment）套件开启**：确认信封加密客户端启用带 `HKDF-SHA-512` 逐消息密钥派生与 `256-bit` 密钥承诺标签的算法套件（存量迁移期设 `REQUIRE_ENCRYPT_ALLOW_DECRYPT`，存量清零后锁死 `REQUIRE_ENCRYPT_REQUIRE_DECRYPT`），拦截隐形蝾螈多密钥碰撞。
 - [ ] **DEK 本地缓存双计数器与单飞合并**：用 `python3 tools/arith.py kms_envelope` 核算服务峰值吞吐；确认本地缓存同时设置时间上限（如 `TTL = 300 s ± 15%` 随机抖动）、单 DEK 加密消息上限（`≤ 2^20` 条，远离原生随机 Nonce 生日界 $`2^{32}`$）与 `singleflight` 并发回源合并，稳态 KMS 请求率控制在单密钥配额的 `< 10%`。
 - [ ] **冷启动与滚动发布节流窗口门禁**：核算全集群实例数 $`M`$ 与滚动批次窗口 $`W_{\text{cold}}`$，确保突发冷缓存回源峰值 $`M / W_{\text{cold}}`$ 低于可用 KMS 配额的 `20%`（如 `4,000` Pod 展平至 `≥ 60 s` 窗口压到 `67 QPS`）；不在 KMS 限流告警期间执行全集群滚动重启。
-- [ ] **客户端错误分类与全抖动指数退避**：检查 KMS 客户端重试策略，确认仅对 `ThrottlingException`（HTTP `429`）与瞬态 `5xx` 网络错误启用 Full Jitter 退避（初始 `50 ms`、上限 `10 s`），对 `InvalidCiphertextException` 与 `AccessDeniedException` 实施 `0` 重试立即快速失败并上报安全审计。
-- [ ] **主密钥定期轮换与应急重包装演练**：常规 CMK 开启 `365 d` 自动版本轮换（新写切 `v2`、历史保留 `v1` 惰性双读）；每半年在预发环境演练一次 `ReEncrypt` 批量信封头重包装脚本与 Kubernetes `Secret` 分批节流重刷，验证不触碰底层大对象即可在数小时内安全禁用旧版 KEK。
+- [ ] **客户端错误分类与全抖动指数退避**：检查 KMS 客户端重试策略，确认仅对 `ThrottlingException`（AWS KMS 返回 HTTP `400`）与瞬态 `5xx` 网络错误启用 Full Jitter 退避（初始 `50 ms`、上限 `10 s`），对 `InvalidCiphertextException` 与 `AccessDeniedException` 实施 `0` 重试立即快速失败并上报安全审计。
+- [ ] **主密钥定期轮换与应急重包装演练**：常规 CMK 开启 `365 d` 自动版本轮换（新写切 `v2`、历史保留 `v1` 惰性双读）；每半年在预发环境演练一次 `ReEncrypt` 批量信封头重包装脚本与 Kubernetes `Secret` 分批节流重刷，验证不触碰底层大对象即可在数小时内把信封迁到新 KMS 密钥并禁用旧密钥（自动轮换产生的旧版本密钥材料不能单独禁用）。
 - [ ] **密码学擦除（Crypto-Shredding）冷静期护栏**：高合规多租户数据实施“一租户一独立 KEK”隔离；所有密钥删除流程走 `DisableKey` + `7–30 d` `ScheduleKeyDeletion` 等待期，配置 CloudWatch / Prometheus 告警对命中 `PendingDeletion` 密钥的任何调用触发 P1 级即时拦截通知。
 - [ ] **Tier-0 引导层零外部 KMS 循环依赖审计**：绘制数据中心冷启动依赖拓扑图，确认核心网络控制器、权威内部 DNS、IAM 元数据库、HSM 宿主机及 Kubernetes Master 节点的根磁盘仅绑定本机主板 `TPM 2.0`（PCR `0+7`）本地解封，`etcd` KMS v2 插件以同机 Static Pod 或宿主机守护进程运行，实现 `0` 跨网回调闭环。
 - [ ] **多地域副本密钥（Multi-Region Keys）热备切换**：对 RTO `< 15 min` 的核心加密业务启用 Multi-Region CMK（`mrk-*`），每季度通过故障注入验证本地域 KMS 端点断连时，客户端熔断器可在 `≤ 15 s` 内平滑切流至灾备地域副本密钥完成解密。
@@ -313,19 +311,19 @@ aws kms describe-key --key-id alias/prod-orders-cmk \
 [4] Trusted Computing Group. *TPM 2.0 Library Specification* (2019) [https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification](https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification)
 [5] NIST. *SP 800-57 Part 1 Rev. 5: Recommendation for Key Management: Part 1 – General* (2020) [https://doi.org/10.6028/NIST.SP.800-57pt1r5](https://doi.org/10.6028/NIST.SP.800-57pt1r5)
 [6] AWS. *AWS Key Management Service Cryptographic Details* (2024) [https://docs.aws.amazon.com/kms/latest/cryptographic-details/intro.html](https://docs.aws.amazon.com/kms/latest/cryptographic-details/intro.html)
-[7] Google Cloud. *Cloud KMS: Envelope encryption and key hierarchy* (2024) [https://docs.cloud.google.com/kms/docs/envelope-encryption](https://docs.cloud.google.com/kms/docs/envelope-encryption)
+[7] Google Cloud. *Envelope encryption | Cloud Key Management Service* (2024) [https://docs.cloud.google.com/kms/docs/envelope-encryption](https://docs.cloud.google.com/kms/docs/envelope-encryption)
 [8] NIST. *SP 800-38F: Recommendation for Block Cipher Modes of Operation: Methods for Key Wrapping* (2012) [https://doi.org/10.6028/NIST.SP.800-38F](https://doi.org/10.6028/NIST.SP.800-38F)
 [9] IETF. *RFC 5869: HMAC-based Extract-and-Expand Key Derivation Function (HKDF)* (2010) [https://datatracker.ietf.org/doc/html/rfc5869](https://datatracker.ietf.org/doc/html/rfc5869)
-[10] AWS. *AWS KMS Quotas and Request Rate Limits* (2024) [https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html](https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html)
+[10] AWS. *Request quotas — AWS Key Management Service Developer Guide* (2026) [https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html](https://docs.aws.amazon.com/kms/latest/developerguide/requests-per-second.html)
 [11] AWS. *Data key caching in the AWS Encryption SDK* (2024) [https://docs.aws.amazon.com/encryption-sdk/latest/developer-guide/data-key-caching.html](https://docs.aws.amazon.com/encryption-sdk/latest/developer-guide/data-key-caching.html)
 [12] Dodis, Y., Grubbs, P., Ristenpart, T., & Woodage, J. *Fast Message Franking: From Invisible Salamanders to Encryptment* (CRYPTO 2018) [https://eprint.iacr.org/2019/016](https://eprint.iacr.org/2019/016)
 [13] Albertini, A., Duong, T., Gueron, S., Kölbl, S., Luykx, A., & Schmieg, S. *How to Abuse and Fix Authenticated Encryption Without Key Commitment* (USENIX Security 2022) [https://www.usenix.org/conference/usenixsecurity22/presentation/albertini](https://www.usenix.org/conference/usenixsecurity22/presentation/albertini)
-[14] Menda, S., Julia, L., & Ristenpart, T. *Context Discovery and Commitment Attacks: How to Break CCM, EAX, SIV, and More* (EUROCRYPT 2023) [https://eprint.iacr.org/2022/1260](https://eprint.iacr.org/2022/1260)
-[15] AWS Security Blog. *Improved client-side encryption: Explicit KeyIds and key commitment in AWS Encryption SDK 2.0* (2020) [https://aws.amazon.com/blogs/security/improved-client-side-encryption-explicit-keyids-and-key-commitment/](https://aws.amazon.com/blogs/security/improved-client-side-encryption-explicit-keyids-and-key-commitment/)
+[14] Menda, S., Len, J., Grubbs, P., & Ristenpart, T. *Context Discovery and Commitment Attacks: How to Break CCM, EAX, SIV, and More* (EUROCRYPT 2023) [https://eprint.iacr.org/2023/526](https://eprint.iacr.org/2023/526)
+[15] AWS Security Blog (Alex Tribble). *Improved client-side encryption: Explicit KeyIds and key commitment* (2020-09-24) [https://aws.amazon.com/blogs/security/improved-client-side-encryption-explicit-keyids-and-key-commitment/](https://aws.amazon.com/blogs/security/improved-client-side-encryption-explicit-keyids-and-key-commitment/)
 [16] NIST. *SP 800-38D: Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC* (2007) [https://csrc.nist.gov/pubs/sp/800/38/d/final](https://csrc.nist.gov/pubs/sp/800/38/d/final)
-[17] NIST. *SP 800-88 Rev. 1: Guidelines for Media Sanitization* (2014) [https://doi.org/10.6028/NIST.SP.800-88r1](https://doi.org/10.6028/NIST.SP.800-88r1)
+[17] NIST. *SP 800-88 Rev. 1: Guidelines for Media Sanitization* (2014；2025-09-26 撤回，由 SP 800-88 Rev. 2 取代) [https://doi.org/10.6028/NIST.SP.800-88r1](https://doi.org/10.6028/NIST.SP.800-88r1)
 [18] Wei, M., Grupp, L. M., Spada, F. E., & Swanson, S. *Reliably Erasing Data From Flash-Based Solid State Drives* (USENIX FAST 2011) [https://www.usenix.org/legacy/events/fast11/tech/full_papers/Wei.pdf](https://www.usenix.org/legacy/events/fast11/tech/full_papers/Wei.pdf)
-[19] Kubernetes Documentation. *Encrypting Confidential Data at Rest (KMS Provider v2)* (2024) [https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/)
+[19] Kubernetes Documentation. *Using a KMS provider for data encryption* (2024) [https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/](https://kubernetes.io/docs/tasks/administer-cluster/kms-provider/)
 [20] Shamir, A. *How to share a secret* (Communications of the ACM, 1979) [https://dl.acm.org/doi/10.1145/359168.359176](https://dl.acm.org/doi/10.1145/359168.359176)
 [21] AWS Architecture Blog. *Exponential Backoff And Jitter* (2015) [https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)
 [22] AWS. *Multi-Region keys in AWS KMS* (2024) [https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html](https://docs.aws.amazon.com/kms/latest/developerguide/multi-region-keys-overview.html)

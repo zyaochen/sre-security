@@ -1,7 +1,7 @@
 {
   "type": "bars",
   "title": "从特权容器到零特权 Pod 将有效 Capability 从 41 项压至 1 项",
-  "subtitle": "Linux 6.x 内核共定义 41 项 Capability（0..40）；监听 ≥ 8080 端口可进一步将保留项彻底归零",
+  "subtitle": "Linux 6.x 内核共定义 41 项 Capability（0..40）；监听 ≥ 1024 的非特权端口可将保留项彻底归零",
   "source": "来源：Linux 6.x capability.h、Moby 默认模板与 K8s Restricted 基线统计",
   "unit": " 项",
   "ref": {

@@ -10,7 +10,7 @@
 <text x="446.2" y="187" font-size="12" fill="#646A73" text-anchor="middle">Guest OS 与模型权重明文运行</text>
 <rect x="686.8" y="144" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
 <text x="915.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">SWIOTLB 共享弹跳区</text>
-<text x="915.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">默认 64 MiB 显式开放非机密 I/O</text>
+<text x="915.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">默认按内存 6%（64 MiB–1 GiB）开放非机密 I/O</text>
 <polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="594,231 600,241 606,231" fill="#8F959E"/>
 <rect x="40" y="244" width="1120" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>

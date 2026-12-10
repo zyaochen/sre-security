@@ -39,7 +39,7 @@
       "eBPF 进程追踪",
       "内核 execve / LSM 钩子",
       {
-        "text": "内核态采集 + 完整父子进程树",
+        "text": "内核态采集；root 仍可卸载探针",
         "tone": "good",
         "bold": true
       },

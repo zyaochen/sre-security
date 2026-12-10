@@ -8,8 +8,8 @@
 
 生产主机运维访问与审计失守，绝大多数源于长效静态凭据散落、代理套接字反向劫持、常驻特权滥用与本地日志可被 `root` 自擦除四个架构缺陷：
 
-1. **静态 `~/.ssh/authorized_keys` 与 `ForwardAgent` 是横向渗透的常见捷径**：静态公钥无自然过期时间，人员离职或丢机后极易沦为长期后门；开启 `ssh -A` 会在跳板机挂载权限 `0600` 的 `SSH_AUTH_SOCK` 套接字，跳板机失陷后本地 `root` 可在 `< 5 ms` 内连入代签挑战，`100%` 穿透管理员有权登录的全部后端节点（如 2019 年 Matrix.org 事故）[[3]](https://datatracker.ietf.org/doc/html/rfc4254) [[4]](https://datatracker.ietf.org/doc/html/draft-miller-ssh-agent) [[5]](https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/)。生产宜禁用 `AllowAgentForwarding`，改用端到端密文透传的 `ProxyJump`（`ssh -J`）。
-2. **OpenSSH 双向 CA 短周期证书将「全网删键止血」收敛为「自然过期 + HSM 签发门禁」**：服务端配 `TrustedUserCAKeys`、客户端配 `@cert-authority` 后，主机零静态公钥落盘且消除首次盲信指纹（TOFU）的中间人劫持 [[6]](https://github.com/openssh/openssh-portable/blob/V_9_9_P1/PROTOCOL.certkeys) [[8]](https://man.openbsd.org/sshd_config.5)。结合 OIDC WebAuthn `AAL3` 与硬件驻留密钥 `ed25519-sk`（开启 `verify-required` 要求每次连接物理触摸），签发 `4–12 h`（典型 `8 h`）短寿命用户证书，私钥不可导出且到期自动作废 [[7]](https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f) [[10]](https://netflixtechblog.com/bless-bastions-lambda-ephemeral-ssh-service-a589b79ef097) [[15]](https://pages.nist.gov/800-63-4/sp800-63b.html)。
+1. **静态 `~/.ssh/authorized_keys` 与 `ForwardAgent` 是横向渗透的常见捷径**：静态公钥无自然过期时间，人员离职或丢机后极易沦为长期后门；开启 `ssh -A` 会在跳板机挂载权限 `0600` 的 `SSH_AUTH_SOCK` 套接字，跳板机失陷后本地 `root` 在会话存续期间可随时连入代签挑战，`100%` 穿透管理员有权登录的全部后端节点（如 2019 年 Matrix.org 事故）[[3]](https://datatracker.ietf.org/doc/html/rfc4254) [[4]](https://datatracker.ietf.org/doc/html/draft-miller-ssh-agent) [[5]](https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/)。生产宜禁用 `AllowAgentForwarding`，改用端到端密文透传的 `ProxyJump`（`ssh -J`）。
+2. **OpenSSH 双向 CA 短周期证书将「全网删键止血」收敛为「自然过期 + HSM 签发门禁」**：服务端配 `TrustedUserCAKeys`、客户端配 `@cert-authority` 后，主机零静态公钥落盘且消除首次盲信指纹（TOFU）的中间人劫持 [[6]](https://github.com/openssh/openssh-portable/blob/V_9_9_P1/PROTOCOL.certkeys) [[8]](https://man.openbsd.org/sshd_config.5)。结合 OIDC WebAuthn `AAL3` 与硬件驻留密钥 `ed25519-sk`（开启 `verify-required` 要求每次连接物理触摸），签发 `4–12 h`（典型 `8 h`）短寿命用户证书，私钥不可导出且到期自动作废 [[7]](https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f) [[12]](https://goteleport.com/docs/reference/architecture/authentication/) [[15]](https://pages.nist.gov/800-63-4/sp800-63b.html)。
 3. **零常驻特权（ZSP）需配对独立于 IdP 的 Break-Glass 离线逃生闭环**：日常生产主机保持 `0` 人类常驻特权，排障时绑定 P1 事故工单与异组双人 FIDO2 复核，按需签发 `30 min` 窄域证书并到期发 `SIGTERM` 清场 [[13]](https://doi.org/10.6028/NIST.SP.800-207) [[16]](https://docs.cloud.google.com/docs/security/beyondprod)。防 OIDC IdP 返回 `503` 自锁，须异地双保险柜封存 `2 把`离线硬件密钥，启用后 `1 s` 内旁路直推 SOC P0 告警、`24 h` 内完成轮换 [[14]](https://doi.org/10.6028/NIST.SP.800-53r5)。
 4. **用户态 `HISTFILE` 零成本可绕过，防毁证靠内核采集 + 前向安全哈希链 + 跨账号 WORM 锁定**：`HISTFILE` 被 `unset` 或 `kill -9 $$` 即可规避；须以代理层 PTY 录屏（`1%–2%` CPU）配合内核 `auditd`（`auditctl -e 2` 锁死）或 eBPF `execve`/LSM 钩子（`< 1.5%` CPU）锁定全量进程树与不可变 `loginuid` [[17]](https://man7.org/linux/man-pages/man8/auditctl.8.html) [[18]](https://man7.org/linux/man-pages/man8/pam_loginuid.8.html) [[19]](https://tetragon.io/docs/use-cases/process-lifecycle/)。日志每秒演化纪元密钥后单向写入独立安全云账号 S3 Object Lock 合规模式：按 `tools/arith.py audit_storage` 复算，`50,000 ev/s`（`600 B/条`、`zstd` `5x` 压缩）持续写入仅 `6.00 MB/s`（`518.4 GB/day`），锁定 `180 d` 共 `93.31 TB`（`84.87 TiB`），生产 `root` 与云管双双沦陷亦无法删改半字节记录 [[20]](https://www.schneier.com/academic/archives/1999/05/secure_audit_logs_to.html) [[22]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)。
 
@@ -31,7 +31,7 @@ SSH 协议（RFC 4251–4254）本身的密码学通道足够坚固 [[1]](https:
 
 比静态公钥更隐蔽的是 SSH Agent Forwarding（`ssh -A` / `ForwardAgent yes`）。为避免把私钥拷上跳板机硬盘，代理转发将私钥留在笔记本内存 `ssh-agent` 中，经 `auth-agent-req@openssh.com` 通道将签名请求回传本地 [[3]](https://datatracker.ietf.org/doc/html/rfc4254) [[4]](https://datatracker.ietf.org/doc/html/draft-miller-ssh-agent)。
 
-但执行 `ssh -A bastion.example.com` 时，跳板机 `sshd` 会在 `/tmp/ssh-XXXXXXX/agent.<ppid>` 创建权限 `0600` 的 Unix 域套接字并赋给 `SSH_AUTH_SOCK`。只要跳板机已有攻击者拿到 `root`，内核 `CAP_DAC_OVERRIDE` 使其无视一切文件属主限制（见 [SEC-10](./10-linux-dac-capabilities.md)）——攻击者无需导出私钥字节，直接将恶意客户端指向该套接字，即可在 `< 5 ms` 内请求远端笔记本 `ssh-agent` 代签握手挑战 [[4]](https://datatracker.ietf.org/doc/html/draft-miller-ssh-agent)。
+但执行 `ssh -A bastion.example.com` 时，跳板机 `sshd` 会在 `/tmp/ssh-XXXXXXX/agent.<ppid>` 创建权限 `0600` 的 Unix 域套接字并赋给 `SSH_AUTH_SOCK`。只要跳板机已有攻击者拿到 `root`，内核 `CAP_DAC_OVERRIDE` 使其无视一切文件属主限制（见 [SEC-10](./10-linux-dac-capabilities.md)）——攻击者无需导出私钥字节，直接将恶意客户端指向该套接字，即可在会话存续期间随时请求远端笔记本 `ssh-agent` 代签握手挑战 [[4]](https://datatracker.ietf.org/doc/html/draft-miller-ssh-agent)。
 
 ![ForwardAgent 转发套接字让失陷跳板机反向接管全集群](assets/13-bastion-ssh-audit/fig-01.svg)
 
@@ -58,16 +58,16 @@ Host prod-*.internal.example.com
     User sre-oncall
 ```
 
-### 1.3 公开事故复盘：Matrix.org 生产集群遭代理劫持与公钥植门（`2019.04`）
+### 1.3 【公开事故】Matrix.org 生产集群遭代理劫持与公钥植门（2019.03–04）
 
 2019 年 4 月 Matrix.org 披露的生产失陷事故，完整串联了边缘漏洞、`ForwardAgent` 劫持与 `authorized_keys` 植门三重盲区 [[5]](https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/)：
 
 ![Matrix.org 2019 入侵链暴露静态公钥与代理转发三重盲区](assets/13-bastion-ssh-audit/fig-02.svg)
 
-1. **外围突破（`2019.04.04`）**：攻击者利用未修补的 Jenkins 插件沙箱绕过漏洞（`CVE-2019-1003000`）攻陷公网 CI 构建机 [[5]](https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/)。
-2. **劫持代理横向跳入（`2019.04.04`）**：高权限维护者带 `ForwardAgent yes` 登录该构建机排障，攻击者即刻劫持其 `SSH_AUTH_SOCK` 套接字横向登入多台生产基础节点。
-3. **植入静态公钥持久驻留（`2019.04.09`）**：攻击者将自生成公钥追加进管理员 `~/.ssh/authorized_keys`，因缺乏静态密钥清零巡检，后门潜伏跨越 `7 天`未被驱逐。
-4. **拖库与推倒重建（`2019.04.11`）**：攻击者导出生产 PostgreSQL 密码哈希与访问令牌并篡改签名仓，迫使团队全量吊销令牌与密钥并从裸机重装集群 [[5]](https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/)。
+1. **外围突破（`2019.03.13`）**：攻击者利用未修补的 Jenkins 插件沙箱绕过漏洞（`CVE-2019-1003000`）攻陷公网 Jenkins，再拿下一台 Jenkins 构建从机，在上面布下等待运维带转发密钥登录的陷阱 [[5]](https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/)。
+2. **劫持代理植入公钥（`2019.04.04 12:32 GMT`）**：一名运维成员带着转发的 SSH 密钥登录该构建从机做维护，陷阱借用转发的 agent，把攻击者公钥写进尽可能多主机的 `root` 用户；`04.05` 攻击者又借另一名开发者登录生产机时转发的 agent 拿下两台主机。
+3. **静态公钥潜伏（`2019.04.04`–`04.10`）**：攻击者公钥藏在冷门的 `/root/.ssh/authorized_keys2`，共 `19` 台主机；主要访问发生在 `04.04`–`04.06`。`04.09` 晚安全研究者提醒 Jenkins 版本过旧，`04.10` 升级排查时才发现这把不在密钥库里的公钥。
+4. **驱逐与推倒重建（`2019.04.11`）**：攻击者访问过生产数据库，加盐哈希的用户密码（`bcrypt`）很可能被导出，软件包签名密钥所在主机也被攻陷（复盘未发现源码或软件包被篡改）；团队约凌晨 2 点完成首轮驱逐，随后作废全部 access token、轮换全部机密、新建主机重新部署 [[5]](https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/)。
 
 ---
 
@@ -94,11 +94,11 @@ OpenSSH 证书（如 `sk-ssh-ed25519-cert-v01@openssh.com`）将核心授权边�
 
 部署首要原则是 User CA 与 Host CA 密钥物理分离（分驻独立 KMS/HSM 槽位，见 [SEC-05](./05-kms-hsm-envelope.md)）[[11]](https://smallstep.com/docs/ssh/) [[24]](https://developer.hashicorp.com/vault/docs/secrets/ssh/signed-ssh-certificates)：
 - **Host CA（`30–90 d` 自动轮换）**：新节点引导阶段经云实例证明或 SPIRE（见 [SEC-07](./07-spiffe-zero-trust.md)）签发绑定 FQDN 的主机证书；终端全局 `/etc/ssh/ssh_known_hosts` 仅需一行 `@cert-authority *.internal.example.com ssh-ed25519 AAAAC3...` 即可自动验真万台弹性节点，消除 TOFU 盲签 [[8]](https://man.openbsd.org/sshd_config.5) [[9]](https://man.openbsd.org/ssh-keygen.1)。
-- **User CA（日常 `4–12 h`，特权 `30 min`）**：目标机 `sshd_config` 配 `TrustedUserCAKeys /etc/ssh/user_ca.pub` 与 `AuthorizedKeysFile none`，全网 `5,000` 台主机实现零静态公钥文件且纯本地离线验签，既无 LDAP 在线查库断网失联风险，又在 `4–12 h` 后自动作废 [[8]](https://man.openbsd.org/sshd_config.5) [[10]](https://netflixtechblog.com/bless-bastions-lambda-ephemeral-ssh-service-a589b79ef097)。
+- **User CA（日常 `4–12 h`，特权 `30 min`）**：目标机 `sshd_config` 配 `TrustedUserCAKeys /etc/ssh/user_ca.pub` 与 `AuthorizedKeysFile none`，全网 `5,000` 台主机实现零静态公钥文件且纯本地离线验签，既无 LDAP 在线查库断网失联风险，又在 `4–12 h` 后自动作废 [[8]](https://man.openbsd.org/sshd_config.5) [[12]](https://goteleport.com/docs/reference/architecture/authentication/)（Netflix `BLESS` 示例配置更短，证书只在签发时刻前后各 `120 s` 内有效 [[10]](https://netflixtechblog.com/bless-bastions-lambda-ephemeral-ssh-service-a589b79ef097)）。
 
 ### 2.2 OIDC SSO 联动 FIDO2 硬件密钥（`ed25519-sk` + `verify-required`）签发闭环
 
-若 `8 h` 证书对应的私钥以明文躺在 `~/.ssh/id_ed25519`，终端感染窃密木马仍会被打包盗走异地重放。OpenSSH 8.2+ 原生 FIDO2 硬件密钥类型（`ed25519-sk` 与 `ecdsa-sk`）从芯片层封死窃取面 [[7]](https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f) [[9]](https://man.openbsd.org/ssh-keygen.1)：
+若 `8 h` 证书对应的私钥以明文躺在 `~/.ssh/id_ed25519`，终端感染窃密木马仍会被打包盗走异地重放。OpenSSH 8.2+ 原生 FIDO2 硬件密钥类型（`ed25519-sk` 与 `ecdsa-sk`；下文的 `verify-required` 要 8.4+）从芯片层封死窃取面 [[7]](https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f) [[9]](https://man.openbsd.org/ssh-keygen.1)：
 
 1. **私钥不出硬件芯片**：`ssh-keygen -t ed25519-sk -O resident -O verify-required` 在物理安全密钥内部生成私钥，本机 `~/.ssh/id_ed25519_sk` 仅存加密密钥句柄（`key_handle`），脱离物理硬件无法签名 [[7]](https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f)。
 2. **签发与建连双层在场核验**：值班开始执行 `step ssh login` 或 `tsh login` 完成 OIDC PKCE + WebAuthn `AAL3` 核身（见 [SEC-06](./06-authn-oidc-token.md)）获签 `8 h` 证书 [[11]](https://smallstep.com/docs/ssh/) [[12]](https://goteleport.com/docs/reference/architecture/authentication/) [[15]](https://pages.nist.gov/800-63-4/sp800-63b.html)；每次连入生产 `sshd` 时，`verify-required` 强制校验 PIN 与手指物理触摸（`0x01` 与 `0x04` 标志同时置位），阻断本机木马后台静默拨号 [[7]](https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f) [[8]](https://man.openbsd.org/sshd_config.5)。
@@ -182,7 +182,7 @@ LogLevel VERBOSE
 cat <<'EOF' > /tmp/revoke.spec
 serial: 2026120300891
 EOF
-ssh-keygen -k -f /etc/ssh/revoked_keys.krl -s /etc/ssh/user_ca.pub /tmp/revoke.spec
+ssh-keygen -k -u -f /etc/ssh/revoked_keys.krl -s /etc/ssh/user_ca.pub /tmp/revoke.spec
 ssh-keygen -Q -f /etc/ssh/revoked_keys.krl ~/.ssh/id_ed25519_sk-cert.pub
 # 输出：~/.ssh/id_ed25519_sk-cert.pub (alice@example.com#oncall-20261203): REVOKED
 ```
@@ -196,7 +196,7 @@ ssh-keygen -Q -f /etc/ssh/revoked_keys.krl ~/.ssh/id_ed25519_sk-cert.pub
 1. **无服务器事件驱动（Netflix `BLESS`）**：User CA 私钥经 KMS 信封加密（见 [SEC-05](./05-kms-hsm-envelope.md)）后部署为无公网入口的 AWS Lambda，验完 IAM + MFA 后短暂解密签发并写 CloudTrail 审计 [[10]](https://netflixtechblog.com/bless-bastions-lambda-ephemeral-ssh-service-a589b79ef097)。优势是零常驻控制面且弹性极强，短板是不含会话录屏与多协议网关。
 2. **机密引擎内嵌（HashiCorp Vault `ssh`）**：直接复用高可用 Vault Raft 集群（见 [SEC-09](./09-secrets-vault-ha.md)）的 OIDC 后端与策略模板签发证书 [[24]](https://developer.hashicorp.com/vault/docs/secrets/ssh/signed-ssh-certificates)；但须将人类应急 SSH CA 与业务动态凭据实例拆分，防止业务重启租约风暴耗尽配额时锁死运维登录。
 3. **轻量统一签发器（Smallstep `step-ca`）**：原生对接云 KMS 或 PKCS#11 HSM 使 CA 私钥不出硬件，`step ssh login` 一键串起 OIDC、WebAuthn 与本地代理注入，目标机维持标准上游 `sshd` 零侵入 [[11]](https://smallstep.com/docs/ssh/)。
-4. **身份感知访问代理（Gravitational `Teleport`）**：除充当 SSH CA 外，通过 Proxy 统一收敛 SSH、Kubernetes API、数据库与内部 Web 访问，内置 PTY 与 BPF 结构化录屏 [[12]](https://goteleport.com/docs/reference/architecture/authentication/)；代价是代理集群成为 Tier-0 枢纽，须实施多可用区容灾与严苛补丁管理。
+4. **身份感知访问代理（Gravitational `Teleport`）**：除充当 SSH CA 外，通过 Proxy 统一收敛 SSH、Kubernetes API、数据库与内部 Web 访问，内置 PTY 与 BPF 结构化录屏 [[25]](https://goteleport.com/docs/reference/architecture/session-recording/) [[26]](https://goteleport.com/docs/enroll-resources/server-access/guides/bpf-session-recording/)；代价是代理集群成为 Tier-0 枢纽，须实施多可用区容灾与严苛补丁管理。
 
 容量上须防并发重复求签：假设 `800` 名工程师在早高峰 `900 s` 内登录 `8 h` 证书，稳态仅 $`800 / 900 \approx 0.89\text{ QPS}`$；但 P0 故障期间若批量脚本未复用本地已签出的 `8 h` 证书、对 `500` 台目标机逐连接重复调 KMS 签名，瞬时峰值会打穿云 KMS 配额（`300–1,000 sign/s`）。客户端工具链必须本地缓存复用有效期内证书。
 
@@ -219,7 +219,7 @@ ZSP 基线下，生产集群日常保持 `0` 人类常驻特权：常规排障�
 
 ### 3.2 当 OIDC IdP 挂死时：Break-Glass 离线逃生与防滥用闭环
 
-将生产登录收口到「OIDC IdP + JIT + SSH CA」后必须回答防自锁问题：若核心网故障或基础集群瘫痪恰好令企业 OIDC IdP 持续返回 HTTP `503`，SRE 如何登进底层宿主机救活 IdP？ 不留逃生口会导致机房级死锁，留静态共享私钥又会退化为全天候暗门。标准解法是符合 NIST SP 800-53 `AC-2` 的 Break-Glass 五步闭环 [[14]](https://doi.org/10.6028/NIST.SP.800-53r5)：
+将生产登录收口到「OIDC IdP + JIT + SSH CA」后必须回答防自锁问题：若核心网故障或基础集群瘫痪恰好令企业 OIDC IdP 持续返回 HTTP `503`，SRE 如何登进底层宿主机救活 IdP？ 不留逃生口会导致机房级死锁，留静态共享私钥又会退化为全天候暗门。可以按下面的 Break-Glass 五步闭环设计；NIST SP 800-53 `AC-2(2)` 只要求临时与应急登录身份（temporary and emergency accounts）在组织设定的时限后自动移除或停用 [[14]](https://doi.org/10.6028/NIST.SP.800-53r5)：
 
 1. **双保险柜物理分片**：离线预生成绑定独立应急 CA 槽位的 `2 把`物理 FIDO2 `ed25519-sk` 硬件密钥，异地锁入两处带机械封条的物理保险柜（或 Shamir `2-of-3` 分片保管）。
 2. **客观激活门禁**：仅当外部探针确认主 IdP 或在线 CA 连续 `3 min` 探活失败（返回 `503` 或超时）且阻塞 P0/P1 恢复时方可拆封。
@@ -241,13 +241,13 @@ ZSP 基线下，生产集群日常保持 `0` 人类常驻特权：常规排障�
 
 ### 4.2 跳板网关 PTY 字节流录屏 vs. Linux `auditd` vs. 内核 eBPF 双轨互补
 
-不可绕过的运维取证必须在代理层伪终端（PTY）与宿主机内核态钩子双轨布防 [[12]](https://goteleport.com/docs/reference/architecture/authentication/) [[17]](https://man7.org/linux/man-pages/man8/auditctl.8.html) [[19]](https://tetragon.io/docs/use-cases/process-lifecycle/)：
+不可绕过的运维取证必须在代理层伪终端（PTY）与宿主机内核态钩子双轨布防 [[25]](https://goteleport.com/docs/reference/architecture/session-recording/) [[17]](https://man7.org/linux/man-pages/man8/auditctl.8.html) [[19]](https://tetragon.io/docs/use-cases/process-lifecycle/)：
 
 ![四层运维行为采集机制在防绕过边界与结构化检索上职责互补](assets/13-bastion-ssh-audit/fig-07.svg)
 
-1. **代理层 PTY 字节流录屏（`1%–2%` 代理 CPU）**：`Teleport` Proxy 或 `tlog` 截获伪终端流并打毫秒时间戳（`asciinema` 格式），直观还原终端现场且目标机 `root` 无法触碰代理内存 [[12]](https://goteleport.com/docs/reference/architecture/authentication/)；但看不透混淆管道与二进制内部调用，且避免录制关闭 `ECHO` 回显态的密码输入。
+1. **代理层 PTY 字节流录屏（`1%–2%` 代理 CPU）**：`Teleport`（默认在目标节点录制，可改为 Proxy 录制模式）或在目标机上充当登录 Shell 的 `tlog`（自有 JSON 格式）截获伪终端流并打毫秒时间戳，直观还原终端现场；只有录制放在代理上时，目标机 `root` 才碰不到录制数据 [[25]](https://goteleport.com/docs/reference/architecture/session-recording/)；但看不透混淆管道与二进制内部调用，且避免录制关闭 `ECHO` 回显态的密码输入。
 2. **Linux `auditd` 与不可变 `loginuid`（高并发损耗 `3%–8%` CPU）**：`sshd` 登录瞬间由 `pam_loginuid` 将初始 UID（如 `2048`）写入 `/proc/self/loginuid`；后续即便嵌套 `sudo -i` 切为 `euid=0`，内核 `auid` 始终锁死 `2048`，开启 `--loginuid-immutable` 后连 `root` 写 `/proc/self/loginuid` 都会遭 `-EPERM` 拒绝 [[17]](https://man7.org/linux/man-pages/man8/auditctl.8.html) [[18]](https://man7.org/linux/man-pages/man8/pam_loginuid.8.html)。末尾配 `auditctl -e 2` 锁死规则表后，不重启宿主机谁也无法停用审计。
-3. **内核 eBPF 结构化追踪（`< 1.5%` 节点 CPU）**：高密节点上传统 `auditd` Netlink 多行序列化会产生 `3%–8%` 损耗；改用 eBPF（如 `Tetragon` 或 `Teleport` BPF 探针，见 [SEC-12](./12-ebpf-runtime-detection.md)）挂载 `sched_process_exec` 与 LSM `bprm_check_security`，经 Ring Buffer 零拷贝输出包含完整父子进程树、证书 `key_id` 与外联五元组的 JSON，并在内核态抹除 `--password=*` 敏感参数，单机开销稳定 `< 1.5%` CPU [[12]](https://goteleport.com/docs/reference/architecture/authentication/) [[19]](https://tetragon.io/docs/use-cases/process-lifecycle/)。
+3. **内核 eBPF 结构化追踪（`< 1.5%` 节点 CPU）**：高密节点上传统 `auditd` Netlink 多行序列化会产生 `3%–8%` 损耗；改用 eBPF（如 `Tetragon` 或 `Teleport` BPF 探针，见 [SEC-12](./12-ebpf-runtime-detection.md)）挂载 `sched_process_exec` 与 LSM `bprm_check_security`，经 Ring Buffer 零拷贝输出包含完整父子进程树、证书 `key_id` 与外联五元组的 JSON，并在内核态抹除 `--password=*` 敏感参数，单机开销 `< 1.5%` CPU（量级估计，所引文档未给开销数字，需按事件率实测）[[19]](https://tetragon.io/docs/use-cases/process-lifecycle/) [[26]](https://goteleport.com/docs/enroll-resources/server-access/guides/bpf-session-recording/)。Teleport 文档同时提醒，`root` 或 `sudo` 用户可以卸载、停用录制组件或篡改内核功能来干扰增强录制，须与主机加固配合 [[26]](https://goteleport.com/docs/enroll-resources/server-access/guides/bpf-session-recording/)。
 
 生产宿主机 `/etc/audit/rules.d/99-sre-immutable.rules` 加固基线如下 [[17]](https://man7.org/linux/man-pages/man8/auditctl.8.html) [[18]](https://man7.org/linux/man-pages/man8/pam_loginuid.8.html)：
 
@@ -303,7 +303,7 @@ auditctl -s
 
 ### 5.1 前向安全密封（Forward-Secure Audit Logs）：让当下 `root` 无法伪造历史
 
-若主机用固定静态 HMAC 密钥签名日志，攻击者夺取 `root` 瞬间读出内存密钥即可重算伪造全天历史记录。Schneier 与 Kelsey 提出的前向安全审计日志模型（已内置于 `systemd-journald` 的 FSS 机制）通过单向哈希棘轮破解该难题 [[20]](https://www.schneier.com/academic/archives/1999/05/secure_audit_logs_to.html) [[21]](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html)：
+若主机用固定静态 HMAC 密钥签名日志，攻击者夺取 `root` 瞬间读出内存密钥即可重算伪造全天历史记录。Schneier 与 Kelsey 提出的前向安全审计日志模型通过单向哈希棘轮破解该难题（`systemd-journald` 的 FSS 同属前向安全密封，但基于 Marson 与 Poettering 的可寻址顺序密钥生成器，密封密钥默认每 `15 min` 演化一次） [[20]](https://www.schneier.com/academic/archives/1999/05/secure_audit_logs_to.html) [[21]](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html)：
 
 节点初始化时将验证锚注册到远端审计中心，本机按纪元步长 $`\Delta t = 1\text{ s}`$ 演化密钥。第 $`t`$ 纪元的事件 $`M_{t,i}`$ 串入链式哈希 $`H_{t,i} = \text{SHA-256}(H_{t,i-1} \,\|\, M_{t,i})`$ 并计算 $`\tau_{t,i} = \text{HMAC-SHA256}_{K_t}(H_{t,i})`$；跨入第 $`t+1`$ 秒时单向迭代新密钥并立即调用 `explicit_bzero` 擦除旧钥物理内存：
 
@@ -315,11 +315,11 @@ $$
 
 ### 5.2 单向只写管道、独立安全云账号与 S3 Object Lock 合规模式
 
-日志离机后需跨过物理账号隔离墙落入硬件级 WORM（一次写入多次读取） 存储（满足 SEC Rule 17a-4(f) 等防篡改合规要求）[[22]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) [[23]](https://www.law.cornell.edu/cfr/text/17/240.17a-4)：
+日志离机后需跨过物理账号隔离墙落入 WORM（一次写入多次读取）模型的对象存储（满足 SEC Rule 17a-4(f) 等防篡改合规要求）[[22]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) [[23]](https://www.law.cornell.edu/cfr/text/17/240.17a-4)：
 
 - **微批 `zstd` `5x` 压缩与只写凭证**：按每 `5 s` 或满 `64 MiB` 封包计算 Merkle 根后经 mTLS 推送；采集端 IAM 角色仅授 `s3:PutObject`，剥夺 `Get`/`List`/`Delete*`，失陷节点既读不到他机日志也删不掉前序分片。
 - **独立安全云账号隔离**：存储桶建在独立的 Security 专属云账号内，由云组织 SCP 全局 `Deny s3:DeleteObject*` 并使用安全账号自管 KMS 密钥加密（防生产管理员销毁 KMS 密钥实施逻辑毁证，见 [SEC-05](./05-kms-hsm-envelope.md)）。
-- **强制 `COMPLIANCE` 合规模式**：不应选用可凭 `s3:BypassGovernanceRetention` 绕过的 `GOVERNANCE` 模式。开启 Versioning 与 `COMPLIANCE` 锁定（如 `180 d`）后，锁定期内包括该安全云账号根用户（Root User）在内无人能覆盖版本、缩短保留期或物理删除（普通删除仅追加零字节 `DeleteMarker`）[[22]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)。上线前务必先过滤调试刷屏噪音并核准 `180 d` / `365 d` 周期，切忌误配成百年锁定期产生不可删计费容量。
+- **强制 `COMPLIANCE` 合规模式**：不应选用可凭 `s3:BypassGovernanceRetention` 绕过的 `GOVERNANCE` 模式。开启 Versioning 与 `COMPLIANCE` 锁定（如 `180 d`）后，锁定期内包括该安全云账号根用户（Root User）在内无人能覆盖版本、缩短保留期或物理删除（普通删除仅追加零字节 `DeleteMarker`；AWS 文档注明，保留期到期前唯一的删除途径是关闭所属的整个 AWS account）[[22]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)。上线前务必先过滤调试刷屏噪音并核准 `180 d` / `365 d` 周期，切忌误配成百年锁定期产生不可删计费容量。
 
 ### 5.3 WORM 审计吞吐与存储容量定量算术（`tools/arith.py audit_storage`）
 
@@ -359,7 +359,7 @@ $ for d in 30 90 180 365 730; do
 
 ![5 万事件每秒经 5 倍压缩后 180 天 WORM 审计需 93.31 TB](assets/13-bastion-ssh-audit/fig-09.svg)
 
-数据表明：每秒 `50,000` 条内核事件经 `5x` 压缩后，跨账号推送带宽仅 `6.00 MB/s`（`518.4 GB/day`），半年（`180 d`）WORM 总容量仅 `93.31 TB`（`84.87 TiB`）（中型集群 `10,000 ev/s` 为 `1.20 MB/s`、`103.7 GB/day`，`180 d` 共 `18.66 TB` / `16.97 TiB`）。配合热检索与冷归档解耦——ClickHouse 热索引仅存 `7–14 d`，原始签名分片满 `30 d` 自动经 S3 Lifecycle 沉降至 Glacier 冷层（`COMPLIANCE` 对象锁属性跨层保持不变）——仅需数百美元月度账单即可兜底极端入侵取证 [[22]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)。
+数据表明：每秒 `50,000` 条内核事件经 `5x` 压缩后，跨账号推送带宽仅 `6.00 MB/s`（`518.4 GB/day`），半年（`180 d`）WORM 总容量仅 `93.31 TB`（`84.87 TiB`）（中型集群 `10,000 ev/s` 为 `1.20 MB/s`、`103.7 GB/day`，`180 d` 共 `18.66 TB` / `16.97 TiB`）。配合热检索与冷归档解耦——ClickHouse 热索引仅存 `7–14 d`，原始签名分片满 `30 d` 自动经 S3 Lifecycle 沉降至 Glacier 冷层（`COMPLIANCE` 对象锁属性跨层保持不变）——按 us-east-1 标价，`180 d` 稳态下仅存储费约 `640` 美元/月（`15.55 TB` 存 Standard，每 GB·月 `0.023` 美元；`77.76 TB` 存 Glacier Flexible Retrieval，每 GB·月 `0.0036` 美元）；但若 `5,000` 台节点各自每 `5 s` 直写一个对象，每月约 `26` 亿次 PUT，请求费约 `1.3` 万美元/月，转入 Glacier 也按对象数计费，须先汇聚成大对象再落桶 [[22]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)。
 
 ---
 
@@ -371,7 +371,7 @@ $ for d in 30 90 180 365 730; do
 - [ ] **双向消除 TOFU 盲签校验**：检查主机 `HostCertificate` 与终端 `/etc/ssh/ssh_known_hosts` 及脚本库；阈值：`@cert-authority` 覆盖率 `= 100%`，代码仓含 `StrictHostKeyChecking=no` 行数 `= 0`；违规脚本统一改为信任 Host CA。
 - [ ] **短期证书与 `ed25519-sk` 触摸约束核验**：执行 `ssh-keygen -L -f ~/.ssh/id_ed25519_sk-cert.pub`；阈值：类型为 `sk-ssh-ed25519-cert-v01@openssh.com`（或 `sk-ecdsa-*`），有效期 `≤ 12 h`（标准 `8 h`），`Critical Options` 含 `verify-required` 与 `source-address`，`Extensions` 不含 `permit-agent-forwarding`。
 - [ ] **双 CA 硬件隔离与主机 NTP 偏置检查**：核查 KMS/HSM 密钥与节点 `chronyc tracking`；阈值：User CA 与 Host CA 分驻独立不可导出硬件密钥，全网时钟偏移 `< 100 ms`；偏移 `> 60 s` 立即告警修复 `chronyd`。
-- [ ] **KRL 二进制紧急吊销秒级演练**：执行 `ssh-keygen -k -f /etc/ssh/revoked_keys.krl -s /etc/ssh/user_ca.pub revoke.spec` 并用 `ssh-keygen -Q` 拨测；阈值：返回 `REVOKED`，全集群 `5,000` 台节点阻断收敛耗时 `≤ 60 s`。
+- [ ] **KRL 二进制紧急吊销秒级演练**：执行 `ssh-keygen -k -u -f /etc/ssh/revoked_keys.krl -s /etc/ssh/user_ca.pub revoke.spec` 并用 `ssh-keygen -Q` 拨测；阈值：返回 `REVOKED`，全集群 `5,000` 台节点阻断收敛耗时 `≤ 60 s`。
 - [ ] **零常驻特权（ZSP）与 `sudoers` 清底审计**：扫描 `/etc/sudoers*`；阈值：个人或常驻组 `NOPASSWD: ALL` 条目数 `= 0`，日常人类常驻 `root` 权限 `= 0`；高危 `principal` 须关联活跃 P1/P2 单据经双人 WebAuthn 复核后按 `≤ 30 min` 签发。
 - [ ] **JIT 会话到期清场防驻留测试**：持 `30 min` 证书启动 `tmux` 与 `nohup sleep 3600 &`；阈值：满 `30 min` 后 `10 s` 内断连且 `session-*.scope` 残留进程数 `= 0`；若有残留立即开启 `KillUserProcesses=yes`。
 - [ ] **Break-Glass 逃生季度盲测与 `1 s` 告警验证**：模拟主 IdP 返回 `503` 超 `3 min`，启用异地 `2 把`离线硬件密钥之一签发 `60 min` 应急证书；阈值：独立旁路 `≤ 1 s` 拨通安全与 SRE 负责人电话，演练后 `24 h` 内完成序号 KRL 封禁与重置。
@@ -394,26 +394,28 @@ $ for d in 30 90 180 365 730; do
 [2] T. Ylonen, C. Lonvick (Ed.). *RFC 4252: The Secure Shell (SSH) Authentication Protocol* (2006) [https://datatracker.ietf.org/doc/html/rfc4252](https://datatracker.ietf.org/doc/html/rfc4252)
 [3] T. Ylonen, C. Lonvick (Ed.). *RFC 4254: The Secure Shell (SSH) Connection Protocol* (2006) [https://datatracker.ietf.org/doc/html/rfc4254](https://datatracker.ietf.org/doc/html/rfc4254)
 [4] D. Miller. *draft-miller-ssh-agent: SSH Agent Protocol* (2024) [https://datatracker.ietf.org/doc/html/draft-miller-ssh-agent](https://datatracker.ietf.org/doc/html/draft-miller-ssh-agent)
-[5] Matrix.org Team. *Post-mortem and remediations for Apr 11 security incident* (2019) [https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/](https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/)
+[5] Matthew Hodgson (Matrix.org). *Post-mortem and remediations for Apr 11 security incident* (2019) [https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/](https://matrix.org/blog/2019/05/08/post-mortem-and-remediations-for-apr-11-security-incident/)
 [6] OpenBSD Project. *OpenSSH PROTOCOL.certkeys: OpenSSH Certificate Key Specification* (2024) [https://github.com/openssh/openssh-portable/blob/V_9_9_P1/PROTOCOL.certkeys](https://github.com/openssh/openssh-portable/blob/V_9_9_P1/PROTOCOL.certkeys)
 [7] OpenBSD Project. *OpenSSH PROTOCOL.u2f: FIDO/U2F Token Support in OpenSSH* (2024) [https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f](https://github.com/openssh/openssh-portable/blob/master/PROTOCOL.u2f)
 [8] OpenBSD Project. *sshd_config(5) — OpenSSH Daemon Configuration File Manual* (2025) [https://man.openbsd.org/sshd_config.5](https://man.openbsd.org/sshd_config.5)
 [9] OpenBSD Project. *ssh-keygen(1) — OpenSSH Authentication Key Utility Manual* (2025) [https://man.openbsd.org/ssh-keygen.1](https://man.openbsd.org/ssh-keygen.1)
 [10] Ryan Spangler, Netflix Cloud Security. *BLESS: Bastion's Lambda Ephemeral SSH Service* (2016) [https://netflixtechblog.com/bless-bastions-lambda-ephemeral-ssh-service-a589b79ef097](https://netflixtechblog.com/bless-bastions-lambda-ephemeral-ssh-service-a589b79ef097)
 [11] Smallstep Labs. *SSH Certificate Authentication Architecture with step-ca* (2024) [https://smallstep.com/docs/ssh/](https://smallstep.com/docs/ssh/)
-[12] Gravitational Teleport. *Teleport SSH Certificate Authority & Enhanced Session Recording Architecture* (2025) [https://goteleport.com/docs/reference/architecture/authentication/](https://goteleport.com/docs/reference/architecture/authentication/)
+[12] Gravitational Teleport. *Teleport Authentication* (2025) [https://goteleport.com/docs/reference/architecture/authentication/](https://goteleport.com/docs/reference/architecture/authentication/)
 [13] S. Rose et al. *NIST Special Publication 800-207: Zero Trust Architecture* (2020) [https://doi.org/10.6028/NIST.SP.800-207](https://doi.org/10.6028/NIST.SP.800-207)
 [14] NIST. *Special Publication 800-53 Rev. 5: Security and Privacy Controls for Information Systems and Organizations* (2020) [https://doi.org/10.6028/NIST.SP.800-53r5](https://doi.org/10.6028/NIST.SP.800-53r5)
 [15] NIST. *Special Publication 800-63B-4: Digital Identity Guidelines — Authentication and Authenticator Management* (2025) [https://pages.nist.gov/800-63-4/sp800-63b.html](https://pages.nist.gov/800-63-4/sp800-63b.html)
 [16] Google Cloud Security. *BeyondProd: A new approach to cloud-native security* (2020) [https://docs.cloud.google.com/docs/security/beyondprod](https://docs.cloud.google.com/docs/security/beyondprod)
 [17] Linux Audit Project. *auditctl(8) — Utility to assist controlling the kernel's audit system* (2024) [https://man7.org/linux/man-pages/man8/auditctl.8.html](https://man7.org/linux/man-pages/man8/auditctl.8.html)
 [18] Linux-PAM Project. *pam_loginuid(8) — Record user's login uid to the process attribute* (2024) [https://man7.org/linux/man-pages/man8/pam_loginuid.8.html](https://man7.org/linux/man-pages/man8/pam_loginuid.8.html)
-[19] CNCF Cilium Tetragon. *Process Execution and LSM-BPF Observability Documentation* (2025) [https://tetragon.io/docs/use-cases/process-lifecycle/](https://tetragon.io/docs/use-cases/process-lifecycle/)
+[19] CNCF Cilium Tetragon. *Process lifecycle* (2025) [https://tetragon.io/docs/use-cases/process-lifecycle/](https://tetragon.io/docs/use-cases/process-lifecycle/)
 [20] B. Schneier, J. Kelsey. *Secure Audit Logs to Support Computer Forensics* (ACM TISSEC, 1999) [https://www.schneier.com/academic/archives/1999/05/secure_audit_logs_to.html](https://www.schneier.com/academic/archives/1999/05/secure_audit_logs_to.html)
-[21] systemd Project. *journalctl(1) — Forward Secure Sealing (FSS) Verification Manual* (2024) [https://www.freedesktop.org/software/systemd/man/latest/journalctl.html](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html)
+[21] systemd Project. *journalctl(1) — Print log entries from the systemd journal* (2024) [https://www.freedesktop.org/software/systemd/man/latest/journalctl.html](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html)
 [22] AWS Documentation. *Locking objects with Amazon S3 Object Lock (Governance vs. Compliance Mode)* (2025) [https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)
 [23] U.S. Securities and Exchange Commission. *17 CFR § 240.17a-4(f): Electronic Recordkeeping Requirements (SEC Release No. 34-96034)* (2022) [https://www.law.cornell.edu/cfr/text/17/240.17a-4](https://www.law.cornell.edu/cfr/text/17/240.17a-4)
 [24] HashiCorp Vault Documentation. *SSH Secrets Engine: Signed SSH Certificates* (2025) [https://developer.hashicorp.com/vault/docs/secrets/ssh/signed-ssh-certificates](https://developer.hashicorp.com/vault/docs/secrets/ssh/signed-ssh-certificates)
+[25] Teleport Documentation. *Teleport Session Recording* (2026) [https://goteleport.com/docs/reference/architecture/session-recording/](https://goteleport.com/docs/reference/architecture/session-recording/)
+[26] Teleport Documentation. *Enhanced Session Recording for SSH with BPF* (2026) [https://goteleport.com/docs/enroll-resources/server-access/guides/bpf-session-recording/](https://goteleport.com/docs/enroll-resources/server-access/guides/bpf-session-recording/)
 
 ---
 

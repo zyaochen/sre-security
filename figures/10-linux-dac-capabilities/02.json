@@ -27,7 +27,7 @@
       "title": "Looney Tunables",
       "lines": [
         "CVE-2023-4911 ld.so 溢出",
-        "借任意 SUID 夺取 UID 0"
+        "借多数默认 SUID 夺取 UID 0"
       ],
       "tone": "risk"
     },
@@ -36,7 +36,7 @@
       "title": "glibc syslog 溢出",
       "lines": [
         "CVE-2023-6246 堆缓冲区越界",
-        "经 su / sudo 触发本地提权"
+        "经 SUID 程序 su 触发本地提权"
       ],
       "tone": "risk"
     },

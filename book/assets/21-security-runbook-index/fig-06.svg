@@ -27,7 +27,7 @@
 <text x="470" y="371.6" font-size="13" fill="#1F2329">failurePolicy=Fail 超时 10 s 拒绝放行</text>
 <polyline points="460,380 728,380" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="728,374 738,380 728,386" fill="#8F959E"/>
-<text x="750" y="412.6" font-size="13" fill="#1F2329">积压 500 请求打穿 200 并发池或蓝屏</text>
+<text x="750" y="412.6" font-size="13" fill="#1F2329">积压 500 请求超旧式 200 写上限或蓝屏</text>
 <text x="750" y="432.6" font-size="13" fill="#1F2329">重启</text>
 <polyline points="740,441 766,441 766,459 754,459" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="754,453 744,459 754,465" fill="#8F959E"/>

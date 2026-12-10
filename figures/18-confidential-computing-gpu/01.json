@@ -11,7 +11,7 @@
       "tone": "good",
       "items": [
         { "label": "AI 推理与敏感数据", "sub": "Guest OS 与模型权重明文运行" },
-        { "label": "SWIOTLB 共享弹跳区", "sub": "默认 64 MiB 显式开放非机密 I/O" }
+        { "label": "SWIOTLB 共享弹跳区", "sub": "默认按内存 6%（64 MiB–1 GiB）开放非机密 I/O" }
       ]
     },
     {

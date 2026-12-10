@@ -24,6 +24,6 @@
 <text x="528.5" y="290.9" font-size="13" fill="#646A73">· 120 租约 · DDL ＜ 0.01/s</text>
 <line x1="769.3" y1="140.4" x2="769.3" y2="228.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
 <line x1="769.3" y1="260.4" x2="769.3" y2="306.4" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="769.3" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">常规 Raft 租约写安全水位 300 QPS</text>
+<text x="769.3" y="324.4" font-size="12" fill="#646A73" text-anchor="middle">假设的 Raft 租约写安全水位 300 QPS（示意）</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py vault_lease 四组生产参数复算结果</text>
 </svg>

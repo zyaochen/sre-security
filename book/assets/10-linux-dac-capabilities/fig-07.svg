@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 487" width="1200" height="487">
 <rect x="0" y="0" width="1200" height="487" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">受控 UserNS 将容器伪 root 压成宿主机 165536 低权号</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">受控 UserNS 将容器伪 root 压成宿主机 131072 低权号</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比三种命名空间部署模式；开放任意非特权 UserNS 会反向暴露内核网络栈提权面</text>
 <rect x="40" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
@@ -56,7 +56,7 @@
 <line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="279" font-size="14" fill="#646A73">宿主机映射</text>
 <rect x="941.7" y="264" width="198.3" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
-<text x="1132" y="279" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">映射 165536..231071</text>
+<text x="1132" y="279" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">映射 131072..196607</text>
 <line x1="822.7" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="317" font-size="14" fill="#646A73">全局特权校验</text>
 <rect x="964.3" y="302" width="175.7" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
@@ -68,6 +68,6 @@
 <line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="393" font-size="14" fill="#646A73">逃逸后落点</text>
 <rect x="948.3" y="378" width="191.7" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
-<text x="1132" y="393" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">困于空壳 UID 165536</text>
+<text x="1132" y="393" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">困于空壳 UID 131072</text>
 <text x="40" y="463" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes KEP-127（hostUsers: false）与 Ubuntu 24.04 AppArmor UserNS 策略</text>
 </svg>

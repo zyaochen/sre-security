@@ -1,7 +1,7 @@
 {
   "type": "layers",
   "title": "校验器静态证明有界执行从根源杜绝内核态崩溃",
-  "subtitle": "对比 LKM 裸指针风险（2024.07 致 850 万台主机蓝屏），eBPF 在加载期用静态形式化验证锁死爆炸半径",
+  "subtitle": "对比内核驱动裸指针风险（2024.07 CrowdStrike Windows 驱动致约 850 万台设备蓝屏），eBPF 在加载期用静态形式化验证锁死爆炸半径",
   "source": "来源：Linux Kernel Documentation/bpf/verifier.rst 与 BTF 规范",
   "arrows": true,
   "layers": [

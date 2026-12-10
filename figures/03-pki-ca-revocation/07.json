@@ -9,7 +9,7 @@
     {
       "title": "CT 全集收敛",
       "lines": ["汇总全网未过期证书", "提取发行者与序列号"],
-      "metric": "3–4 亿张",
+      "metric": "3,000 万+ 张（论文）",
       "tone": "base"
     },
     {
@@ -21,14 +21,14 @@
     {
       "title": "CRLite 编码",
       "lines": ["级联布隆过滤消假阳性", "数学保证零漏报零误杀"],
-      "metric": "1–10 MiB",
+      "metric": "约 10 MB（论文）",
       "tone": "main",
       "emph": true
     },
     {
       "title": "终端差分查表",
       "lines": ["客户端异步拉差分补丁", "握手期内存 O(1) 判定"],
-      "metric": "300–600 KiB",
+      "metric": "日增约 580 KB",
       "tone": "base"
     },
     {

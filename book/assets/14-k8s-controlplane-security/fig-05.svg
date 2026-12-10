@@ -23,7 +23,7 @@
 <text x="446.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">同机 KMS v2 插件</text>
 <text x="446.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">Static Pod 监听本机套接字</text>
 <rect x="686.8" y="260" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
-<text x="915.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">300 s 状态健康探活</text>
+<text x="915.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">约 60 s 状态健康探活</text>
 <text x="915.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">感知远端 key_id 版本变更</text>
 <polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="594,347 600,357 606,347" fill="#8F959E"/>

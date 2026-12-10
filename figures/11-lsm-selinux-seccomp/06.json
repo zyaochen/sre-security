@@ -1,7 +1,7 @@
 {
   "type": "sequence",
   "title": "未知系统调用返 ENOSYS 才能触发 glibc 回退路径",
-  "subtitle": "Ubuntu 22.04（glibc 2.34）升级事故复盘：默认拦截码错配 EPERM (-1) 会令 JVM 与线程创建直接崩溃",
+  "subtitle": "Fedora 35 / Ubuntu 21.10（glibc 2.34）升级事故复盘：默认拦截码错配 EPERM (-1) 会令线程创建直接失败",
   "source": "来源：moby PR #42681 与 OpenJDK / glibc 2.34 clone3 兼容性故障复盘",
   "actors": [
     { "name": "业务容器进程", "sub": "JVM / 应用线程" },

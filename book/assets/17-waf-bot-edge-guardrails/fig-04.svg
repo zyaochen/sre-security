@@ -14,38 +14,38 @@
 <line x1="41" y1="296" x2="1159" y2="296" stroke="#8EE085" stroke-width="1"/>
 <rect x="40" y="128" width="1120" height="230" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">公开安全变更事故</text>
-<text x="284.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">下发载荷类型</text>
-<text x="441.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">全网扩散与底层崩溃机制</text>
-<text x="735.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">影响时长与爆炸半径</text>
-<text x="961.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">缺失的核心护栏</text>
+<text x="277.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">下发载荷类型</text>
+<text x="431" y="155" font-size="14" fill="#1F2329" font-weight="bold">全网扩散与底层崩溃机制</text>
+<text x="748.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">影响时长与爆炸半径</text>
+<text x="967.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">缺失的核心护栏</text>
 <text x="58" y="196.9" font-size="14" fill="#1F2329">Cloudflare</text>
 <text x="58" y="218.9" font-size="14" fill="#1F2329">2019-07-02</text>
-<text x="284.3" y="196.9" font-size="14" fill="#1F2329">WAF 托管正则</text>
-<text x="284.3" y="218.9" font-size="14" fill="#1F2329">规则</text>
-<text x="441.8" y="196.9" font-size="14" fill="#1F2329">Quicksilver 数秒推全网触发</text>
-<text x="441.8" y="218.9" font-size="14" fill="#1F2329">.*=.* 回溯</text>
-<text x="735.8" y="196.9" font-size="14" fill="#1F2329">27 min 全球边缘 CPU</text>
-<text x="735.8" y="218.9" font-size="14" fill="#1F2329">100%</text>
-<text x="961.4" y="196.9" font-size="14" fill="#1F2329">缺线性正则引擎与 1%</text>
-<text x="961.4" y="218.9" font-size="14" fill="#1F2329">灰度</text>
+<text x="277.9" y="196.9" font-size="14" fill="#1F2329">WAF 托管正</text>
+<text x="277.9" y="218.9" font-size="14" fill="#1F2329">则规则</text>
+<text x="431" y="196.9" font-size="14" fill="#1F2329">Quicksilver 数秒推全网触发 .*=.*</text>
+<text x="431" y="218.9" font-size="14" fill="#1F2329">回溯</text>
+<text x="748.4" y="196.9" font-size="14" fill="#1F2329">27 min 全球边缘</text>
+<text x="748.4" y="218.9" font-size="14" fill="#1F2329">CPU 100%</text>
+<text x="967.5" y="196.9" font-size="14" fill="#1F2329">缺线性正则引擎与</text>
+<text x="967.5" y="218.9" font-size="14" fill="#1F2329">1% 灰度</text>
 <text x="58" y="258.9" font-size="14" fill="#1F2329">CrowdStrike</text>
 <text x="58" y="280.9" font-size="14" fill="#1F2329">2024-07-19</text>
-<text x="284.3" y="258.9" font-size="14" fill="#1F2329">Channel File</text>
-<text x="284.3" y="280.9" font-size="14" fill="#1F2329">291</text>
-<text x="441.8" y="258.9" font-size="14" fill="#1F2329">21 字段配置越界读期望 20 字段</text>
-<text x="441.8" y="280.9" font-size="14" fill="#1F2329">内核驱动</text>
-<text x="735.8" y="258.9" font-size="14" fill="#1F2329">78 min 回滚致 850 万</text>
-<text x="735.8" y="280.9" font-size="14" fill="#1F2329">台蓝屏</text>
-<text x="961.4" y="258.9" font-size="14" fill="#1F2329">缺读取侧字段边界校验</text>
-<text x="961.4" y="280.9" font-size="14" fill="#1F2329">与灰度</text>
+<text x="277.9" y="258.9" font-size="14" fill="#1F2329">Channel File</text>
+<text x="277.9" y="280.9" font-size="14" fill="#1F2329">291</text>
+<text x="431" y="258.9" font-size="14" fill="#1F2329">模板要 21 个输入、传感器只给 20</text>
+<text x="431" y="280.9" font-size="14" fill="#1F2329">个致越界读</text>
+<text x="748.4" y="258.9" font-size="14" fill="#1F2329">78 min 回滚致 850 万</text>
+<text x="748.4" y="280.9" font-size="14" fill="#1F2329">台蓝屏</text>
+<text x="967.5" y="258.9" font-size="14" fill="#1F2329">缺读取侧字段边界校验</text>
+<text x="967.5" y="280.9" font-size="14" fill="#1F2329">与灰度</text>
 <text x="58" y="320.9" font-size="14" fill="#2EA121" font-weight="bold">Cloudflare</text>
 <text x="58" y="342.9" font-size="14" fill="#2EA121" font-weight="bold">2025-11-18</text>
-<text x="284.3" y="331.9" font-size="14" fill="#2EA121" font-weight="bold">Bot 特征文件</text>
-<text x="441.8" y="320.9" font-size="14" fill="#2EA121" font-weight="bold">数据库权限变更重复导出致文件翻</text>
-<text x="441.8" y="342.9" font-size="14" fill="#2EA121" font-weight="bold">倍越界</text>
-<text x="735.8" y="320.9" font-size="14" fill="#D83931" font-weight="bold">346 min（5 h 46</text>
-<text x="735.8" y="342.9" font-size="14" fill="#D83931" font-weight="bold">min）</text>
-<text x="961.4" y="320.9" font-size="14" fill="#245BDB" font-weight="bold">缺读取侧大小上限校验</text>
-<text x="961.4" y="342.9" font-size="14" fill="#245BDB" font-weight="bold">与熔断</text>
+<text x="277.9" y="331.9" font-size="14" fill="#2EA121" font-weight="bold">Bot 特征文件</text>
+<text x="431" y="320.9" font-size="14" fill="#2EA121" font-weight="bold">数据库权限变更重复导出致文件翻倍</text>
+<text x="431" y="342.9" font-size="14" fill="#2EA121" font-weight="bold">越界</text>
+<text x="748.4" y="320.9" font-size="14" fill="#D83931" font-weight="bold">346 min（5 h 46</text>
+<text x="748.4" y="342.9" font-size="14" fill="#D83931" font-weight="bold">min）</text>
+<text x="967.5" y="320.9" font-size="14" fill="#245BDB" font-weight="bold">缺读取侧大小上限校验</text>
+<text x="967.5" y="342.9" font-size="14" fill="#245BDB" font-weight="bold">与熔断</text>
 <text x="40" y="398" font-size="12" fill="#646A73" data-role="source">来源：Cloudflare 2019-07-02、CrowdStrike 2024-07-19 与 Cloudflare 2025-11-18 公开事故报告</text>
 </svg>

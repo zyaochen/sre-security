@@ -21,7 +21,7 @@
       "tone": "base",
       "items": [
         { "label": "同机 KMS v2 插件", "sub": "Static Pod 监听本机套接字" },
-        { "label": "300 s 状态健康探活", "sub": "感知远端 key_id 版本变更" }
+        { "label": "约 60 s 状态健康探活", "sub": "感知远端 key_id 版本变更" }
       ]
     },
     {

@@ -56,13 +56,13 @@
         {
           "id": "lat_bad",
           "title": "Leader I/O 饱和",
-          "sub": "p99 飙破 2,000 ms",
+          "sub": "登录 p99 升至秒级（示意）",
           "tone": "risk"
         },
         {
           "id": "lat_ok",
           "title": "线性水平扩展",
-          "sub": "> 15,000 QPS · p99 < 5 ms",
+          "sub": "无存储写入 · 易水平扩展",
           "tone": "good"
         }
       ]

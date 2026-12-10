@@ -1,7 +1,7 @@
 {
   "type": "sequence",
   "title": "OIDC 工作负载联邦用 5 min 令牌替代长效密钥",
-  "subtitle": "全链路零持久化私钥落盘；云 IAM 强校验 aud 与 sub 主体声明后签发最长 3,600 s 的受限 STS 凭据",
+  "subtitle": "全链路零持久化私钥落盘；云 IAM 强校验 aud 与 sub 主体声明后签发默认 3,600 s 的受限 STS 凭据",
   "source": "来源：OpenID Connect Core 1.0 与 Kubernetes Bound ServiceAccount Token 流程",
   "actors": [
     { "name": "CI / K8s Pod", "sub": "零静态 AK/SK" },
@@ -10,7 +10,7 @@
     { "name": "云 STS 服务", "sub": "临时会话签发", "tone": "good" }
   ],
   "sections": [
-    { "at": 0, "label": "阶段一：平台按需签发短期身份断言（TTL = 300 s）" },
+    { "at": 0, "label": "阶段一：平台按需签发短期身份断言（Actions 约 300 s，K8s 投射令牌最短 600 s）" },
     { "at": 2, "label": "阶段二：公钥验签与细粒度声明匹配（零共享密钥）" }
   ],
   "messages": [

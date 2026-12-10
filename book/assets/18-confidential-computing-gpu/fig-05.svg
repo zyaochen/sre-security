@@ -23,10 +23,10 @@
 <text x="180" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">H100 经 CPU AES-GCM 拷贝</text>
 <rect x="490" y="162.8" width="220" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
 <text x="600" y="190.7" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">H100 密文 DMA</text>
-<text x="600" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">软加密受限于 14 GB/s</text>
+<text x="600" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">CPU 加密限速约 4 GB/s</text>
 <rect x="490" y="283.8" width="220" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="600" y="311.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">B200 TEE-I/O</text>
-<text x="600" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">PCIe IDE 硬件直通 56 GB/s</text>
+<text x="600" y="331.5" font-size="12" fill="#646A73" text-anchor="middle">需宿主 CPU 支持 TEE-I/O</text>
 <rect x="910" y="162.8" width="220" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
 <text x="1020" y="190.7" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">H100 SEC2/CE</text>
 <text x="1020" y="210.5" font-size="12" fill="#646A73" text-anchor="middle">SPDM 会话 + HBM3 防火墙</text>

@@ -58,5 +58,5 @@
 <text x="1085" y="265" font-size="14" fill="#1F2329" text-anchor="middle">设备失陷秒断</text>
 <rect x="1026" y="292" width="118" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
 <text x="1085" y="319" font-size="14" fill="#1F2329" text-anchor="middle">全链路审计</text>
-<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Google BeyondCorp 架构论文与 NIST SP 800-207 §2.1</text>
+<text x="40" y="604" font-size="12" fill="#646A73" data-role="source">来源：Google BeyondCorp 架构论文与 NIST SP 800-207 §3</text>
 </svg>

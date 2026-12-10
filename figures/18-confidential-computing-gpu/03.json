@@ -14,8 +14,8 @@
     },
     {
       "title": "引导与内核",
-      "lines": ["度量 shim 与 GRUB2", "RTMR1 锁内核及参数"],
-      "metric": "PCR4,8",
+      "lines": ["度量 shim 与 GRUB2", "RTMR1 锁引导器与内核"],
+      "metric": "PCR4",
       "tone": "main"
     },
     {

@@ -18,7 +18,7 @@
       "title": "Capital One 元数据跳板",
       "lines": [
         "WAF SSRF 窃取 169.254 凭据",
-        "催生 AWS IMDSv2 会话绑定"
+        "此后 AWS 推出 IMDSv2"
       ],
       "tone": "risk"
     },

@@ -6,7 +6,7 @@
   "layers": [
     {
       "name": "API 并发槽位",
-      "note": "上限 200 inflight",
+      "note": "旧式写上限 200（未启用 APF）",
       "tone": "risk",
       "items": [
         {

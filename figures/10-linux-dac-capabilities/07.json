@@ -1,6 +1,6 @@
 {
   "type": "compare",
-  "title": "受控 UserNS 将容器伪 root 压成宿主机 165536 低权号",
+  "title": "受控 UserNS 将容器伪 root 压成宿主机 131072 低权号",
   "subtitle": "对比三种命名空间部署模式；开放任意非特权 UserNS 会反向暴露内核网络栈提权面",
   "source": "来源：Kubernetes KEP-127（hostUsers: false）与 Ubuntu 24.04 AppArmor UserNS 策略",
   "cards": [
@@ -65,7 +65,7 @@
       "rows": [
         [
           "宿主机映射",
-          { "v": "映射 165536..231071", "tone": "good" }
+          { "v": "映射 131072..196607", "tone": "good" }
         ],
         [
           "全局特权校验",
@@ -77,7 +77,7 @@
         ],
         [
           "逃逸后落点",
-          { "v": "困于空壳 UID 165536", "tone": "good" }
+          { "v": "困于空壳 UID 131072", "tone": "good" }
         ]
       ]
     }

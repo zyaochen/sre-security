@@ -52,7 +52,7 @@
 <text x="1000" y="500.7" font-size="12" fill="#646A73" text-anchor="middle">预发切 complain 采集缺失路径</text>
 <polyline points="800,556.5 880,556.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="880" y="527" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
-<text x="1000" y="551.9" font-size="14" fill="#1F2329" text-anchor="middle">核查 Landlock 64 层规则</text>
+<text x="1000" y="551.9" font-size="14" fill="#1F2329" text-anchor="middle">核查 Landlock 16 层规则</text>
 <text x="1000" y="571.7" font-size="12" fill="#646A73" text-anchor="middle">放行白名单目录或目标 TCP 端口</text>
 <text x="40" y="626" font-size="12" fill="#646A73" data-role="source">来源：本书第 6 章主机 MAC 与系统调用过滤应急排障 Runbook</text>
 </svg>

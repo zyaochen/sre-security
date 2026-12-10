@@ -36,5 +36,5 @@
 <text x="447.5" y="329.1" font-size="14" fill="#2EA121" font-weight="bold">0.48 ms (Lean 4 验证)</text>
 <text x="708.5" y="329.1" font-size="14" fill="#1F2329">1.09% (均值 35 μs)</text>
 <text x="909.5" y="329.1" font-size="14" fill="#2EA121" font-weight="bold">进程内快照 100% 零中断</text>
-<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：CNCF OPA 性能基准、AWS Cedar (OOPSLA 2024) 与 tools/arith.py 复算</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文第 4 章示意预算值与 tools/arith.py 复算（Cedar 论文实测中位 4–11 μs、p99 ＜ 20 μs）</text>
 </svg>
