@@ -6,7 +6,7 @@
   "unit": " 挂起请求",
   "ref": {
     "value": 200,
-    "label": "API Server 默认变更并发上限 200"
+    "label": "旧式写并发上限 200（未启用 APF）"
   },
   "rows": [
     {
