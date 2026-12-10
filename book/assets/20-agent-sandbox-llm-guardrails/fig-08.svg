@@ -39,5 +39,5 @@
 <text x="914.5" y="189" font-size="12" fill="#245BDB">2,800ms</text>
 <text x="914.5" y="445.2" font-size="13" fill="#D83931" font-weight="bold">跨租户全局复用（命中泄露）</text>
 <text x="914.5" y="461.2" font-size="12" fill="#D83931">78ms</text>
-<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：PromptCache 时延侧信道公开研究（NDSS '25）与本文算例参数</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文示意参数（非实测）；跨租户 KV 缓存侧信道见 Wu 等 NDSS '25 与 Gu 等 ICML '25</text>
 </svg>

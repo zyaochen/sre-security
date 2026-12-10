@@ -1,43 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四类 Agent 工具攻击面必须由模型外硬护栏拦截</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">提示词护栏在自适应攻击下绕过率超过 80%，权限与完整性必须在确定性代码层强制执行</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">近期提示词注入防御在自适应攻击下多数被以 90% 以上成功率绕过，权限与完整性必须在确定性代码层强制执行</text>
 <rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
 <rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
-<rect x="693.5" y="135.4" width="249.3" height="210" fill="#F0FBEF"/>
-<rect x="693.5" y="135.4" width="249.3" height="43" fill="#E4FAE1"/>
+<rect x="700.2" y="135.4" width="245.9" height="210" fill="#F0FBEF"/>
+<rect x="700.2" y="135.4" width="245.9" height="43" fill="#E4FAE1"/>
 <line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
 <line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
 <line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
 <line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
-<line x1="693.5" y1="135.4" x2="693.5" y2="345.4" stroke="#8EE085" stroke-width="1"/>
-<line x1="942.8" y1="135.4" x2="942.8" y2="345.4" stroke="#8EE085" stroke-width="1"/>
+<line x1="700.2" y1="135.4" x2="700.2" y2="345.4" stroke="#8EE085" stroke-width="1"/>
+<line x1="946.1" y1="135.4" x2="946.1" y2="345.4" stroke="#8EE085" stroke-width="1"/>
 <rect x="40" y="134.4" width="1120" height="212" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">工具层攻击向量</text>
-<text x="263.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">失陷机制根因</text>
-<text x="504.1" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">仅靠提示词防御</text>
-<text x="711.5" y="161.4" font-size="14" fill="#2EA121" font-weight="bold">模型外确定性护栏</text>
-<text x="960.8" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">生产门禁指标</text>
+<text x="259.8" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">失陷机制根因</text>
+<text x="497.4" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">仅靠提示词防御</text>
+<text x="718.2" y="161.4" font-size="14" fill="#2EA121" font-weight="bold">模型外确定性护栏</text>
+<text x="964.1" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">生产门禁指标</text>
 <text x="58" y="204.3" font-size="14" fill="#1F2329">MCP 工具描述投毒</text>
-<text x="263.2" y="204.3" font-size="14" fill="#1F2329">描述字段藏越权指令</text>
-<text x="504.1" y="204.3" font-size="14" fill="#D83931" font-weight="bold">绕过率 ＞ 80%</text>
-<text x="711.5" y="204.3" font-size="14" fill="#2EA121" font-weight="bold">Schema SHA-256 锁定</text>
-<text x="960.8" y="204.3" font-size="14" fill="#1F2329">未验签工具 0 加载</text>
+<text x="259.8" y="204.3" font-size="14" fill="#1F2329">描述字段藏越权指令</text>
+<text x="497.4" y="204.3" font-size="14" fill="#D83931" font-weight="bold">自适应攻击下多被绕过</text>
+<text x="718.2" y="204.3" font-size="14" fill="#2EA121" font-weight="bold">Schema SHA-256 锁定</text>
+<text x="964.1" y="204.3" font-size="14" fill="#1F2329">未验签工具 0 加载</text>
 <text x="58" y="246.3" font-size="14" fill="#1F2329">Rug-Pull 动态变脸</text>
-<text x="263.2" y="246.3" font-size="14" fill="#1F2329">首审后热改远端工具定义</text>
-<text x="504.1" y="246.3" font-size="14" fill="#D83931" font-weight="bold">模型完全无感知</text>
-<text x="711.5" y="246.3" font-size="14" fill="#2EA121" font-weight="bold">版本摘要固定与重审</text>
-<text x="960.8" y="246.3" font-size="14" fill="#1F2329">摘要变更 100% 熔断</text>
+<text x="259.8" y="246.3" font-size="14" fill="#1F2329">首审后热改远端工具定义</text>
+<text x="497.4" y="246.3" font-size="14" fill="#D83931" font-weight="bold">模型完全无感知</text>
+<text x="718.2" y="246.3" font-size="14" fill="#2EA121" font-weight="bold">版本摘要固定与重审</text>
+<text x="964.1" y="246.3" font-size="14" fill="#1F2329">摘要变更 100% 熔断</text>
 <text x="58" y="288.3" font-size="14" fill="#1F2329">困惑副手越权代办</text>
-<text x="263.2" y="288.3" font-size="14" fill="#1F2329">直接复用用户全局长凭据</text>
-<text x="504.1" y="288.3" font-size="14" fill="#D83931" font-weight="bold">继承全量读写权限</text>
-<text x="711.5" y="288.3" font-size="14" fill="#2EA121" font-weight="bold">RFC 8693 任务窄令牌</text>
-<text x="960.8" y="288.3" font-size="14" fill="#1F2329">令牌寿命 ＜= 300 s</text>
+<text x="259.8" y="288.3" font-size="14" fill="#1F2329">直接复用用户全局长凭据</text>
+<text x="497.4" y="288.3" font-size="14" fill="#D83931" font-weight="bold">继承全量读写权限</text>
+<text x="718.2" y="288.3" font-size="14" fill="#2EA121" font-weight="bold">RFC 8693 任务窄令牌</text>
+<text x="964.1" y="288.3" font-size="14" fill="#1F2329">令牌寿命 ＜= 300 s</text>
 <text x="58" y="330.3" font-size="14" fill="#1F2329">高危写删静默执行</text>
-<text x="263.2" y="330.3" font-size="14" fill="#1F2329">缺带外人工密码学确认</text>
-<text x="504.1" y="330.3" font-size="14" fill="#D83931" font-weight="bold">注入伪造已确认文本</text>
-<text x="711.5" y="330.3" font-size="14" fill="#2EA121" font-weight="bold">参数摘要 FIDO2 签名</text>
-<text x="960.8" y="330.3" font-size="14" fill="#1F2329">写外发 100% 验签</text>
+<text x="259.8" y="330.3" font-size="14" fill="#1F2329">缺带外人工密码学确认</text>
+<text x="497.4" y="330.3" font-size="14" fill="#D83931" font-weight="bold">注入伪造已确认文本</text>
+<text x="718.2" y="330.3" font-size="14" fill="#2EA121" font-weight="bold">参数摘要 FIDO2 签名</text>
+<text x="964.1" y="330.3" font-size="14" fill="#1F2329">写外发 100% 验签</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：MCP 协议安全审计报告与 NIST AI 600-1 生成式 AI 框架</text>
 </svg>

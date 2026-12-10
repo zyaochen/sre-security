@@ -2,7 +2,7 @@
   "type": "line",
   "title": "共享前缀缓存造成首字节时延差泄露跨租户提示词",
   "subtitle": "128k 输入下未命中重算需 2,800 ms 而跨租户命中仅 78 ms，缓存键必须强绑租户 HMAC",
-  "source": "来源：PromptCache 时延侧信道公开研究（NDSS '25）与本文算例参数",
+  "source": "来源：本文示意参数（非实测）；跨租户 KV 缓存侧信道见 Wu 等 NDSS '25 与 Gu 等 ICML '25",
   "x": {
     "labels": ["4k", "16k", "32k", "64k", "128k"],
     "title": "探测前缀长度（输入 Tokens）"
