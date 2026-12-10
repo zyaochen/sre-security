@@ -1,7 +1,7 @@
 {
   "type": "table",
   "title": "Landlock ABI v1 至 v5 把无特权自沙箱扩至文件与端口",
-  "subtitle": "普通进程置位 no_new_privs 后免 root 自锁，单线程最多嵌套叠加 64 层只减不增的访问规则集",
+  "subtitle": "普通进程置位 no_new_privs 后免 root 自锁，单线程最多嵌套叠加 16 层只减不增的访问规则集",
   "source": "来源：Linux Kernel Documentation/userspace-api/landlock.rst（至 Linux 6.10）",
   "columns": [
     "ABI 版本",

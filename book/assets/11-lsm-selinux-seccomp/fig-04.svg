@@ -35,7 +35,7 @@
 <text x="758.7" y="297" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">需配 link 规则防别名</text>
 <line x1="441.3" y1="311" x2="758.7" y2="311" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="335" font-size="14" fill="#646A73">多容器横向隔离</text>
-<text x="758.7" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">共享 container-default</text>
+<text x="758.7" y="335" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">共享运行时默认 profile</text>
 <line x1="441.3" y1="349" x2="758.7" y2="349" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="373" font-size="14" fill="#646A73">典型宿主发行版</text>
 <text x="758.7" y="373" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">Ubuntu / Debian / COS</text>

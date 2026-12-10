@@ -32,7 +32,7 @@
         "tone": "base",
         "children": [
           { "label": "aa-status 核验配置集状态", "sub": "预发切 complain 采集缺失路径" },
-          { "label": "核查 Landlock 64 层规则", "sub": "放行白名单目录或目标 TCP 端口", "tone": "good" }
+          { "label": "核查 Landlock 16 层规则", "sub": "放行白名单目录或目标 TCP 端口", "tone": "good" }
         ]
       }
     ]

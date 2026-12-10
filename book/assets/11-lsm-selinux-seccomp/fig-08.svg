@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
 <rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Landlock ABI v1 至 v5 把无特权自沙箱扩至文件与端口</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">普通进程置位 no_new_privs 后免 root 自锁，单线程最多嵌套叠加 64 层只减不增的访问规则集</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">普通进程置位 no_new_privs 后免 root 自锁，单线程最多嵌套叠加 16 层只减不增的访问规则集</text>
 <rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
 <rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>

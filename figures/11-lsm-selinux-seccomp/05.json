@@ -20,8 +20,8 @@
       "note": "按 Capabilities 放行",
       "tone": "contrast",
       "items": [
-        { "label": "chown / setuid / setgid", "sub": "仅持 CAP_CHOWN 等权能时开放" },
-        { "label": "chroot / mknod", "sub": "无对应权能时前置直接拦截" }
+        { "label": "mount / unshare", "sub": "仅持 CAP_SYS_ADMIN 时开放" },
+        { "label": "chroot / clone(CLONE_NEW*)", "sub": "无对应权能时前置直接拦截" }
       ]
     },
     {

@@ -20,10 +20,10 @@
 <text x="60" y="284.8" font-size="18" fill="#D46B08" font-weight="bold">权能门控层</text>
 <text x="60" y="306.2" font-size="12" fill="#646A73">按 Capabilities 放行</text>
 <rect x="217.6" y="260" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="446.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">chown / setuid / setgid</text>
-<text x="446.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">仅持 CAP_CHOWN 等权能时开放</text>
+<text x="446.2" y="283" font-size="14" fill="#1F2329" text-anchor="middle">mount / unshare</text>
+<text x="446.2" y="303" font-size="12" fill="#646A73" text-anchor="middle">仅持 CAP_SYS_ADMIN 时开放</text>
 <rect x="686.8" y="260" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
-<text x="915.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">chroot / mknod</text>
+<text x="915.4" y="283" font-size="14" fill="#1F2329" text-anchor="middle">chroot / clone(CLONE_NEW*)</text>
 <text x="915.4" y="303" font-size="12" fill="#646A73" text-anchor="middle">无对应权能时前置直接拦截</text>
 <polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="594,347 600,357 606,347" fill="#8F959E"/>
