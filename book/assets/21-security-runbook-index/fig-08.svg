@@ -7,7 +7,7 @@
 <circle cx="263.1" cy="221" r="3" fill="#FF8800"/>
 <text x="275.1" y="225.9" font-size="14" fill="#1F2329">⑮ Capital One SSRF 穿透 IMDSv1</text>
 <circle cx="263.1" cy="243" r="3" fill="#FF8800"/>
-<text x="275.1" y="247.9" font-size="14" fill="#1F2329">⑰ Storm-0558 签名密钥跨云伪造</text>
+<text x="275.1" y="247.9" font-size="14" fill="#1F2329">⑰ Storm-0558 签名密钥跨作用域伪造</text>
 <circle cx="263.1" cy="265" r="3" fill="#FF8800"/>
 <text x="275.1" y="269.9" font-size="14" fill="#1F2329">⑧ K8s 准入自锁 / ⑱ ShadowRay 沦陷</text>
 <rect x="705.6" y="152" width="454.4" height="166" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="quadrant"/>
@@ -33,9 +33,9 @@
 <circle cx="729.6" cy="399" r="3" fill="#3370FF"/>
 <text x="741.6" y="403.9" font-size="14" fill="#1F2329">⑥ Cloudflare WAF 回溯停服 27 min</text>
 <circle cx="729.6" cy="421" r="3" fill="#3370FF"/>
-<text x="741.6" y="425.9" font-size="14" fill="#1F2329">② O2 3,200 万断网 / ③ Spotify 65 min</text>
+<text x="741.6" y="425.9" font-size="14" fill="#1F2329">② O2 3,200 万断网 / ③ Spotify 约 1 h</text>
 <circle cx="729.6" cy="443" r="3" fill="#3370FF"/>
-<text x="741.6" y="447.9" font-size="14" fill="#1F2329">④ Apple ocspd 吊销查询冻结 15-30 s</text>
+<text x="741.6" y="447.9" font-size="14" fill="#1F2329">④ Apple Gatekeeper 吊销查询拖慢启动</text>
 <polyline points="217.1,496 217.1,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
 <polygon points="211.1,162 217.1,152 223.1,162" fill="#8F959E"/>
 <text x="217.1" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">应急轮换与现场恢复自愈难度</text>

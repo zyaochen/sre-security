@@ -18,7 +18,7 @@
       "title": "深层凭据与集群沦陷（4 起）",
       "items": [
         "⑮ Capital One SSRF 穿透 IMDSv1",
-        "⑰ Storm-0558 签名密钥跨云伪造",
+        "⑰ Storm-0558 签名密钥跨作用域伪造",
         "⑧ K8s 准入自锁 / ⑱ ShadowRay 沦陷"
       ],
       "tone": "contrast"
@@ -47,8 +47,8 @@
       "title": "全网同步过期与规则打满（4 起）",
       "items": [
         "⑥ Cloudflare WAF 回溯停服 27 min",
-        "② O2 3,200 万断网 / ③ Spotify 65 min",
-        "④ Apple ocspd 吊销查询冻结 15-30 s"
+        "② O2 3,200 万断网 / ③ Spotify 约 1 h",
+        "④ Apple Gatekeeper 吊销查询拖慢启动"
       ],
       "tone": "main"
     }
