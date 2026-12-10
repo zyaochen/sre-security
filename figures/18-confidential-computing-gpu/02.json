@@ -39,7 +39,7 @@
       "verdict": "SEAM 仲裁与 TEE-I/O 演进底座",
       "rows": [
         ["隔离粒度", "Trust Domain 虚机"],
-        ["内存加密", "AES-256-XTS + MAC"],
+        ["内存加密", "AES-128-XTS + 28 bit MAC"],
         ["防重映射", "SEAM 独占 S-EPT"],
         ["设备演进", "衔接 PCIe TDISP"]
       ]

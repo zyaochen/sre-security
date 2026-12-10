@@ -22,7 +22,7 @@
         "sub": "PCIe 带宽卡在 11.13 GB/s",
         "tone": "contrast",
         "children": [
-          { "label": "排查 SWIOTLB 64 MiB 耗尽", "sub": "扩容至 512 MiB 消除弹跳阻塞", "tone": "good" },
+          { "label": "排查 SWIOTLB 弹跳池耗尽", "sub": "先查实际大小（默认内存 6%）再扩容", "tone": "good" },
           { "label": "核查 SPDM 会话与多卡拓扑", "sub": "多卡 TP 迁移 B200 NVLink 加密" }
         ]
       },

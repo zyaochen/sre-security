@@ -14,8 +14,8 @@
     {
       "name": "PCIe 互连链路",
       "nodes": [
-        { "id": "h100_dma", "title": "H100 密文 DMA", "sub": "软加密受限于 14 GB/s", "tone": "risk", "emph": true },
-        { "id": "b200_ide", "title": "B200 TEE-I/O", "sub": "PCIe IDE 硬件直通 56 GB/s", "tone": "good" }
+        { "id": "h100_dma", "title": "H100 密文 DMA", "sub": "CPU 加密限速约 4 GB/s", "tone": "risk", "emph": true },
+        { "id": "b200_ide", "title": "B200 TEE-I/O", "sub": "需宿主 CPU 支持 TEE-I/O", "tone": "good" }
       ]
     },
     {
