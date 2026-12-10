@@ -7,7 +7,7 @@
   "unit": " QPS",
   "ref": {
     "value": 300,
-    "label": "常规 Raft 租约写安全水位 300 QPS"
+    "label": "假设的 Raft 租约写安全水位 300 QPS（示意）"
   },
   "rows": [
     {

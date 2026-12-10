@@ -35,9 +35,9 @@
 <text x="752" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">固定 TTL 免续期免清理</text>
 <rect x="952" y="177.2" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="1056" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Leader I/O 饱和</text>
-<text x="1056" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">p99 飙破 2,000 ms</text>
+<text x="1056" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">登录 p99 升至秒级（示意）</text>
 <rect x="952" y="262.2" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="1056" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">线性水平扩展</text>
-<text x="1056" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">＞ 15,000 QPS · p99 ＜ 5 ms</text>
+<text x="1056" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">无存储写入 · 易水平扩展</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Vault Token 内部实现（Service Token hvs.* 与 Batch Token hvb.*）对比</text>
 </svg>
