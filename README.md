@@ -46,7 +46,7 @@ CI 在每次推送与 PR 上运行 `ruff`、单测、`check_book.py --all`，并
 
 ## 限制
 
-- **事实只用公开来源**：密码与安全标准（NIST FIPS / SP 800、IETF RFC、W3C WebAuthn、SPIFFE、SLSA）、IEEE S&P / USENIX Security / CCS / NDSS 论文、Linux 内核与 Kubernetes 官方文档，以及各家公开的安全故障复盘，不包含任何特定雇主或私有系统的未公开信息。各篇案例章节多数按公开文档描述的机制构造，场景与数字为示意，章首注明哪些是公开事故。
+- **事实只用公开来源**：密码与安全标准（NIST FIPS / SP 800、IETF RFC、W3C WebAuthn、SPIFFE、SLSA）、IEEE S&P / USENIX Security / CCS / NDSS 论文、Linux 内核与 Kubernetes 官方文档，以及各家公开的安全故障复盘，不包含任何特定雇主或私有系统的未公开信息。所有案例小节标题均按统一口径标注来源类型：`【公开事故】`（运营方一手复盘）、`【公开事故·媒体报道】`（媒体或监管/执法文件）、`【厂商公告】`（厂商安全公告或官方工程实践）、`【公开事件·审计报告】`（独立测试/社区缺陷调查）、`【示意】`（按公开机制构造的推演）。
 - **聚焦防御工程与系统韧性**：所有机制拆解服务于安全加固、入侵检测、爆炸半径收敛与防控制面自锁，不提供针对真实目标的攻击载荷。
 - **算例为理论模型与示意参数**：可由 `tools/arith.py` 复算，正文写明前提条件与失效边界，不替代真实生产流量压测。
 - **Runbook 命令上线前需演练**：证书替换、KMS 轮换、SELinux/Seccomp 强制拦截、Kubernetes 准入 `failurePolicy: Fail` 与 WAF 阻断规则一旦配错会直接引发大面积断流，生产变更前请先在灰度环境核验。

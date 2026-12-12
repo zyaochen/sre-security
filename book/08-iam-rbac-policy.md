@@ -334,7 +334,7 @@ opa build -b policy/ --signing-key private_bundle_key.pem --signing-alg RS256 -o
 
 ![四类授权失守与自锁案例印证最小权限与灰度边界](assets/08-iam-rbac-policy/fig-09.svg)
 
-### 5.1 【公开事故】Capital One 反向代理 SSRF 叠加过度授权 IAM Role 数据泄露（`2019.07`）
+### 5.1 【公开事故·媒体报道】Capital One 反向代理 SSRF 叠加过度授权 IAM Role 数据泄露（`2019.07`）
 
 2019 年 7 月披露的 Capital One 泄露案中，攻击者利用 AWS EC2 上的 WAF 反向代理配置缺陷发起 SSRF，访问无会话保护的 `169.254.169.254`（IMDSv1）盗取 IAM Role 临时凭据 [[22]](https://web.mit.edu/smadnick/www/wp/2020-16.pdf)。因该角色绑定了宽泛对象存储读权限，攻击者横扫超 `700` 个 S3 桶或目录、窃取约 `1.06 亿`人敏感资料 [[22]](https://web.mit.edu/smadnick/www/wp/2020-16.pdf)，2020-08-06 又被美国货币监理署（OCC）处以 `8,000 万美元`民事罚款 [[25]](https://www.occ.gov/news-issuances/news-releases/2020/nr-occ-2020-101.html)。2019-11-19 AWS 发布 IMDSv2：先 `PUT` 换取会话令牌，令牌响应的 IP TTL 默认为 `1` [[21]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)（该博文没有提到 Capital One），并印证按 `90 d` 遥测清退冗余 `List*`/`Get*` 的必要性。
 
