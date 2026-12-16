@@ -1,31 +1,31 @@
 # SEC-09｜身份与机密｜动态凭据与机密管理高可用：静态密钥清零、Vault Raft 封存解封、租约续期风暴与泄露秒级轮换
 
-> 🎯 **这篇文档解决什么问题**：硬编码在 `.env`、Git 历史、CI 变量或 Kubernetes `Secret` 中的长效静态凭据（云 `AK/SK`、数据库超级密码），一旦随构建日志或终端木马外泄，常在数月乃至 `5 年` 潜伏期内赋予攻击者无限制搬运权限；而盲目切向 HashiCorp Vault 或 OpenBao 动态短凭据却缺乏韧性核算时，又会诱发三类反向生产事故——宿主机重启陷入 Shamir 手工解封停摆、`10,000` 个无连接池 Pod 每 `60 s` 拉取动态库账号使 Vault Raft WAL 与 PostgreSQL `pg_authid` 同步过载，或上游 Vault 封存（HTTP `503`）期间因缺少本地缓存导致弹性扩容 `100%` 卡死。本文从推送阻断与云 OIDC 工作负载身份联邦清零静态密钥出发，拆解 Vault 密码学屏障、KMS 自动解封与集成 Raft 存储，用算术复盘动态租约风暴与 `Batch Token` 削峰，对比 `External Secrets Operator` 与 `CSI Driver` 的断联容灾边界，最后给出双槽位（`Active + Next`）`15 min` 零断流轮换 SOP 与四起泄密故障复盘。
+> 硬编码在 `.env`、Git 历史、CI 变量或 Kubernetes `Secret` 中的长效静态凭据一旦外泄，攻击者常在数月乃至数年潜伏期内无限制搬运数据。但盲目切向 HashiCorp Vault 或 OpenBao 动态短凭据、却不做韧性核算时，又会诱发三类反向故障：宿主机重启陷入 Shamir 手工解封停摆、无池化动态数据库账号引发 Raft WAL 与 PostgreSQL `pg_authid` 过载，或 Vault 封存（HTTP `503`）期间弹性扩容阻塞。
 >
-> 使用方式：推进去静态 `AK/SK` 与 CI/CD OIDC 改造重点读第 1 章；规划运维 Vault / OpenBao 集群按第 2→3→4 章阅读并用 `python3 tools/arith.py vault_lease` 核算续期 QPS 与数据库 `ROLE` DDL 速率；线上遭遇凭据外泄、Vault 封存 `503` 或系统表膨胀的值班工程师，直接翻至第 5 章应急时间轴与第 6 章 Runbook 止血。公开标准与事故数据核对于 2026 年 12 月。
+> 本文覆盖推送阻断与 OIDC 联邦清零静态密钥、Vault 密码学屏障与 KMS 自动解封、集成 Raft 存储、动态租约风暴与 `Batch Token` 削峰、`External Secrets Operator` 断联缓存，以及双槽位 `15 min` 零断流轮换与四起泄密事故复盘。公开标准与事故数据核对于 2026 年 12 月。
 
-## 导读 · 先给结论
+## 核心结论
 
 机密管理的核心张力在于安全侧要求极短凭据寿命压缩暴露面，可用性侧要求控制面抖动或封存时不反噬在线业务。全篇收敛为四条核心结论：
 
 1. **用 `< 100 ms` 推送阻断与 `300 s` OIDC 联邦把静态 `AK/SK` 归 `0`**：`git rm` 抹不掉历史 Blob，需在入库前同步拦截高熵凭据，并在 CI/CD 与 Kubernetes 中以平台签发的短期 JWT（GitHub Actions 约 `5 min`）换取默认 `3,600 s` 的云 STS 临时票据。
-2. **靠密码学屏障保证磁盘 `100%` 密文，靠云 KMS Auto-Unseal 实现 `< 5 s` 自愈**：Vault 与 OpenBao 在 Raft/BoltDB 之上以 `AES-256-GCM` 屏障隔离明文；生产集群告别耗时 `15–60 min` 凑齐 `3` 份分片的 Shamir 手工解封，改用启动仅调 `1` 次 `Decrypt` 的云 KMS 自动解封并离线封存 `3-of-5` 恢复密钥。
-3. **动态数据库凭据需配连接池与 `Batch Token` 防写放大**：按 `tools/arith.py vault_lease` 复算，`10,000` 个无池化 Pod 各持 `10` 条 `60 s` 租约（`max_ttl = 300 s`）会产生 `100,000` 活跃租约，把 Vault 续期推高至 `2,500 QPS`（超本文假设的 `300 QPS` 安全水位逾 `8` 倍）并制造 `666.67/s` 的 PostgreSQL `ROLE` DDL；收敛至 `6,000` Pod 连接池（`2` 条/Pod、`TTL = 900 s`）可降至 `20 QPS` 与 `6.67/s`，叠加上游 `60` 节点 PgBouncer 代理池（`TTL = 3,600 s`）更压至 `0.05 QPS`（降幅 `50,000` 倍）；万级 Pod 登录宜启用 `0` 字节落盘的 `Batch Token`（`hvb.*`）。
-4. **断联靠 ESO 本地加密缓存兜底，泄密靠双槽位 `15 min` 零断流轮换**：Vault 返回 HTTP `503` 期间，Agent Sidecar 与 CSI Driver 直挂会导致新扩容 Pod `100%` 阻塞，而 `External Secrets Operator` 配合 `etcd` KMS v2 缓存可保住 `100%` 弹性扩容；确认泄密后按“槽位 B 预置 → 热重载切流 → `2 min` 零调用确认 → 槽位 A 吊销”在 `15 min` 内无损切除旧钥。
+2. **靠密码学屏障保证磁盘 `100%` 密文，靠云 KMS Auto-Unseal 实现 `< 5 s` 自愈**：Vault 与 OpenBao 在 Raft/BoltDB 之上以 `AES-256-GCM` 屏障隔离明文。生产集群应淘汰耗时 `15–60 min` 凑齐 `3` 份分片的 Shamir 手工解封，改用启动仅调 `1` 次 `Decrypt` 的云 KMS 自动解封，并离线封存 `3-of-5` 恢复密钥。
+3. **动态数据库凭据需配连接池与 `Batch Token` 防写放大**：按 `tools/arith.py vault_lease` 复算，`10,000` 个无池化 Pod 各持 `10` 条 `60 s` 租约（`max_ttl = 300 s`）会产生 `100,000` 活跃租约，把 Vault 续期推高至 `2,500 QPS`（超本文假设的 `300 QPS` 安全水位逾 `8` 倍）并制造 `666.67/s` 的 PostgreSQL `ROLE` DDL。收敛至 `6,000` Pod 连接池（`2` 条/Pod、`TTL = 900 s`）可降至 `20 QPS` 与 `6.67/s`；叠加上游 `60` 节点 PgBouncer 代理池（`TTL = 3,600 s`）更压至 `0.05 QPS`（降幅 `50,000` 倍）。万级 Pod 登录宜启用 `0` 字节落盘的 `Batch Token`（`hvb.*`）。
+4. **断联靠 ESO 本地加密缓存兜底，泄密靠双槽位 `15 min` 零断流轮换**：Vault 返回 HTTP `503` 期间，Agent Sidecar 与 CSI Driver 直挂会导致新扩容 Pod `100%` 阻塞，而 `External Secrets Operator` 配合 `etcd` KMS v2 缓存可保住 `100%` 弹性扩容。确认泄密后按「槽位 B 预置 → 热重载切流 → `2 min` 零调用确认 → 槽位 A 吊销」在 `15 min` 内无损切除旧钥。
 
 ---
 
 ## 第 1 章 · 静态密钥为何必然泄漏：Git 历史残留、推送阻断与云工作负载身份联邦
 
-根据 NIST SP 800-57 Part 1 Rev. 5 [[1]](https://doi.org/10.6028/NIST.SP.800-57pt1r5) 对密码学凭据生命周期的定义，任何无硬件绑定、无自动过期上界的静态对等密钥（如云账号 `AccessKeyId / SecretAccessKey`、数据库长效口令、第三方 SaaS Webhook Token），其累计暴露风险随存活时长与分发副本数呈单调递增。GitGuardian《2024 机密蔓延报告》扫描公开 GitHub 提交记录发现，2023 年一年在公开 GitHub 提交中新检出机密 `12,778,599` 条；在首次出现即有效的机密中，超 `90%` 在泄露 `5 d` 后仍然有效 [[2]](https://www.gitguardian.com/state-of-secrets-sprawl-report-2024)。要改变“查漏补缺慢于搬运利用”的被动局面，工程防线需从“泄露后追查”前移到“推送前阻断 + 架构级消除静态凭据”：
+根据 NIST SP 800-57 Part 1 Rev. 5 [[1]](https://doi.org/10.6028/NIST.SP.800-57pt1r5) 对密码学凭据生命周期的定义，任何无硬件绑定、无自动过期上界的静态对等密钥（如云账号 `AccessKeyId / SecretAccessKey`、数据库长效口令与 SaaS Webhook Token），其累计暴露风险随存活时长与分发副本数单调递增。GitGuardian《2024 机密蔓延报告》扫描公开 GitHub 提交发现，2023 年在公开提交中新检出机密 `12,778,599` 条；在首次出现即有效的机密中，超 `90%` 在泄露 `5 d` 后仍然有效 [[2]](https://www.gitguardian.com/state-of-secrets-sprawl-report-2024)。要扭转追查慢于搬运的被动局面，工程防线需前移到推送前阻断与架构级消除静态凭据：
 
 ![推送阻断与 OIDC 联邦从源头清零静态密钥](assets/09-secrets-vault-ha/fig-01.svg)
 
 ### 1.1 `.env`、Git 历史对象与 CI 构建日志的四条高频失守路径
 
-生产事故复盘表明，静态机密极少在加密数据库内被直接暴力破解，绝大多数失守发生在开发构建与分发旁路：
+生产事故复盘表明，静态机密极少在加密数据库内被暴力破解，绝大多数失守发生在开发构建与分发旁路：
 
-1. **Git 对象库永久留痕**：误提交 `.env` 后再执行 `git rm .env && git commit`，原明文仍完整保存在 `.git/objects/` 的 Blob 或 Packfile 中。任何具备仓库 `clone` 权限者或仓库误设为 `Public` 的瞬间，一行 `git log -S "AKIA" -p --all` 即可还原数年前的生产密钥。
+1. **Git 对象库永久留痕**：误提交 `.env` 后再执行 `git rm .env && git commit`，原明文仍完整保存在 `.git/objects/` 的 Blob 或 Packfile 中。任何具备仓库 `clone` 权限者，或仓库误设为 `Public` 后，一行 `git log -S "AKIA" -p --all` 即可还原数年前的生产密钥。
 2. **容器镜像 OverlayFS 覆盖假象**：Dockerfile 第 `3` 层 `COPY .npmrc`、第 `5` 层 `RUN rm -f /root/.npmrc`，合并视图虽不可见，但 Registry 下发的第 `3` 层 `.tar.gz` 仍保留完整明文，执行 `docker save` 解包即露底。
 3. **CI 环境变量全局注入**：流水线配置长效 `PROD_AWS_SECRET_KEY` 后，一旦排障脚本混入 `printenv` / `set -x` 或测试阶段执行了被投毒的依赖包（见 `SEC-16`），子进程读取 `/proc/self/environ` 即可外传全部构建机密。
 4. **研发终端与脚本副本失控**：本地 `~/.aws/credentials`、Postman 导出文件、共享盘运维脚本与进程 Core Dump 复制出数十份静态副本，任一终端感染窃密木马即全线失守。
@@ -69,7 +69,7 @@ trufflehog docker --image registry.example.com/prod/order-api:v2.4.1 --only-veri
 2. **JWKS 验签与声明约束**：工作负载调用 `sts:AssumeRoleWithWebIdentity`（或 GCP STS Token Exchange），云 IAM 拉取 `/.well-known/openid-configuration` 验签后严格核对 `iss`、`aud` 与 `sub`。
 3. **签发临时 STS 凭据**：云 STS 现场生成存活 `900 s` 至角色最长会话时长（默认 `3,600 s`，最多可设 `12 h`）的 `(AccessKeyId, SecretAccessKey, SessionToken)`，任务销毁即失效，静态 `AK/SK` 存量归 `0`。
 
-OIDC 联邦最致命的漏洞是云 IAM Role 信任策略只验 `iss` 却漏锁 `sub` 与 `aud`——若写成宽泛的 `"repo:my-org/*"` 甚至漏写条件，同组织边缘仓库甚至外部仓库提 PR 即可冒用生产角色。信任策略必须用 `StringEquals` 同时焊死 `aud` 与分支/环境级 `sub`：
+OIDC 联邦最高危的漏洞是云 IAM Role 信任策略只验 `iss` 却漏锁 `sub` 与 `aud`。若写成宽泛的 `"repo:my-org/*"` 甚至漏写条件，同组织边缘仓库甚至外部仓库提 PR 即可冒用生产角色。信任策略必须用 `StringEquals` 同时锁定 `aud` 与分支/环境级 `sub`：
 
 ```json
 {
@@ -92,13 +92,13 @@ OIDC 联邦最致命的漏洞是云 IAM Role 信任策略只验 `iss` 却漏锁 
 }
 ```
 
-对于自建中间件（PostgreSQL、MySQL、Redis、内部微服务 API 密钥）等无法原生接入公有云 STS 的海量后端，我们就需要一套具备同等密码学隔离强度、高可用共识存储与动态租约编排能力的集中机密管理底座——这正是 HashiCorp Vault 与 Linux 基金会开源分支 OpenBao 的核心职责。
+对于 PostgreSQL、MySQL、Redis 与内部微服务 API 密钥等无法原生接入公有云 STS 的自建中间件，需要一套具备密码学隔离、高可用共识存储与动态租约编排能力的集中机密管理服务，这正是 HashiCorp Vault 与 Linux 基金会开源分支 OpenBao 的职责。
 
 ---
 
 ## 第 2 章 · Vault / OpenBao 核心架构：密码学屏障、Shamir 门限解封与 Raft 共识高可用
 
-集中式机密管理系统一旦成为全网数千个微服务的凭据总枢纽，它自身就成了头号高价值攻击目标与单点可用性瓶颈。HashiCorp Vault [[11]](https://developer.hashicorp.com/vault/docs/internals/security) 及其在 2023 年许可证变更后由 Linux 基金会孵化的开源演进分支 OpenBao [[12]](https://openbao.org/docs/internals/architecture/) 采用完全一致的底层安全架构：假设底层存储磁盘、备份快照乃至存储网络流量随时可能被攻击者窃取，依靠一道严密的内存密码学屏障（Cryptographic Barrier）隔绝明文与持久化介质。
+集中式机密管理系统一旦成为全网数千个微服务的凭据枢纽，自身就成为高价值攻击目标与单点可用性瓶颈。HashiCorp Vault [[11]](https://developer.hashicorp.com/vault/docs/internals/security) 及其在 2023 年许可证变更后由 Linux 基金会孵化的开源演进分支 OpenBao [[12]](https://openbao.org/docs/internals/architecture/) 采用一致的底层安全架构：假设磁盘、备份快照与存储网络随时可能被窃取，依靠内存密码学屏障（Cryptographic Barrier）隔绝明文与持久化介质。
 
 ![Vault 密码学屏障确保底层 Raft 磁盘零明文](assets/09-secrets-vault-ha/fig-03.svg)
 
@@ -106,7 +106,7 @@ OIDC 联邦最致命的漏洞是云 IAM Role 信任策略只验 `iss` 却漏锁 
 
 任何数据落入 BoltDB B+Tree 或 Raft WAL 前，均须穿过密码学屏障完成 `AES-256-GCM` 认证加密。屏障内实行三级密钥分离：
 
-1. **数据加密密钥环（Keyring）**：加密 `KV v2`、租约元数据与令牌索引的 `256-bit` 对称密钥集合，仅驻留受保护进程内存（用集成 Raft 存储时官方强烈建议关闭 `mlock`，因为它与 BoltDB 的内存映射文件冲突，改为宿主机禁用 Swap 或只用加密 Swap，并剥离 `CAP_SYS_PTRACE`）。轮换时追加 `Term N+1` 加密新写，旧密钥留环供历史密文惰性解密。
+1. **数据加密密钥环（Keyring）**：加密 `KV v2`、租约元数据与令牌索引的 `256-bit` 对称密钥集合，仅驻留受保护进程内存。使用集成 Raft 存储时官方建议关闭 `mlock`，因为它与 BoltDB 的内存映射文件冲突，改为宿主机禁用 Swap（或仅用加密 Swap）并剥离 `CAP_SYS_PTRACE`。轮换时追加 `Term N+1` 加密新写，旧密钥留环供历史密文惰性解密。
 2. **根密钥（Root Key）**：不直接加密业务数据，专以 `AES-256-GCM` 包装序列化后的 `Keyring`（密文落盘于 `core/keyring`）。
 3. **解封密钥（Unseal / KMS Wrapper Key）**：专用于保护 `Root Key`。进程冷启动时内存尚无解封密钥，处于封存态（Sealed），除健康检查与解封外一切读写请求均返回 HTTP `503 Service Unavailable` [[14]](https://developer.hashicorp.com/vault/docs/concepts/seal)。
 
@@ -122,12 +122,12 @@ $$f(x) = a_0 + a_1 x + a_2 x^2 + \dots + a_{k-1} x^{k-1} \quad (\text{在 } \tex
 
 $$f(0) = \sum_{j=1}^{k} y_j \prod_{\substack{1 \le m \le k \\ m \ne j}} \frac{x_m}{x_m - x_j}$$
 
-然而在云原生运维中，每次 Pod 驱逐、内核补丁重启或 OOM 重拉都会使节点重回 Sealed 封存态；靠人工凑齐 `3` 份分片敲 `vault operator unseal` 动辄断服 `15–60 min`。在线生产集群必须切至 云 KMS / HSM 自动解封（Auto-Unseal）：
+然而在云原生运维中，每次 Pod 驱逐、内核补丁重启或 OOM 重拉都会使节点重回 Sealed 封存态；靠人工凑齐 `3` 份分片敲 `vault operator unseal` 动辄断服 `15–60 min`。在线生产集群必须切至云 KMS / HSM 自动解封（Auto-Unseal）：
 
 ![KMS 自动解封兼顾 5 s 自愈与离线门限恢复](assets/09-secrets-vault-ha/fig-04.svg)
 
-- **KMS 自动解封（生产主力）**：`Root Key` 由云 KMS 或 Level 3 HSM 包装落盘（见 `SEC-05`）。Pod 启动瞬间仅向 KMS 发起 `1` 次 `Decrypt` 调用，`< 5 s` 内自动解开 `Root Key` 与 `Keyring` 归队，滚动升级零人工值守；原先的 `3-of-5` 分片转为离线分权保管的恢复密钥（Recovery Keys），专用于签发紧急 Root Token 或跨云迁移授权。
-- **Transit 互解封的同底座死锁红线**：私有环境用上游 Vault `transit` 引擎替下游集群自动解封时，上下游严禁混部在同一批宿主机、存储或断电域，否则全站黑启动时极易因互等对方就绪而闭环死锁。
+- **KMS 自动解封（生产主力）**：`Root Key` 由云 KMS 或 Level 3 HSM 包装落盘（见 `SEC-05`）。Pod 启动时仅向 KMS 发起 `1` 次 `Decrypt` 调用，`< 5 s` 内自动解开 `Root Key` 与 `Keyring` 归队，滚动升级无需人工值守。原先的 `3-of-5` 分片转为离线分权保管的恢复密钥（Recovery Keys），专用于签发紧急 Root Token 或跨云迁移授权。
+- **Transit 互解封的同设施死锁红线**：私有环境用上游 Vault `transit` 引擎替下游集群自动解封时，上下游严禁混部在同一批宿主机、存储或断电域，否则全站黑启动时会因互等对方就绪而循环死锁。
 
 ### 2.3 集成 Raft 存储（Integrated Storage）高可用仲裁与快照治理
 
@@ -184,19 +184,19 @@ vault operator key-status
 vault operator raft snapshot save /var/backups/vault/prod-$(date -u +%Y%m%dT%H%M%SZ).snap
 ```
 
-即便搭建起跨 `3` 可用区、`5` 节点 NVMe SSD 加持的 Raft + Auto-Unseal 集群，许多团队在把业务大规模切上动态数据库凭据的第一周，还是导致整套 Vault 控制面和下游 PostgreSQL 主库双双过载不可用——根因正是被低估的动态租约膨胀与续期风暴。
+即便搭建起跨 `3` 可用区、`5` 节点 NVMe SSD 加持的 Raft + Auto-Unseal 集群，许多团队在把业务大规模切上动态数据库凭据的第一周，仍会把 Vault 控制面与下游 PostgreSQL 主库同时推至过载。根因正是被低估的动态租约膨胀与续期风暴。
 
 ## 第 3 章 · 动态凭据与租约续期风暴：数据库角色膨胀算术、Raft 写放大与 Batch Token 削峰
 
-为消除中间件静态密码，Vault 的 Database Secrets Engine [[17]](https://developer.hashicorp.com/vault/docs/secrets/databases) 引入了按需即时建号（Just-in-Time Credential Issuance）机制：业务 Pod 启动时请求 `GET /v1/database/creds/order-rw`，Vault 立即使用自身持有的根管理连接在目标 PostgreSQL 或 MySQL 内执行一条带过期时间戳的 `CREATE ROLE` 语句，同步在内部 `Expiration Manager` 注册一条带 `lease_id` 的租约记录并返回随机账号密码；当租约到期或 Pod 主动销毁时，Vault 自动回调数据库执行 `DROP ROLE` 抹除该账号 [[17]](https://developer.hashicorp.com/vault/docs/secrets/databases)。
+为消除中间件静态密码，Vault 的 Database Secrets Engine [[17]](https://developer.hashicorp.com/vault/docs/secrets/databases) 引入了按需即时建号（Just-in-Time Credential Issuance）机制。业务 Pod 启动时请求 `GET /v1/database/creds/order-rw`，Vault 使用自身持有的根管理连接在目标 PostgreSQL 或 MySQL 内执行带过期时间戳的 `CREATE ROLE` 语句，并在内部 `Expiration Manager` 注册带 `lease_id` 的租约记录后返回随机账号密码。租约到期或 Pod 销毁时，Vault 自动回调数据库执行 `DROP ROLE` 抹除该账号 [[17]](https://developer.hashicorp.com/vault/docs/secrets/databases)。
 
 这套机制在几十个实例的演示环境里简洁可控，一旦不加连接池与周期核算直接推向万级容器集群，就会触发横跨机密控制面与数据库存储引擎的租约膨胀风暴（Lease Explosion Storm）。
 
 ### 3.1 动态租约续期 QPS 与数据库 `ROLE` DDL 速率算术
 
-设集群运行着 $`P`$ 个业务 Pod，每个 Pod 同时维护 $`k`$ 类数据库动态凭据租约（例如主库读写 `1` 条 + 只读副本 `1` 条，则 $`k = 2`$；若代码错误地未复用连接池、每条并发工作线程各自拉取独立凭据，则 $`k`$ 会膨胀至 `10` 甚至更高）。单条凭据初始租约有效期为 $`T_{\text{lease}}`$（秒），允许续期的最长总寿命为 $`T_{\text{max}}`$（秒），以 Vault 官方 Go 客户端的 `LifetimeWatcher`（Vault Agent 同样基于它）为准，默认在剩余租期约 $`r_{\text{renew}} = 2/3`$ 处（另加少量抖动）发起续期请求；Spring Vault 则默认在到期前 `60 s` 续期，口径不同。
+设集群运行着 $`P`$ 个业务 Pod，每个 Pod 维护 $`k`$ 类数据库动态凭据租约。正常情况下主库读写与只读副本各 `1` 条，即 $`k = 2`$；若未复用连接池、每条并发线程各拉独立凭据，$`k`$ 会膨胀至 `10` 以上。单条凭据初始租约有效期为 $`T_{\text{lease}}`$（秒），最长总寿命为 $`T_{\text{max}}`$（秒）。Vault 官方 Go 客户端的 `LifetimeWatcher`（Vault Agent 亦基于它）默认在剩余租期约 $`r_{\text{renew}} = 2/3`$ 处（加少量抖动）发起续期；Spring Vault 则默认在到期前 `60 s` 续期，口径不同。
 
-由此可精确推导出集群稳态并发活跃租约数 $`L_{\text{active}}`$、Vault 控制面承受的持续租约续期写吞吐 $`Q_{\text{renew}}`$，以及下游数据库主库每秒被迫执行的系统目录 DDL 事务速率 $`Q_{\text{DDL}}`$（每个租约达到 $`T_{\text{max}}`$ 强制轮换时，都会触发 `1` 次新账号 `CREATE ROLE` + `1` 次旧账号 `DROP ROLE`，合计 `2` 次目录变更）：
+由此可推导出集群稳态活跃租约数 $`L_{\text{active}}`$、Vault 控制面承受的续期写吞吐 $`Q_{\text{renew}}`$，以及下游数据库主库的系统目录 DDL 速率 $`Q_{\text{DDL}}`$。每条租约达到 $`T_{\text{max}}`$ 强制轮换时触发 `1` 次 `CREATE ROLE` 与 `1` 次 `DROP ROLE`，合计 `2` 次目录变更：
 
 $$L_{\text{active}} = P \times k, \qquad Q_{\text{renew}} = \frac{L_{\text{active}}}{T_{\text{lease}} \times r_{\text{renew}}}, \qquad Q_{\text{DDL}} = \frac{2 \cdot L_{\text{active}}}{T_{\text{max}}}$$
 
@@ -224,14 +224,14 @@ active leases 120, renew 0.05 QPS, DB role DDL 0.00/s
 
 对照上图对数坐标柱状图可见四组参数的量级落差：
 
-- **场景 1 与场景 2（越线过载）**：`10,000` 个无池化 Pod 产生 `100,000` 条活跃租约，每秒向 Vault 发出 `2,500 QPS` 续期写请求（每次续期均需改写过期时间戳并经 Raft WAL 同步刷盘 `3` 节点），远超本文假设的 `300 QPS` 租约写安全水位（示意值，实际上限取决于 Raft 多数派磁盘的 `fsync` 延迟，须压测确定）；即便加上进程连接池（`20,000` 租约），`60 s` 超短 TTL 仍会打出 `500 QPS` 续期与 `133.33/s` 建删号 DDL。
-- **场景 3 与场景 4（收敛达标）**：`6,000` Pod 连接池配 `TTL = 900 s`、`max_ttl = 3,600 s` 时，活跃租约稳在 `12,000` 条，续期降至 `20 QPS`、DDL 降至 `6.67/s`；若前端 Pod 以 OIDC/mTLS 连入 `60` 个 PgBouncer 代理实例，仅由代理池持有后端库动态租约（`120` 条、`TTL = 3,600 s`、`max_ttl = 86,400 s`），则续期降至 `0.05 QPS`、DDL 降至 `0.0028/s`（`< 0.01/s`），较场景 1 下降 `50,000` 倍。
+- **场景 1 与场景 2（越线过载）**：`10,000` 个无池化 Pod 产生 `100,000` 条活跃租约，每秒向 Vault 发出 `2,500 QPS` 续期写请求。每次续期均需改写过期时间戳并经 Raft WAL 同步刷盘 `3` 节点，远超本文假设的 `300 QPS` 安全水位（示意值，实际上限取决于 Raft 多数派磁盘 `fsync` 延迟，须压测确定）。即便加上进程连接池（`20,000` 租约），`60 s` 超短 TTL 仍会打出 `500 QPS` 续期与 `133.33/s` 建删号 DDL。
+- **场景 3 与场景 4（收敛达标）**：`6,000` Pod 连接池配 `TTL = 900 s`、`max_ttl = 3,600 s` 时，活跃租约稳在 `12,000` 条，续期降至 `20 QPS`、DDL 降至 `6.67/s`。若前端 Pod 以 OIDC/mTLS 连入 `60` 个 PgBouncer 代理实例，仅由代理池持有后端库动态租约（`120` 条、`TTL = 3,600 s`、`max_ttl = 86,400 s`），续期降至 `0.05 QPS`、DDL 降至 `0.0028/s`（`< 0.01/s`），较场景 1 下降 `50,000` 倍。
 
 ### 3.2 为什么高频 `CREATE/DROP ROLE` 会锁死 PostgreSQL `pg_authid` 系统表？
 
 关系型数据库每秒能承受数万条业务 `INSERT`，却扛不住每秒 `133.33/s`～`666.67/s` 的角色 DDL，根因在共享系统目录表（System Catalogs）的全局锁与 MVCC 机制 [[18]](https://www.postgresql.org/docs/16/catalog-pg-authid.html)：
 
-1. **`pg_shdepend` 级联锁竞争**：`pg_authid`、`pg_auth_members` 与 `pg_shdepend` 是全实例共享目录表。若建号模板直接写 `GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO "{{name}}"`，面对 `150` 张业务表，单次发号会写入 `150` 条 `pg_shdepend` 记录并逐表申请元数据锁改写 `relacl` 数组；`300 s` 后 `DROP OWNED BY` 吊销时又须扫描剥离这 `150` 处引用，易与在线查询形成锁等待链。
+1. **`pg_shdepend` 级联锁竞争**：`pg_authid`、`pg_auth_members` 与 `pg_shdepend` 是全实例共享目录表。若建号模板直接写 `GRANT SELECT, INSERT ON ALL TABLES IN SCHEMA public TO "{{name}}"`，面对 `150` 张业务表，单次发号会写入 `150` 条 `pg_shdepend` 记录并逐表申请元数据锁改写 `relacl` 数组。`300 s` 后 `DROP OWNED BY` 吊销时又须扫描剥离这 `150` 处引用，易与在线查询形成锁等待链。
 2. **目录表死元组膨胀（Catalog Bloat）**：`DROP ROLE` 仅标记死元组而不立即释放空间。高频建删号期间一旦被慢报表长事务卡住 `OldestXmin` 阻塞 `autovacuum`，几十 KiB 的 `pg_authid` 数小时内便膨胀至数百 MiB，使每个新建 TCP 连接的身份查表从 `< 0.2 ms` 退化到数十毫秒，并触发全量 Backend 进程 `sinval` 缓存失效波动。
 3. **Vault 僵尸租约堆积**：数据库目录锁超时导致 `DROP ROLE` 失败后，Vault `Expiration Manager` 会反复退避重试，未清租约常驻内存与 Raft 磁盘导致持续堆积上涨。
 
@@ -265,8 +265,8 @@ vault write database/roles/order-rw \
 
 ![Batch Token 零落盘化解万级 Pod 登录风暴](assets/09-secrets-vault-ha/fig-06.svg)
 
-- **`Service Token`（前缀 `hvs.*`，传统默认类型）**：重量级有状态令牌 [[19]](https://developer.hashicorp.com/vault/docs/concepts/tokens)。每次签发时，Leader 节点需生成随机 Token ID、写入 `sys/token/id/` 与 `sys/token/accessor/` 两处持久化索引、在 `Expiration Manager` 挂载独立租约，并将整笔事务写穿 Raft WAL 等待多数派节点 `fsync` 落盘。它支持随时续期、派生子令牌（Child Tokens）以及按单条 Accessor 即时吊销；但在 `10,000` Pod 并发冷启动冲击下，Raft Leader 磁盘队列会迅速饱和，登录接口 p99 延迟可能升至秒级（示意，未见公开基准），引发客户端超时重试风暴。
-- **`Batch Token`（前缀 `hvb.*`，大规模机器身份首选）**：轻量级无状态加密令牌 [[19]](https://developer.hashicorp.com/vault/docs/concepts/tokens)。签发时，Vault 直接把策略列表（Policies）、签发时间、固定到期时间戳与父认证挂载路径序列化为紧凑二进制结构，用密码学屏障内的活跃 `AES-256-GCM` 密钥加密封装后直接返回给客户端——Raft 存储层写入量为 `0` 字节，不建租约树，亦不支持单点续期。后续客户端携带 `hvb.*` 读取机密时，任何节点只需在内存完成一次微秒级 AEAD 解密与时间戳比对即可放行，官方文档只说它极轻量、易扩展（本书未找到公开吞吐基准，量级须自行压测），到点自动作废且零垃圾回收开销。
+- **`Service Token`（前缀 `hvs.*`，传统默认类型）**：重量级有状态令牌 [[19]](https://developer.hashicorp.com/vault/docs/concepts/tokens)。每次签发时，Leader 节点需生成随机 Token ID、写入 `sys/token/id/` 与 `sys/token/accessor/` 两处持久化索引、在 `Expiration Manager` 挂载独立租约，并将整笔事务写穿 Raft WAL 等待多数派节点 `fsync` 落盘。它支持随时续期、派生子令牌及按 Accessor 即时吊销；但在 `10,000` Pod 并发冷启动冲击下，Raft Leader 磁盘队列会迅速饱和，登录 p99 可能升至秒级（示意，未见公开基准），诱发重试风暴。
+- **`Batch Token`（前缀 `hvb.*`，大规模机器身份首选）**：轻量级无状态加密令牌 [[19]](https://developer.hashicorp.com/vault/docs/concepts/tokens)。签发时，Vault 直接把策略列表、签发时间、固定到期时间戳与父认证挂载路径序列化为紧凑二进制结构，用密码学屏障内活跃 `AES-256-GCM` 密钥加密后返回。Raft 存储层写入量为 `0` 字节，不建租约树，不支持单点续期。客户端携带 `hvb.*` 读机密时，任意节点只需在内存完成微秒级 AEAD 解密与时间比对即可放行，到点自动作废且零垃圾回收开销（官方文档称其轻量易扩展，具体吞吐须压测确认）。
 
 因此，通过 Kubernetes Auth、AWS IAM Auth 或 AppRole 登录的无状态微服务、Serverless 函数与 CI 任务，认证角色宜显式配置 `token_type="batch"`；同时在线上配置租约基数巡检与异常堆积止血命令：
 
@@ -296,25 +296,25 @@ vault lease revoke -prefix database/creds/runaway-canary-role
 
 ## 第 4 章 · 控制面防自锁设计：Vault 封存不可达时的 Kubernetes 凭据缓存与解耦
 
-安全基础设施设计有一条关键准则：如果机密管理控制面的短暂抖动（例如跨区光纤中断 `10 min`、KMS 区域限流导致重选节点处于 HTTP `503` 封存态、或升级配置失误）会导致在线业务 Pod 无法启动甚至存量崩溃，那么安全控制面实际上拉低了全站可用性 SLO。
+安全基础设施设计有一条核心准则：若跨区光纤中断 `10 min`、KMS 限流触发节点处于 HTTP `503` 封存态或升级失误，就让在线业务 Pod 无法启动甚至崩溃，安全控制面反而会拉低全站 SLO。
 
-在 Kubernetes 生态中，将外部 Vault / 云 Secret Manager 机密投射进业务容器共有三种主流架构：Vault Agent Sidecar 注入、Secrets Store CSI Driver 直挂 [[21]](https://secrets-store-csi-driver.sigs.k8s.io/) 与 External Secrets Operator（ESO）异步同步 [[20]](https://external-secrets.io/latest/)。当上游 Vault 突遭故障全员返回 `HTTP 503` 持续 `30 min`，且恰逢业务早高峰触发 HPA（Horizontal Pod Autoscaler）紧急扩容 `200` 个新副本时，三套架构会交出不同的可用性结果：
+在 Kubernetes 中，将外部 Vault / 云 Secret Manager 机密投射进业务容器有三种主流架构：Vault Agent Sidecar 注入、Secrets Store CSI Driver 直挂 [[21]](https://secrets-store-csi-driver.sigs.k8s.io/) 与 External Secrets Operator（ESO）异步同步 [[20]](https://external-secrets.io/latest/)。当上游 Vault 突遭故障返回 `HTTP 503` 持续 `30 min`，且早高峰 HPA 紧急扩容 `200` 个新副本时，三套架构的可用性表现截然不同：
 
 ![ESO 缓存副本在 Vault 封存期保住扩容自愈](assets/09-secrets-vault-ha/fig-07.svg)
 
 ### 4.1 三种 Kubernetes 机密投射模式的断联故障边界拆解
 
-1. **模式 ①：Vault Agent Injector（Init + Sidecar 内存卷）**：准入 Webhook（风险见 `SEC-15`）向每 Pod 注入 Init 与常驻边车容器，直连 Vault 渲染凭据至 `tmpfs` 内存卷，全程不进 `etcd`。代价是每 Pod 额外消耗 `64–128 MiB` 内存（Injector 默认 requests / limits；`10,000` Pod 耗费约 `625–1,250 GiB`），且 Vault 报 `503` 封存期间，存量 Pod 仅能活至当前 TTL 耗尽，HPA 扩容新 Pod 卡在 `Init:0/1`，启动失败率 `100%`。
-2. **模式 ②：Secrets Store CSI Driver（节点级 `tmpfs` 直挂）**：每节点仅跑 `1` 个 DaemonSet，消除边车内存税，且 Vault `503` 期间存量已挂载句柄仍可读；但新调度 Pod 执行 `NodePublishVolume` 挂载时仍须同步调上游 Vault，遇 `503` 即卡在 `MountVolume.SetUp failed` 阻塞扩容。
-3. **模式 ③：External Secrets Operator（ESO 异步对账 + 加密 `Secret` 缓存）**：全集群仅跑 `2–3` 个控制器副本，后台定期将上游 `KV v2` 同步至本命名空间原生 `Secret`。当 Vault 陷入 `503` 封存或跨区断网时，ESO 自动退避并原样保留集群内最后一次有效 `Secret` 缓存；存量重启与 HPA 弹出的数百新 Pod 均直接从本地高可用 `etcd` 读取凭据，扩容成功率保持 `100%`。
+1. **模式 ①：Vault Agent Injector（Init + Sidecar 内存卷）**：准入 Webhook（见 `SEC-15`）向每 Pod 注入 Init 与常驻边车容器，直连 Vault 渲染凭据至 `tmpfs` 内存卷，不进 `etcd`。按 Injector 默认配额，每 Pod 额外消耗 `64–128 MiB` 内存（`10,000` Pod 约耗 `625–1,250 GiB`）。Vault 报 `503` 封存期间，存量 Pod 仅能活至当前 TTL 耗尽，HPA 扩容新 Pod 卡在 `Init:0/1`，启动失败率 `100%`。
+2. **模式 ②：Secrets Store CSI Driver（节点级 `tmpfs` 直挂）**：每节点仅跑 `1` 个 DaemonSet，消除边车内存税，且 Vault `503` 期间存量已挂载句柄仍可读。但新调度 Pod 执行 `NodePublishVolume` 挂载时仍须同步调上游 Vault，遇 `503` 即卡在 `MountVolume.SetUp failed` 阻塞扩容。
+3. **模式 ③：External Secrets Operator（ESO 异步对账 + 加密 `Secret` 缓存）**：全集群仅跑 `2–3` 个控制器副本，后台定期将上游 `KV v2` 同步至本命名空间原生 `Secret`。当 Vault 陷入 `503` 封存或跨区断网时，ESO 自动退避并保留集群内最后一次有效 `Secret` 缓存。存量重启与 HPA 弹出的数百新 Pod 均直接从本地高可用 `etcd` 读取凭据，扩容成功率保持 `100%`。
 
 ### 4.2 安全与韧性兼得的混合分级准则（ESO + `etcd` KMS v2 + 文件热重载）
 
-落地 ESO 缓存须配套三条工程护栏：
+落地 ESO 缓存须配套三条工程约束：
 
 - **开启 `etcd` KMS Provider v2 与 RBAC 收敛**（见 `SEC-05`、`SEC-14`）：所有缓存 `Secret` 在 `etcd` 磁盘上以独立 DEK `AES-256-GCM` 密文落盘，限制普通角色集群级 `list/watch secrets`。
-- **二八分级投射**：占总量 `80%–90%` 的 API 密钥、HMAC 签名密钥与双槽位中间件凭据统一走 ESO 缓存模式 保弹性扩容；仅核心金融交易库等确需 `15–60 min` 实例级审计隔离的 `10%` 场景走代理池或 Vault Agent 并预留充足副本余量。
-- **禁用 `envFrom` 与 `subPath`，统一目录卷挂载 + `inotify` 零重启热载**：容器环境变量启动后不可变，而 `subPath` 会锁死旧 inode（见 `SEC-04`）；采用标准目录卷挂载配合监听 `IN_MOVED_TO` 事件，kubelet 在同步周期加缓存传播延迟内（默认同步周期 `1 min`）刷新符号链接即可毫秒级热换内存密钥，全程 `0` 重启。
+- **二八分级投射**：占总量 `80%–90%` 的 API 密钥、HMAC 签名密钥与双槽位中间件凭据统一走 ESO 缓存模式保弹性扩容。仅核心金融交易库等确需 `15–60 min` 实例级审计隔离的 `10%` 场景，走代理池或 Vault Agent 并预留充足副本余量。
+- **禁用 `envFrom` 与 `subPath`，统一目录卷挂载 + `inotify` 零重启热载**：容器环境变量启动后不可变，而 `subPath` 会锁死旧 inode（见 `SEC-04`）。采用标准目录卷挂载配合监听 `IN_MOVED_TO` 事件，kubelet 在同步周期（默认 `1 min`）加缓存传播延迟内刷新符号链接即可毫秒级热换内存密钥，全程 `0` 重启。
 
 给出生产级防误删、抗上游封存的 `ExternalSecret` 标准配置清单：
 
@@ -348,17 +348,17 @@ spec:
 
 ## 第 5 章 · 泄露秒级应急轮换与机密失守故障复盘：双槽位状态机与四起事故拆解
 
-当 `trufflehog` 告警或入侵取证确认一把生产核心密钥（如网关签名密钥、对象存储 `AK/SK` 或数据库连接口令）在 `5 min` 前已随日志或被入侵工程师终端外泄时，值班 SRE 面临两难抉择：若立刻在控制台点下“删除/禁用该密钥”，线上数千个仍握着该密钥的容器将报 `401/403` 造成业务中断；若因担心中断而等各研发团队花两天改配置发版后再删密钥，攻击者可能在头 `30 min` 内把敏感数据导出。
+当 `trufflehog` 告警或入侵取证确认生产核心密钥（如网关签名密钥、对象存储 `AK/SK` 或数据库口令）在 `5 min` 前外泄时，值班 SRE 面临两难。若立刻在控制台禁用该密钥，数千个握着旧钥的容器会报 `401/403` 中断业务；若等研发团队花两天改配置发版再删钥，攻击者可能在头 `30 min` 内拖走敏感数据。
 
-能够把泄露暴露窗口压缩到分钟级且保持生产流量零报错的工程形态，是在所有密钥消费端与验证端预先建好双槽位（Dual-Slot：`Active + Next/Previous`）零停机轮换机制。
+要把暴露窗口压到分钟级且保持流量零报错，必须在所有密钥消费端与验证端预先建好双槽位（Dual-Slot：`Active + Next/Previous`）零停机轮换机制。
 
 ### 5.1 双槽位（`Active + Next`）`15 min` 零断流应急轮换 SOP
 
-无论是云 IAM 用户（AWS IAM 原生支持每个 IAM User 同时拥有 `2` 把 Access Key）、数据库账号（维护 `user_slot_a` 与 `user_slot_b` 两个同权限登录角色），还是内部网关 Webhook HMAC 签名密钥（签发端只用主槽位密钥签名，验签端同时信任 `[slot_a, slot_b]` 列表中的任一有效密钥），其零停机紧急轮换均遵循下图所示的 `15 min` 四步时间轴：
+无论是云 IAM 用户（AWS IAM 原生支持单 User 持 `2` 把 Access Key）、数据库账号（维护同权限 `user_slot_a` 与 `user_slot_b`），还是网关 Webhook HMAC 密钥（签发端用主槽位签名、验签端信任 `[slot_a, slot_b]` 列表），紧急轮换均按 `15 min` 四步时间轴执行：
 
 ![双槽位轮换在 15 min 内零断流吊销泄露密钥](assets/09-secrets-vault-ha/fig-08.svg)
 
-对照时间轴逐阶段执行闭环（全程业务错误率为 `0`）：
+对照时间轴逐阶段推进，全程业务错误率为 `0`：
 
 1. **`T + 0 ~ 2 min`（预置槽位 B，保留槽位 A 兼容）**：在后端写入高熵新钥至槽位 B 并切为签发主用，同时保留已泄露的槽位 A 验签/登录权限供存量实例过渡，于 `T = 2 min` 达成双槽并存。
 2. **`T + 2 ~ 10 min`（强刷热重载与连接池排空）**：给 `ExternalSecret` 打时间戳注解绕过 `15 min` 周期秒级强刷，由 kubelet 卷同步与进程 `inotify` 切向槽位 B；长连接池分批优雅重建存活超 `5 min` 的旧连接。
@@ -394,14 +394,14 @@ psql -h pg-prod.internal -U admin -d orders_prod -c \
 
 ### 5.2 四起机密泄露事故复盘（2016–2023）
 
-审视 `2016–2023` 年间四起有代表性的公开机密失守案例，攻击者的初始突破口各不相同；其中 Uber 2016、Toyota、CircleCI 三起把单点失误放大为大规模数据外泄或跨组织应急换钥的，是缺乏范围约束与秒级轮换能力的长效静态凭据，Uber 2022 则是单个账户在 MFA 误批后横向拿到多套工具权限：
+审视 `2016–2023` 年间四起公开机密失守案例，攻击者的初始突破口各不相同。Uber 2016、Toyota 与 CircleCI 三起将单点失误放大为大规模泄露或跨组织换钥，根源在于缺乏范围约束与秒级轮换的长效静态凭据；Uber 2022 则是单个账户在 MFA 误批后横向拿到多套工具权限：
 
 ![四起公开机密泄露事故中三起放大在长效静态凭据](assets/09-secrets-vault-ha/fig-09.svg)
 
-1. **【公开事故】Uber 私有仓硬编码 AWS 密钥案（2016）** [[22]](https://web.archive.org/web/20221031153527/https://www.ftc.gov/system/files/documents/cases/152_3054_c-4662_uber_technologies_revised_complaint.pdf)：据美国 FTC 修订后的起诉书，工程师把 AWS 访问密钥明文写在 GitHub 私有库的代码里；攻击者自称用其他大型数据泄露中暴露过的口令登录 Uber 的 GitHub 后发现该密钥，于 2016-10-13 至 11-15 从 S3 下载 16 个文件，其中未加密的数据库备份含美国乘客与司机约 `2,560 万` 个姓名与邮箱、`2,210 万` 个姓名与手机号、`60.7 万` 个姓名与驾照号。
-2. **【公开事故】Toyota T-Connect 源码误公开潜伏 `5 年` 案（2017–2022）** [[24]](https://global.toyota/jp/newsroom/corporate/38095972.html)：网站开发外包商于 2017 年 12 月把含数据服务器访问密钥的部分源码误以公开设置上传到 GitHub，直到 2022-09-15 才被发现，9-17 才更换该密钥——同一把静态密钥近 `5 年` 未轮换，`296,019` 名车主的邮箱与客户管理编号可能外泄（访问记录中未确认第三方访问）。
-3. **【公开事故】Uber 承包商账户 MFA 推送误批失陷案（2022-09）** [[23]](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)：据 Uber 通报，攻击者很可能在暗网买到一名外部承包商的公司口令（该承包商个人设备此前中了恶意软件），反复登录触发双因素批准请求，承包商最终接受了其中一次；攻击者随后经其他员工账户拿到 G-Suite、Slack 等多个工具的提升权限。通报没有披露脚本里的硬编码金库密码，坊间流传的 PAM 细节只见于攻击者自述与媒体转述。访问金库的引导凭据（Secret Zero）同样不应明文落脚本，宜绑定 K8s Bound Token、IMDSv2 或 `SEC-07` SPIFFE SVID 签发 `Batch Token`。
-4. **【公开事故】CircleCI 生产加密密钥失守事件（2023-01）** [[25]](https://circleci.com/blog/jan-4-2023-incident-report/)：2023 年 1 月 4 日 CircleCI 通知客户轮换全部机密，1 月 12 日的事故报告披露：2022-12-16 一名工程师笔记本中了恶意软件，已过 2FA 的 SSO 会话被盗，攻击者 12-22 导出客户环境变量、令牌与密钥，并从运行进程中提取了加密密钥，托管长效静态 `AK/SK` 与库密码的团队只能逐一手工换钥。报告建议尽量改用 OIDC 令牌（CircleCI 签发的 OIDC 令牌 `1 h` 后过期），避免在 CI 里存长效凭据。
+1. **【公开事故】Uber 私有仓硬编码 AWS 密钥案（2016）** [[22]](https://web.archive.org/web/20221031153527/https://www.ftc.gov/system/files/documents/cases/152_3054_c-4662_uber_technologies_revised_complaint.pdf)：据美国 FTC 修订后的起诉书，工程师将 AWS 访问密钥明文写入 GitHub 私有库代码。攻击者自称用其他泄露案中的口令登录 Uber 的 GitHub 后发现该密钥，于 2016-10-13 至 11-15 从 S3 下载 16 个文件。其中未加密的数据库备份含美国乘客与司机约 `2,560 万`个姓名与邮箱、`2,210 万`个姓名与手机号、`60.7 万`个姓名与驾照号。
+2. **【公开事故】Toyota T-Connect 源码误公开潜伏 `5 年` 案（2017–2022）** [[24]](https://global.toyota/jp/newsroom/corporate/38095972.html)：网站开发外包商于 2017 年 12 月将含数据服务器访问密钥的部分源码误以公开设置上传至 GitHub，直到 2022-09-15 才被发现，9-17 更换该密钥。同一把静态密钥近 `5 年` 未轮换，`296,019` 名车主的邮箱与客户管理编号可能外泄，访问记录中未确认第三方访问。
+3. **【公开事故】Uber 承包商账户 MFA 推送误批失陷案（2022-09）** [[23]](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)：据 Uber 通报，攻击者很可能在暗网买到外部承包商的公司口令（其个人设备此前感染恶意软件），反复登录触发双因素批准请求，承包商最终接受其中一次。攻击者随后经其他员工账户拿到 G-Suite、Slack 等工具的提升权限；通报未披露脚本里的硬编码金库密码，PAM 细节仅见于攻击者自述与媒体转述。访问金库的引导凭据（Secret Zero）同样不应明文落脚本，宜绑定 K8s Bound Token、IMDSv2 或 `SEC-07` SPIFFE SVID 签发 `Batch Token`。
+4. **【公开事故】CircleCI 生产加密密钥失守事件（2023-01）** [[25]](https://circleci.com/blog/jan-4-2023-incident-report/)：2023 年 1 月 4 日 CircleCI 通知客户轮换全部机密，1 月 12 日事故报告披露：2022-12-16 一名工程师笔记本感染恶意软件，已过 2FA 的 SSO 会话被盗。攻击者 12-22 导出客户环境变量、令牌与密钥，并从运行进程中提取加密密钥，托管长效静态 `AK/SK` 与库密码的团队只能逐一手工换钥。报告建议尽量改用 OIDC 令牌（CircleCI 签发的 OIDC 令牌 `1 h` 过期），避免在 CI 中存放长效凭据。
 
 ---
 
@@ -411,16 +411,16 @@ psql -h pg-prod.internal -U admin -d orders_prod -c \
 
 - [ ] **Git 推送阻断与存量验活门禁**：全仓开启 Push Protection 与 CI `gitleaks git --exit-code 1`（耗时 `< 100 ms`）；每周运行 `trufflehog --only-verified` 扫分支与镜像层，存活凭据 `< 60 s` 触发 P0 轮换。
 - [ ] **云工作负载静态 `AK/SK` 清零**：核查 `GetCredentialReport` 确认非人工任务 `100%` 改走 OIDC 联邦（断言 `TTL = 300 s`、STS `TTL ≤ 3,600 s`），信任策略用 `StringEquals` 锁死 `aud` 与分支级 `sub`。
-- [ ] **Vault 跨区 Raft 与 KMS 自动解封**：确认跨 `3` 可用区部署 `5` 节点 Raft 集群，启用云 KMS / HSM `Auto-Unseal`（重启解封 `< 5 s`），离线分存 `3-of-5` Recovery Keys，禁止同底座 Transit 互锁。
+- [ ] **Vault 跨区 Raft 与 KMS 自动解封**：确认跨 `3` 可用区部署 `5` 节点 Raft 集群，启用云 KMS / HSM `Auto-Unseal`（重启解封 `< 5 s`），离线分存 `3-of-5` Recovery Keys，禁止同设施 Transit 互锁。
 - [ ] **Raft 刷盘延迟与加密快照**：监控 `vault_raft_wal_flush_ms` p99 `< 10 ms`、Voter 日志差 `< 100`；每 `1 h` 执行 `vault operator raft snapshot save` 异地备份并每季演练恢复。
 - [ ] **双路审计与 `HMAC-SHA256` 脱敏**：`vault audit list` 确认启用至少两路独立审计设备，敏感字段开启 `HMAC-SHA256` 散列脱敏防日志泄密。
 - [ ] **动态租约续期 QPS 与连接池门禁**：上线前跑 `python3 tools/arith.py vault_lease` 核算；客户端 `100%` 复用进程池或 PgBouncer 代理池，全集群续期写负载压在 `< 100 QPS`（远低于 `300 QPS` 水位线）。
 - [ ] **PostgreSQL 组角色继承与目录防膨胀**：`database/roles/*` 禁用表级 `GRANT`，统一用 `IN ROLE <static_group>` 继承；对 `pg_authid`、`pg_shdepend` 设 `n_dead_tup > 10,000` 告警。
 - [ ] **万级 Pod 登录切换 `Batch Token`**：无子令牌需求的服务角色一律设 `token_type="batch"`（`hvb.*`，`0` 字节落盘），压测确认冷启动登录 p99 `< 5 ms`。
-- [ ] **ESO 抗封存本地加密缓存**：开启 `etcd` KMS v2 后，配置型机密统一经 ESO（`2–3` 副本，`creationPolicy: Orphan`；`deletionPolicy` 保持默认 `Retain`）同步至本地 `Secret`；注入 Vault `HTTP 503` 故障时新扩容 Pod 启动成功率须达 `100%`。
+- [ ] **ESO 抗封存本地加密缓存**：开启 `etcd` KMS v2 后，配置型机密统一经 ESO 同步至本地 `Secret`（`2–3` 副本，`creationPolicy: Orphan`，`deletionPolicy` 保持默认 `Retain`）。注入 Vault `HTTP 503` 故障时，新扩容 Pod 启动成功率须达 `100%`。
 - [ ] **目录卷挂载与 `inotify` 零重启热载**：禁止对轮换凭据使用 `envFrom` 或 `subPath`；统一目录卷挂载配 `IN_MOVED_TO` 监听毫秒级热载，全程 `0` 重启。
 - [ ] **核心凭据双槽位（`Active + Next`）改造**：外部 API 密钥、HMAC 密钥与静态过渡库账号常驻支持 A/B 双钥验签与秒级主槽切换。
-- [ ] **`15 min` 零断流轮换半年演练**：每 `180 d` 抽测核心服务红蓝演练，验证“预置（`2 min`）→ 强刷切流（`10 min`）→ `2 min` 零调用确认 → 硬吊销（`15 min`）”总耗时 `≤ 15 min` 且错误率为 `0`。
+- [ ] **`15 min` 零断流轮换半年演练**：每 `180 d` 抽测核心服务红蓝演练，验证「预置（`2 min`）→ 强刷切流（`10 min`）→ `2 min` 零调用确认 → 硬吊销（`15 min`）」总耗时 `≤ 15 min` 且错误率为 `0`。
 
 ---
 
@@ -428,9 +428,9 @@ psql -h pg-prod.internal -U admin -d orders_prod -c \
 
 - Kubernetes 卷挂载中 `..data` 原子符号链接切换机制、`subPath` 锁死旧 inode 的底层原因及双证书平滑轮换窗口，回看 [`SEC-04｜全自动证书生命周期`](./04-cert-rotation-outages.md)。
 - 承载 Vault `Auto-Unseal` 与 `etcd` KMS v2 的硬件安全模块物理防篡改边界、信封加密限流算术及机房黑启动防循环死锁设计，详见 [`SEC-05｜硬件安全模块与信封加密`](./05-kms-hsm-envelope.md)。
-- OIDC 身份令牌签名校验、JWKS 公钥缓存防击穿与抗钓鱼硬件多因素鉴权（FIDO2），回看 [`SEC-06｜认证协议与令牌风控`](./06-authn-oidc-token.md)；不依赖云厂商 IAM、跨异构集群统一签发短周期 X.509/JWT SVID 解决“最初那把引导凭据（Secret Zero）”的通用底座，参见 [`SEC-07｜零信任网络与工作负载身份`](./07-spiffe-zero-trust.md)。
-- Kubernetes 原生 `Secret` 落入 `etcd` 后的静态加密配置、RBAC `list/watch` 权限收敛，以及 Vault Agent 准入注入 Webhook 的防集群自锁护栏，接续阅读 [`SEC-14｜Kubernetes 控制面安全加固`](./14-k8s-controlplane-security.md) 与 [`SEC-15｜准入控制护栏与防死锁设计`](./15-admission-webhook-resilience.md)。
-- Raft 共识协议状态机日志复制、BoltDB B+Tree 页分裂及 PostgreSQL MVCC `VACUUM` 回收的存储底座原理，参阅兄弟系列 [`SRE-Data`](https://zyaochen.github.io/sre-data/)；本文 `vault_lease` 公式参数速查汇总于 [`SEC-22｜安全工程算术速查`](./22-security-arithmetic.md)。
+- OIDC 身份令牌签名校验、JWKS 公钥缓存防穿透与抗钓鱼硬件多因素鉴权（FIDO2），回看 [`SEC-06｜认证协议与令牌风控`](./06-authn-oidc-token.md)。不依赖云厂商 IAM、跨异构集群签发短周期 X.509/JWT SVID 解决 Secret Zero 的通用方案见 [`SEC-07｜零信任网络与工作负载身份`](./07-spiffe-zero-trust.md)。
+- Kubernetes 原生 `Secret` 落入 `etcd` 后的静态加密配置、RBAC `list/watch` 权限收敛，以及 Vault Agent 准入注入 Webhook 的防集群自锁机制，接续阅读 [`SEC-14｜Kubernetes 控制面安全加固`](./14-k8s-controlplane-security.md) 与 [`SEC-15｜准入控制与防死锁设计`](./15-admission-webhook-resilience.md)。
+- Raft 共识协议状态机日志复制、BoltDB B+Tree 页分裂及 PostgreSQL MVCC `VACUUM` 回收的存储底层原理，参阅兄弟系列 [`SRE-Data`](https://zyaochen.github.io/sre-data/)；本文 `vault_lease` 公式参数速查汇总于 [`SEC-22｜安全工程算术速查`](./22-security-arithmetic.md)。
 
 ## 参考文献
 
