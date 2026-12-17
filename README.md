@@ -36,7 +36,8 @@
 | `book.json` | 篇号前缀、阶段名与门禁阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
 | `tools/check_book.py` | 全书门禁检查：标题格式、内联引用与参考文献一一对应、配图标题对账、Runbook 清单、篇幅与禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 是否与 spec 一致 |
-| `tools/arith.py` | 复算书里的安全工程算术（22 个子命令，覆盖生日碰撞与后量子握手、TLS/OCSP/KMS 轮换、JWT/SPIFFE/Vault 租约、贝叶斯误报与 eBPF 预算、准入可用性与修复窗口、WAF ReDoS 与令牌桶、GPU TEE 与多租户配额，以及 SEC-23 的 WORM 留存与洁净室二分 RTO；另配 `calc/23.py` 五模型复算），仅依赖 Python 标准库 |
+| `tools/arith.py` | 复算书里的安全工程算术（22 个子命令，覆盖生日碰撞与后量子握手、TLS/OCSP/KMS 轮换、JWT/SPIFFE/Vault 租约、贝叶斯误报与 eBPF 预算、准入可用性与修复窗口、WAF ReDoS 与令牌桶、GPU TEE 与多租户配额，以及 SEC-23 的 WORM 留存与洁净室二分 RTO），仅依赖 Python 标准库 |
+| `calc/NN.py` | 21 篇正文逐章独立算例脚本（`calc/01.py`–`calc/20.py` 与 `calc/23.py`，每篇覆盖 4–5 个正文定量模型），纯 Python 标准库，支持无参报告、`--selftest` 严格断言与 `--json` 输出 |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站配置、构建钩子与锁定依赖，与我的其他书稿仓库共用 |
 
 ## 怎么检查
@@ -46,6 +47,7 @@ python3 -m unittest discover -s tools         # check_book 与 arith 单测
 python3 -m unittest discover -s docs-site     # MkDocs 构建钩子单测
 python3 tools/check_book.py --all             # 全部 24 份 Markdown 门禁检查
 python3 tools/arith.py birthday 96 4294967296 # 复算示例：96 位 AES-GCM Nonce 在 2^32 次加密下的碰撞概率
+for f in calc/[0-9][0-9].py; do python3 "$f" --selftest; done # 全量 21 篇逐章算例脚本断言复验
 ```
 
 CI 在每次推送与 PR 上运行 `ruff`、单测、`check_book.py --all`，并用 `mkdocs build --strict` 构建在线版。
