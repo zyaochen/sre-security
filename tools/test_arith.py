@@ -132,7 +132,44 @@ class ArithTest(unittest.TestCase):
         self.assertAlmostEqual(sl, rps * 64.4, places=3)
         self.assertAlmostEqual(spct, (sl / 256.0) * 100.0, places=3)
 
-    def test_all_20_cli_subcommands_and_exit_codes(self):
+    def test_group8_worm_dwell_and_cleanroom_rto(self):
+        vtb, musd, mdwell, r30 = arith.worm_dwell_budget(100, 180, 0.5, 2.0, 7.0, 23.0)
+        self.assertAlmostEqual(vtb, 230.0)
+        self.assertAlmostEqual(musd, 5290.0)
+        self.assertAlmostEqual(mdwell, 173.0)
+        self.assertAlmostEqual(r30, 230.0 / 80.0, places=5)
+
+        v30, m30, d30, r30_base = arith.worm_dwell_budget(100, 30, 0.5, 2.0, 7.0, 23.0)
+        self.assertAlmostEqual(v30, 80.0)
+        self.assertAlmostEqual(m30, 1840.0)
+        self.assertAlmostEqual(d30, 23.0)
+        self.assertAlmostEqual(r30_base, 1.0)
+
+        rds1, sh1, rh1, th1, td1 = arith.cleanroom_binary_rto(
+            90, 0.5, 3600.0, 0.5, 36.0, 2.0, 48.0, 1
+        )
+        self.assertEqual(rds1, 7)
+        self.assertAlmostEqual(sh1, 17.5)
+        self.assertAlmostEqual(rh1, 5.0)
+        self.assertAlmostEqual(th1, 70.5)
+        self.assertAlmostEqual(td1, 70.5 / 24.0, places=5)
+
+        rds2, sh2, rh2, th2, td2 = arith.cleanroom_binary_rto(
+            90, 0.5, 3600.0, 0.5, 36.0, 2.0, 48.0, 2
+        )
+        self.assertEqual(rds2, 5)
+        self.assertAlmostEqual(sh2, 12.5)
+        self.assertAlmostEqual(rh2, 5.0)
+        self.assertAlmostEqual(th2, 65.5)
+        self.assertAlmostEqual(td2, 65.5 / 24.0, places=5)
+
+        # Boundary powers: ceil(log_2(64 + 1)) == 7, ceil(log_3(81 + 1)) == 5
+        self.assertEqual(arith.cleanroom_binary_rto(64, workers=1)[0], 7)
+        self.assertEqual(arith.cleanroom_binary_rto(63, workers=1)[0], 6)
+        self.assertEqual(arith.cleanroom_binary_rto(81, workers=2)[0], 5)
+        self.assertEqual(arith.cleanroom_binary_rto(80, workers=2)[0], 4)
+
+    def test_all_22_cli_subcommands_and_exit_codes(self):
         valid_calls = [
             ["birthday", "96", "4294967296"],
             ["entropy", "12", "64", "1e12"],
@@ -154,8 +191,10 @@ class ArithTest(unittest.TestCase):
             ["tee_io", "64", "56", "14", "35"],
             ["weight_exfil", "70", "2", "10", "5"],
             ["llm_quota", "256", "4096", "64", "2000000", "400"],
+            ["worm_dwell", "100", "180", "0.5", "2", "7", "23"],
+            ["cleanroom_rto", "90", "0.5", "3600", "0.5", "36", "2", "48", "1"],
         ]
-        self.assertEqual(len(valid_calls), 20)
+        self.assertEqual(len(valid_calls), 22)
         with contextlib.redirect_stdout(io.StringIO()):
             for argv in valid_calls:
                 with self.subTest(cmd=argv[0]):
@@ -167,6 +206,13 @@ class ArithTest(unittest.TestCase):
             self.assertEqual(arith.main(["birthday", "0", "10"]), 2)
             self.assertEqual(arith.main(["base_rate", "1.5", "0.9", "0.1"]), 2)
             self.assertEqual(arith.main(["webhook_avail", "0", "0.999"]), 2)
+            self.assertEqual(arith.main(["worm_dwell", "100", "0"]), 2)
+            self.assertEqual(
+                arith.main(
+                    ["cleanroom_rto", "90", "0.5", "3600", "0.5", "36", "2", "48", "0"]
+                ),
+                2,
+            )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 554" width="1300" height="554">
+<rect x="0" y="0" width="1300" height="554" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Tier-0 按序重建将冷启动压至 16.5 小时避免死锁</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">预置热备 IaC 流水重叠（16.5 h）对比标准串行重建（23.0 h）；无启动序手册触发循环依赖返工可达 69.0 h</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">Tier-0 身份核心</text>
+<rect x="196.4" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="218.4" y="141" font-size="13" fill="#646A73">热备 IaC 控制面</text>
+<rect x="347.4" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="369.4" y="141" font-size="13" fill="#646A73">数据与应用恢复</text>
+<rect x="497.9" y="129" width="14" height="14" rx="3" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="519.9" y="141" font-size="13" fill="#646A73">标准串行对照</text>
+<line x1="893.2" y1="186" x2="893.2" y2="454" stroke="#34C724" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="893.2" y="180" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">流水完成 16.5 h</text>
+<line x1="1160.2" y1="186" x2="1160.2" y2="454" stroke="#FF8800" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1160.2" y="180" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">串行完成 23.0 h</text>
+<text x="201.3" y="214" font-size="14" fill="#1F2329" text-anchor="end">Stage 0 破窗与 IRE</text>
+<rect x="216.3" y="192" width="39.1" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="235.8" y="213.5" font-size="13" fill="#245BDB" text-anchor="middle">1 h</text>
+<text x="201.3" y="258" font-size="14" fill="#1F2329" text-anchor="end">Stage 1 身份/AD/PKI</text>
+<rect x="257.4" y="236" width="203.4" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="359.1" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">AD 与双次 krbtgt 5.0 h</text>
+<text x="201.3" y="302" font-size="14" fill="#1F2329" text-anchor="end">Stage 2 基础控制面</text>
+<rect x="462.8" y="280" width="100.7" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="513.1" y="301.5" font-size="12" fill="#245BDB" text-anchor="middle">KMS/K8s 2.5 h</text>
+<text x="201.3" y="346" font-size="14" fill="#1F2329" text-anchor="end">Stage 3 状态数据层</text>
+<rect x="565.5" y="324" width="244.5" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="687.7" y="345.5" font-size="13" fill="#2EA121" text-anchor="middle">快照挂载与 PITR 6.0 h</text>
+<text x="201.3" y="390" font-size="14" fill="#1F2329" text-anchor="end">Stage 4 应用与切流</text>
+<rect x="812" y="368" width="80.2" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="852.1" y="389.5" font-size="13" fill="#2EA121" text-anchor="middle">2.0 h</text>
+<text x="201.3" y="434" font-size="14" fill="#1F2329" text-anchor="end">对照：标准串行总程</text>
+<rect x="216.3" y="412" width="942.9" height="34" rx="6" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="687.7" y="433.5" font-size="13" fill="#D46B08" text-anchor="middle">无预置热备标准串行重建（2.0+6.0+4.0+8.0+3.0 = 23.0 h）</text>
+<polyline points="215.3,464 1219.3,464" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1219.3,458 1229.3,464 1219.3,470" fill="#8F959E"/>
+<line x1="215.3" y1="460" x2="215.3" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="215.3" y="484" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="379.6" y1="460" x2="379.6" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="379.6" y="484" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<line x1="543.9" y1="460" x2="543.9" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="543.9" y="484" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<line x1="708.3" y1="460" x2="708.3" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="708.3" y="484" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<line x1="872.6" y1="460" x2="872.6" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="872.6" y="484" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<line x1="1036.9" y1="460" x2="1036.9" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1036.9" y="484" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<line x1="1201.3" y1="460" x2="1201.3" y2="464" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1201.3" y="484" font-size="12" fill="#646A73" text-anchor="middle">24</text>
+<text x="1237.3" y="468.5" font-size="12" fill="#646A73">h</text>
+<text x="40" y="530" font-size="12" fill="#646A73" data-role="source">来源：Microsoft AD Forest Recovery Guide 与 calc/23.py model2 核算</text>
+</svg>

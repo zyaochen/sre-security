@@ -406,4 +406,4 @@ $$K_{\text{block}}^{(i)} = \text{HMAC-SHA256}\!\left(K_{\text{secret}},\; \text{
 
 ---
 
-上一篇：[SEC-19｜AI 安全与韧性｜模型供应链与权重防泄漏：Pickle 反序列化远程执行、safetensors 校验、训练网隔离与权重加密加载](./19-model-supply-weight-security.md) · [目录](./README.md) · 下一篇：[SEC-21｜索引｜安全与韧性 Runbook 总表与安全故障案例库](./21-security-runbook-index.md)
+上一篇：[SEC-19｜AI 安全与韧性｜模型供应链与权重防泄漏：Pickle 反序列化远程执行、safetensors 校验、训练网隔离与权重加密加载](./19-model-supply-weight-security.md) · [目录](./README.md) · 下一篇：[SEC-23｜云原生与供应链｜破坏性攻击与合规韧性：勒索不可变保险库、洁净室恢复与数据主权治理](./23-cyber-resilience-clean-room-compliance.md)

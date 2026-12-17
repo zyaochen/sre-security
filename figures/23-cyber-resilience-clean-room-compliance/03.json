@@ -1,0 +1,22 @@
+{
+  "type": "bars",
+  "title": "留存延至 180 天容积仅增 2.88 倍可覆盖长潜伏",
+  "subtitle": "100 TB 活跃集（50% 压缩基础 50 TB + 日净增 1 TB/d，研判窗 7 d）：基线容积摊薄使长留存边际成本远低于预期",
+  "source": "来源：calc/23.py model1 核算与 Mandiant M-Trends 2026 驻留时长数据",
+  "series": [
+    {"name": "保险库总容量 (TB)", "tone": "main"},
+    {"name": "最大可覆盖潜伏期 (d)", "tone": "contrast"}
+  ],
+  "rows": [
+    {"label": "7 d 留存（月费 1,311 USD）", "values": [57, 0]},
+    {"label": "14 d 留存（月费 1,472 USD）", "values": [64, 7]},
+    {"label": "30 d 留存（月费 1,840 USD）", "values": [80, 23]},
+    {"label": "90 d 留存（月费 3,220 USD）", "values": [140, 83]},
+    {"label": "180 d 留存（月费 5,290 USD）", "values": [230, 173]}
+  ],
+  "callout": {
+    "label": "关键界碑",
+    "text": "M-Trends 2026 勒索中位潜伏 9 d、全局 14 d、间谍类 122 d；30 d 留存可守常规勒索，180 d 才覆盖长潜伏",
+    "tone": "main"
+  }
+}

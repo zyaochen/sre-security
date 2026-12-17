@@ -3,7 +3,7 @@
   "github_user": "zyaochen",
   "repo": "sre-security",
   "author": "陈子瑶",
-  "description": "SRE 的安全与韧性工程体系：从工程密码学与全网 PKI/TLS、零信任工作负载身份与动态机密、Linux 内核权限与 eBPF 入侵检测、Kubernetes 准入防死锁与软件供应链签名，讲到 GPU 机密计算、模型权重防泄漏与 AI Agent 安全沙箱。22 篇，附安全排障清单与复算脚本。",
+  "description": "SRE 的安全与韧性工程体系：从工程密码学与全网 PKI/TLS、零信任工作负载身份与动态机密、Linux 内核权限与 eBPF 入侵检测、Kubernetes 准入防死锁与软件供应链签名、勒索不可变保险库与洁净室恢复，讲到 GPU 机密计算、模型权重防泄漏与 AI Agent 安全沙箱。23 篇，附安全排障清单与复算脚本。",
   "prefix": "SEC",
   "stages": [
     "密码与证书",

@@ -1,6 +1,6 @@
 # SRE-Security
 
-我写的一本面向 SRE 的安全与韧性工程电子书，用来把从工程密码学与全网 PKI/TLS、零信任工作负载身份与动态机密、Linux 内核最小特权与 eBPF 入侵检测、Kubernetes 准入防死锁与软件供应链签名，直到 GPU 机密计算与 AI Agent 安全沙箱的知识串成一套可排障、可复算、不自锁的工程体系。全书贯穿四个核心维度：信任根与身份、最小权限与隔离、供应链与变更可信、检测响应与防自锁，是十二卷 SRE 工程书系中的安全与韧性卷（全套分工见下文）。每篇末尾附一份可直接照做的加固/排障清单；最后两篇是索引卷：SEC-21 汇总全书清单与安全故障案例库，SEC-22 汇总七组安全工程公式与标准库复算脚本。
+我写的一本面向 SRE 的安全与韧性工程电子书，用来把从工程密码学与全网 PKI/TLS、零信任工作负载身份与动态机密、Linux 内核最小特权与 eBPF 入侵检测、Kubernetes 准入防死锁与软件供应链签名、勒索不可变保险库与洁净室恢复，直到 GPU 机密计算与 AI Agent 安全沙箱的知识串成一套可排障、可复算、不自锁的工程体系。全书贯穿四个核心维度：信任根与身份、最小权限与隔离、供应链与变更可信、检测响应与防自锁，是十二卷 SRE 工程书系中的安全与韧性卷（全套分工见下文）。每篇末尾附一份可直接照做的加固/排障清单；两篇索引卷分别是 SEC-21（全书清单与安全故障案例库）和 SEC-22（七组基础与勒索韧性扩展公式及标准库复算脚本）。
 
 正文在 [`book/`](book/README.md)，从总览 SEC-00 读起；各篇末尾有上一篇、目录、下一篇的链接。
 
@@ -29,14 +29,14 @@
 
 | 路径 | 内容 |
 |---|---|
-| `book/README.md` | SEC-00 总览：全书五层四维地图、22 篇清单、按线上安全与可用性症状跳读路径 |
+| `book/README.md` | SEC-00 总览：全书五层四维地图、23 篇清单（21 篇正文 + 2 篇索引）、按线上安全与可用性症状跳读路径 |
 | `book/NN-slug.md` | 第 NN 篇正文，文件名编号与标题里的 `SEC-NN` 一致 |
-| `book/assets/NN-slug/fig-KK.svg` | 配图 SVG（共 200 张），提交在仓库中，直接可用 |
+| `book/assets/NN-slug/fig-KK.svg` | 配图 SVG（共 209 张），提交在仓库中，直接可用 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字与来源，几何版式由排版引擎生成 |
 | `book.json` | 篇号前缀、阶段名与门禁阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
 | `tools/check_book.py` | 全书门禁检查：标题格式、内联引用与参考文献一一对应、配图标题对账、Runbook 清单、篇幅与禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 是否与 spec 一致 |
-| `tools/arith.py` | 复算书里的七组安全算术（生日碰撞与后量子握手、TLS/OCSP/KMS 轮换、JWT/SPIFFE/Vault 租约、贝叶斯误报与 eBPF 预算、准入可用性与修复窗口、WAF ReDoS 与令牌桶、GPU TEE 与多租户配额），仅依赖 Python 标准库 |
+| `tools/arith.py` | 复算书里的安全工程算术（22 个子命令，覆盖生日碰撞与后量子握手、TLS/OCSP/KMS 轮换、JWT/SPIFFE/Vault 租约、贝叶斯误报与 eBPF 预算、准入可用性与修复窗口、WAF ReDoS 与令牌桶、GPU TEE 与多租户配额，以及 SEC-23 的 WORM 留存与洁净室二分 RTO；另配 `calc/23.py` 五模型复算），仅依赖 Python 标准库 |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站配置、构建钩子与锁定依赖，与我的其他书稿仓库共用 |
 
 ## 怎么检查
@@ -44,7 +44,7 @@
 ```bash
 python3 -m unittest discover -s tools         # check_book 与 arith 单测
 python3 -m unittest discover -s docs-site     # MkDocs 构建钩子单测
-python3 tools/check_book.py --all             # 全部 23 份 Markdown 门禁检查
+python3 tools/check_book.py --all             # 全部 24 份 Markdown 门禁检查
 python3 tools/arith.py birthday 96 4294967296 # 复算示例：96 位 AES-GCM Nonce 在 2^32 次加密下的碰撞概率
 ```
 

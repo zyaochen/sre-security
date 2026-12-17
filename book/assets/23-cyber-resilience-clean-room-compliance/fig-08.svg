@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按主体加密擦除叠密钥代理压 KMS 至 100 QPS</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">1,000 万主体平台、单条信封记录 256 B、业务读 50,000 QPS、日均 1,000 次 GDPR 第 17 条删除请求</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="340" width="1118" height="41" rx="11" fill="#F0FBEF"/>
+<rect x="41" y="340" width="11" height="11" fill="#F0FBEF"/>
+<rect x="1148" y="340" width="11" height="11" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">密钥粒度与缓存架构</text>
+<text x="433.3" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">密钥总数</text>
+<text x="597.6" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">密钥表体积</text>
+<text x="774.8" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">KMS 回源 QPS</text>
+<text x="888.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">WORM 擦除结论</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">全局单把表级 DEK</text>
+<text x="433.3" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">1</text>
+<text x="597.6" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">0.0003 MB</text>
+<text x="774.8" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">0</text>
+<text x="888.4" y="197.9" font-size="14" fill="#1F2329">无法按人擦除，依赖抑制列表</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">分桶队列 DEK（每桶千人）</text>
+<text x="433.3" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">10,000</text>
+<text x="597.6" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">2.56 MB</text>
+<text x="774.8" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">50</text>
+<text x="888.4" y="239.9" font-size="14" fill="#1F2329">删单人波及 999 正常主体</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">按主体 DEK（无缓存直调）</text>
+<text x="433.3" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">10,000,000</text>
+<text x="597.6" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">2,560 MB</text>
+<text x="774.8" y="281.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">50,000</text>
+<text x="888.4" y="281.9" font-size="14" fill="#1F2329">秒级擦除，但击穿区域 KMS</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">按主体 DEK + Pod LRU 95%</text>
+<text x="433.3" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">10,000,000</text>
+<text x="597.6" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">2,560 MB</text>
+<text x="774.8" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">2,500</text>
+<text x="888.4" y="323.9" font-size="14" fill="#1F2329">秒级擦除，需专用配额池</text>
+<text x="58" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">按主体 DEK + 密钥代理 99.8%</text>
+<text x="433.3" y="365.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">10,000,000</text>
+<text x="597.6" y="365.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">2,560 MB</text>
+<text x="774.8" y="365.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">100</text>
+<text x="888.4" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">推荐：2.56 GB 表压低 500x</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：calc/23.py model4 核算与 NIST SP 800-88 Rev. 2</text>
+</svg>

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1300 518" width="1300" height="518">
+<rect x="0" y="0" width="1300" height="518" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同步多活无法挡住勒索密文与管理员删库指令</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">可用性容灾（DR）、逻辑误删 PITR 与对抗性网络韧性（Cyber Resilience）面对的故障模型完全不同</text>
+<rect x="40" y="128" width="390.7" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 同城/异地多活（DR）</text>
+<rect x="90" y="181" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="158.2" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">忠实同步加密与删库</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">防机房断电与节点硬件失效</text>
+<line x1="60" y1="276" x2="410.7" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="310" font-size="14" fill="#646A73">故障模型</text>
+<text x="410.7" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">非恶意硬件或机房故障</text>
+<line x1="60" y1="324" x2="410.7" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="348" font-size="14" fill="#646A73">复制机制</text>
+<text x="410.7" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">同步镜像秒级扩散毒变</text>
+<line x1="60" y1="362" x2="410.7" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="386" font-size="14" fill="#646A73">身份边界</text>
+<text x="410.7" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">共用生产 AD/IdP 根账号</text>
+<line x1="60" y1="400" x2="410.7" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="424" font-size="14" fill="#646A73">对抗后果</text>
+<text x="410.7" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">密文与删指令原样同步</text>
+<rect x="454.7" y="128" width="390.7" height="326" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="485.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
+<text x="485.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">②</text>
+<text x="504.7" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ 在线 PITR（DATA-05）</text>
+<rect x="504.7" y="181" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="572.9" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">高权账号可清空备份</text>
+<text x="504.7" y="223.6" font-size="13" fill="#646A73">防误删表与代码逻辑写脏</text>
+<line x1="474.7" y1="276" x2="825.3" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="474.7" y="310" font-size="14" fill="#646A73">故障模型</text>
+<text x="825.3" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">非恶意误操作或软件 Bug</text>
+<line x1="474.7" y1="324" x2="825.3" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="474.7" y="348" font-size="14" fill="#646A73">复制机制</text>
+<text x="825.3" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">按 WAL/Binlog 任意回溯</text>
+<line x1="474.7" y1="362" x2="825.3" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="474.7" y="386" font-size="14" fill="#646A73">身份边界</text>
+<text x="825.3" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">DBA 与云管可删快照</text>
+<line x1="474.7" y1="400" x2="825.3" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="474.7" y="424" font-size="14" fill="#646A73">对抗后果</text>
+<text x="825.3" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">先清在线备份再行加密</text>
+<rect x="869.3" y="128" width="390.7" height="326" rx="12" fill="#F0F4FF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="881.3" y="127" width="366.7" height="3" rx="1.5" fill="#3370FF" data-role="colorline"/>
+<circle cx="900.3" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
+<text x="900.3" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
+<text x="919.3" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ 网络韧性保险库</text>
+<text x="919.3" y="199.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">（SEC-23）</text>
+<rect x="919.3" y="212" width="171" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="1004.9" y="228.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">独立组织与 WORM 守底线</text>
+<text x="919.3" y="254.6" font-size="13" fill="#646A73">防高权失陷后的勒索与破坏</text>
+<line x1="889.3" y1="276" x2="1240" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<text x="889.3" y="310" font-size="14" fill="#646A73">故障模型</text>
+<text x="1240" y="310" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">对抗性高权入侵与删备</text>
+<line x1="889.3" y1="324" x2="1240" y2="324" stroke="#EFF0F1" stroke-width="1"/>
+<text x="889.3" y="348" font-size="14" fill="#646A73">复制机制</text>
+<text x="1240" y="348" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">单向只增 Compliance WORM</text>
+<line x1="889.3" y1="362" x2="1240" y2="362" stroke="#EFF0F1" stroke-width="1"/>
+<text x="889.3" y="386" font-size="14" fill="#646A73">身份边界</text>
+<text x="1240" y="386" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">独立云组织 + M-of-N 审批</text>
+<line x1="889.3" y1="400" x2="1240" y2="400" stroke="#EFF0F1" stroke-width="1"/>
+<text x="889.3" y="424" font-size="14" fill="#646A73">对抗后果</text>
+<text x="1240" y="424" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">洁净室扫描后干净重建</text>
+<text x="40" y="494" font-size="12" fill="#646A73" data-role="source">来源：NIST IR 8374 Rev. 1、AWS 容灾白皮书与本书 DATA-05 边界归纳</text>
+</svg>

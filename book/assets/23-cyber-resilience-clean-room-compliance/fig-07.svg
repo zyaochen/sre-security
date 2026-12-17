@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">90 天快照链下二分法将洁净室 RTO 锁在 70.5 h</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单轮探查 2.5 h + 36 TB 还原 5.0 h + 48.0 h 观察门禁：潜伏期拉长时线性回溯崩盘，二分法与双工位三分法保持常数上界</text>
+<text x="40" y="140" font-size="12" fill="#646A73">洁净室总 RTO（h）</text>
+<line x1="79.6" y1="452" x2="942.6" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="352" x2="942.6" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="356" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="252" x2="942.6" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="256" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="152" x2="942.6" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">300</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">潜伏 14 d</text>
+<text x="295.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">潜伏 30 d</text>
+<text x="511.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">潜伏 45 d</text>
+<text x="726.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">潜伏 60 d</text>
+<text x="942.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">潜伏 85 d</text>
+<text x="511.1" y="498" font-size="12" fill="#646A73" text-anchor="middle">攻击者真实潜伏时长（90 d 每日快照链）</text>
+<polyline points="79.6,361.5 295.3,321.5 511.1,284 726.8,246.5 942.6,184" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="361.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="295.3" cy="321.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="295.3" y="309.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">130.5h</text>
+<circle cx="511.1" cy="284" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="511.1" y="272" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">168h</text>
+<circle cx="726.8" cy="246.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="726.8" y="268.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">205.5h</text>
+<circle cx="942.6" cy="184" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,381.5 295.3,381.5 511.1,381.5 726.8,381.5 942.6,381.5" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="381.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="401.5" font-size="12" fill="#245BDB" font-weight="bold">70.5h</text>
+<circle cx="295.3" cy="381.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="295.3" y="369.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">70.5h</text>
+<circle cx="511.1" cy="381.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="511.1" y="369.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">70.5h</text>
+<circle cx="726.8" cy="381.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="726.8" y="369.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">70.5h</text>
+<circle cx="942.6" cy="381.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,386.5 295.3,386.5 511.1,386.5 726.8,386.5 942.6,386.5" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="386.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="295.3" cy="386.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="295.3" y="408.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">65.5h</text>
+<circle cx="511.1" cy="386.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="511.1" y="408.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">65.5h</text>
+<circle cx="726.8" cy="386.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="726.8" y="408.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">65.5h</text>
+<circle cx="942.6" cy="386.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="954.6" y="185" font-size="13" fill="#D83931" font-weight="bold">线性倒序逐日扫描</text>
+<text x="954.6" y="201" font-size="12" fill="#D83931">268h</text>
+<text x="954.6" y="382.5" font-size="13" fill="#245BDB" font-weight="bold">单工位二分法（固定 7 轮）</text>
+<text x="954.6" y="398.5" font-size="12" fill="#245BDB">70.5h</text>
+<text x="954.6" y="416.5" font-size="13" fill="#2EA121" font-weight="bold">双工位三分法（固定 5 轮）</text>
+<text x="954.6" y="432.5" font-size="12" fill="#2EA121">65.5h</text>
+<text x="934.6" y="174" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">86 轮扫 268.0 h (11.2 d)</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/23.py model3 核算</text>
+</svg>
