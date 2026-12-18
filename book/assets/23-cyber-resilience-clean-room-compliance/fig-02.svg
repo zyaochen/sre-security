@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 744" width="1200" height="744">
+<rect x="0" y="0" width="1200" height="744" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">不可变保险库靠五层组织与硬件锁阻断勒索删备</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">即使生产 AD 域控与主云组织管理账号全部失陷，每一层独立防线均不接受生产域凭据</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">组织边界</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">隔离故障域</text>
+<rect x="214.4" y="144" width="458.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="443.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">独立恢复云组织</text>
+<text x="443.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">零生产 AD/IdP 信任</text>
+<rect x="685.2" y="144" width="458.8" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="914.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">SCP 禁关账号</text>
+<text x="914.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">阻断注销清 WORM 绕路</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#646A73" font-weight="bold">多方审批</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">防单点挟持</text>
+<rect x="214.4" y="260" width="458.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="443.8" y="283" font-size="14" fill="#1F2329" text-anchor="middle">AWS MPA M-of-N</text>
+<text x="443.8" y="303" font-size="12" fill="#646A73" text-anchor="middle">跨组织审批池</text>
+<rect x="685.2" y="260" width="458.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="914.6" y="283" font-size="14" fill="#1F2329" text-anchor="middle">Azure MUA Guard</text>
+<text x="914.6" y="303" font-size="12" fill="#646A73" text-anchor="middle">独立租户安全官 PIM</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">逻辑气隙</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">默认零直连</text>
+<rect x="214.4" y="376" width="458.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="443.8" y="399" font-size="14" fill="#1F2329" text-anchor="middle">服务托管保险库</text>
+<text x="443.8" y="419" font-size="12" fill="#646A73" text-anchor="middle">独立云服务商托管账号</text>
+<rect x="685.2" y="376" width="458.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="914.6" y="399" font-size="14" fill="#1F2329" text-anchor="middle">无公网无 Peering</text>
+<text x="914.6" y="419" font-size="12" fill="#646A73" text-anchor="middle">仅经 RAM/PrivateLink 拉取</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#646A73" font-weight="bold">时钟与策略</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">防时间倒拨</text>
+<rect x="214.4" y="492" width="458.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="443.8" y="515" font-size="14" fill="#1F2329" text-anchor="middle">托管侧独立时钟</text>
+<text x="443.8" y="535" font-size="12" fill="#646A73" text-anchor="middle">不信租户 NTP 跳变</text>
+<rect x="685.2" y="492" width="458.8" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="914.6" y="515" font-size="14" fill="#1F2329" text-anchor="middle">最短留存下限</text>
+<text x="914.6" y="535" font-size="12" fill="#646A73" text-anchor="middle">Vault Lock 禁缩短 TTL</text>
+<polyline points="600,567 600,579" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,579 600,589 606,579" fill="#8F959E"/>
+<rect x="40" y="592" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="632.8" font-size="18" fill="#2EA121" font-weight="bold">WORM 底层</text>
+<text x="60" y="654.2" font-size="12" fill="#646A73">不可逆锁死</text>
+<rect x="214.4" y="608" width="458.8" height="56" rx="8" fill="#E4FAE1" stroke="#34C724" stroke-width="2" data-role="layer-chip"/>
+<text x="443.8" y="631" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">S3 Object Lock</text>
+<text x="443.8" y="651" font-size="12" fill="#646A73" text-anchor="middle">Compliance 模式连 Root 禁删</text>
+<rect x="685.2" y="608" width="458.8" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="914.6" y="631" font-size="14" fill="#1F2329" text-anchor="middle">Vault Lock 冷静期</text>
+<text x="914.6" y="651" font-size="12" fill="#646A73" text-anchor="middle">满 72 h 后永久不可撤销</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：AWS Backup Logically Air-Gapped Vault、AWS MPA 与 Azure MUA 架构规范</text>
+</svg>

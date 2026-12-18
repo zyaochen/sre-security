@@ -1,0 +1,27 @@
+{
+  "type": "sequence",
+  "title": "30 天密钥等待期叠带外审批阻断勒索自毁密文",
+  "subtitle": "SCP 锁死 PendingWindow >= 30 d，叠加独立审计账号实时告警与跨账号双信封备份 CMK",
+  "source": "来源：AWS KMS ScheduleKeyDeletion 规范与 calc/23.py model2 核算",
+  "actors": [
+    {"name": "失陷生产管理员", "sub": "持生产云高权", "tone": "risk"},
+    {"name": "生产 KMS 控制面", "sub": "SCP 锁 30 d 窗", "tone": "main"},
+    {"name": "隔离审计与告警", "sub": "独立安全账号", "tone": "contrast"},
+    {"name": "带外破窗审批组", "sub": "M-of-N 恢复组织", "tone": "good"}
+  ],
+  "sections": [
+    {"at": 0, "label": "阶段一：攻击者试图触发加密自毁"},
+    {"at": 3, "label": "阶段二：6 h 内带外拦截并撤销排期"},
+    {"at": 6, "label": "阶段三：独立恢复 CMK 解封洁净备份"}
+  ],
+  "messages": [
+    {"from": "失陷生产管理员", "to": "生产 KMS 控制面", "text": "ScheduleKeyDeletion (7 d 被 SCP 拒绝)"},
+    {"from": "失陷生产管理员", "to": "生产 KMS 控制面", "text": "被迫提交 30 d 等待期排期删除"},
+    {"from": "生产 KMS 控制面", "to": "失陷生产管理员", "text": "转入 PendingDeletion（暂停加解密）", "reply": true},
+    {"from": "生产 KMS 控制面", "to": "隔离审计与告警", "text": "CloudTrail 实时投递高危事件"},
+    {"from": "隔离审计与告警", "to": "带外破窗审批组", "text": "跨组织带外通道触发 P0 强告警"},
+    {"from": "带外破窗审批组", "to": "生产 KMS 控制面", "text": "6 h 内吊销失陷凭据并 CancelKeyDeletion"},
+    {"from": "带外破窗审批组", "to": "带外破窗审批组", "text": "核验恢复账号独立 CMK 与离线根托管"},
+    {"from": "生产 KMS 控制面", "to": "带外破窗审批组", "text": "余量 +29.75 d，业务密钥与信封保全", "reply": true}
+  ]
+}

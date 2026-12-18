@@ -1,0 +1,54 @@
+{
+  "type": "layers",
+  "title": "不可变保险库靠五层组织与硬件锁阻断勒索删备",
+  "subtitle": "即使生产 AD 域控与主云组织管理账号全部失陷，每一层独立防线均不接受生产域凭据",
+  "source": "来源：AWS Backup Logically Air-Gapped Vault、AWS MPA 与 Azure MUA 架构规范",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "组织边界",
+      "note": "隔离故障域",
+      "tone": "main",
+      "items": [
+        {"label": "独立恢复云组织", "sub": "零生产 AD/IdP 信任"},
+        {"label": "SCP 禁关账号", "sub": "阻断注销清 WORM 绕路"}
+      ]
+    },
+    {
+      "name": "多方审批",
+      "note": "防单点挟持",
+      "tone": "base",
+      "items": [
+        {"label": "AWS MPA M-of-N", "sub": "跨组织审批池"},
+        {"label": "Azure MUA Guard", "sub": "独立租户安全官 PIM"}
+      ]
+    },
+    {
+      "name": "逻辑气隙",
+      "note": "默认零直连",
+      "tone": "base",
+      "items": [
+        {"label": "服务托管保险库", "sub": "独立云服务商托管账号"},
+        {"label": "无公网无 Peering", "sub": "仅经 RAM/PrivateLink 拉取"}
+      ]
+    },
+    {
+      "name": "时钟与策略",
+      "note": "防时间倒拨",
+      "tone": "base",
+      "items": [
+        {"label": "托管侧独立时钟", "sub": "不信租户 NTP 跳变"},
+        {"label": "最短留存下限", "sub": "Vault Lock 禁缩短 TTL"}
+      ]
+    },
+    {
+      "name": "WORM 底层",
+      "note": "不可逆锁死",
+      "tone": "good",
+      "items": [
+        {"label": "S3 Object Lock", "sub": "Compliance 模式连 Root 禁删", "emph": true},
+        {"label": "Vault Lock 冷静期", "sub": "满 72 h 后永久不可撤销"}
+      ]
+    }
+  ]
+}

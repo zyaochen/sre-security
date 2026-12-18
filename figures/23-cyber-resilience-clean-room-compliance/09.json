@@ -1,0 +1,51 @@
+{
+  "type": "graph",
+  "title": "区域主权保险库与抑制列表阻断复活及跨境泄露",
+  "subtitle": "三大司法辖区独立保险库与本地 KMS 守住跨境红线（0 B 越境），恢复流水线强接抑制列表剔除已删主体",
+  "source": "来源：GDPR 第 17 条/第 5 章、EDPB 2026 CEF 报告与 calc/23.py model5",
+  "aspect": "wide",
+  "stages": [
+    {
+      "name": "主权生产区",
+      "nodes": [
+        {"id": "eu_p", "title": "EU 法兰克福", "sub": "50 TB + EU KMS", "tone": "main"},
+        {"id": "us_p", "title": "US 弗吉尼亚", "sub": "50 TB + US KMS", "tone": "base"},
+        {"id": "ap_p", "title": "APAC 新加坡", "sub": "50 TB + AP KMS", "tone": "base"}
+      ]
+    },
+    {
+      "name": "辖区内 WORM 库",
+      "nodes": [
+        {"id": "eu_v", "title": "EU 独立保险库", "sub": "法兰克福→都柏林", "tone": "main"},
+        {"id": "us_v", "title": "US 独立保险库", "sub": "弗吉尼亚→俄勒冈", "tone": "base"},
+        {"id": "ap_v", "title": "APAC 独立保险库", "sub": "新加坡→东京", "tone": "base"}
+      ]
+    },
+    {
+      "name": "合规擦除与过滤",
+      "nodes": [
+        {"id": "shred", "title": "按主体 DEK 销毁", "sub": "WORM 密文即时报废", "tone": "contrast"},
+        {"id": "supp", "title": "抑制列表过滤", "sub": "18 万条耗时 0.9 s", "tone": "good", "emph": true}
+      ]
+    },
+    {
+      "name": "洁净室合规恢复",
+      "nodes": [
+        {"id": "ire", "title": "区域 IRE 恢复", "sub": "0 B 越境且 0 复活", "tone": "good"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "eu_p", "to": "eu_v", "label": "辖区内"},
+    {"from": "us_p", "to": "us_v", "label": "辖区内"},
+    {"from": "ap_p", "to": "ap_v", "label": "辖区内"},
+    {"from": "eu_v", "to": "shred"},
+    {"from": "us_v", "to": "shred"},
+    {"from": "ap_v", "to": "shred"},
+    {"from": "eu_v", "to": "supp"},
+    {"from": "us_v", "to": "supp"},
+    {"from": "ap_v", "to": "supp"},
+    {"from": "shred", "to": "ire"},
+    {"from": "supp", "to": "ire"}
+  ]
+}

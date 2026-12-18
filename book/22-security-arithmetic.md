@@ -1,6 +1,6 @@
 # SEC-22｜索引｜安全工程算术速查：七组公式、适用条件与复算脚本
 
-> 许多安全引发的线上故障源于未核算容量与边界：把 `64-bit` 随机 IV 当 `96-bit` 用、忽略 `4000` 实例冷启动在 `2 s` 内超出假设的 `1500 QPS` KMS 配额预算，或让 `4` 个串联 `Fail` 准入超时 `10 s` 积压 `500` 请求锁死 API Server。在 `1e-6` 基率下，运维团队还会被日均 `10,000.0` 条误报淹没。本篇将 `SEC-01`–`SEC-20` 的 `20` 条定量公式与失效边界固化为七组速查模型及可复算脚本 `tools/arith.py`，用于评审前十分钟核算安全容量与防自锁底线。
+> 许多安全引发的线上故障源于未核算容量与边界：把 `64-bit` 随机 IV 当 `96-bit` 用、忽略 `4000` 实例冷启动在 `2 s` 内超出假设的 `1500 QPS` KMS 配额预算，或让 `4` 个串联 `Fail` 准入超时 `10 s` 积压 `500` 请求锁死 API Server。在 `1e-6` 基率下，运维团队还会被日均 `10,000.0` 条误报淹没。本篇将 `SEC-01`–`SEC-20` 的 `20` 条核心公式与 `SEC-23` 增补的 `2` 条勒索韧性公式（`worm_dwell`、`cleanroom_rto`，共 `22` 个子命令）固化为可复算脚本 `tools/arith.py`，并配齐 `21` 篇正文的逐章独立算例脚本 `calc/01.py`–`calc/20.py` 与 `calc/23.py`，用于评审前十分钟核算安全容量与防自锁底线。
 
 ## 核心结论
 
@@ -9,7 +9,7 @@
 - **密钥强度按 `bit` 指数计，内存用二进制 `KiB/MiB/GiB`（$`2^{10}`$），链路与归档用十进制 `Mbps/GB/TB`（$`10^9`$）**。`50,000 ev/s`、`600 B` 审计流 `5x` 压缩留存 `180` 天为 `93.31 TB`（二进制 `84.87 TiB`）。`64 MiB` 张量经 `56 GB/s` 裸传需 `1.198 ms`，按示意参数 `14 GB/s` 叠 GPU TEE 弹跳升至 `6.027 ms`（慢 `5.03x`），按 NVIDIA 白皮书 H100 加密受限带宽约 `4 GB/s` 估算则约 `18.0 ms`。
 - **安全控制面串联越多、超时越长，自锁风险呈乘积放大**。`4` 个 `99.9%` 的 `Fail` Webhook 串联后可用性跌至 `99.6006%`；挂死 `10 s` 在 `50 QPS` 下积压 `500` 请求，按未启用 APF 时的旧式 `200` 写并发上限估算达 `250.0%`，在 APF 默认开启时则会占满所属优先级的并发席位。
 
-仓库内置 `tools/arith.py` 仅依赖标准库，`20` 个子命令路由如下：
+仓库内置 `tools/arith.py` 仅依赖标准库，`22` 个子命令（含 `SEC-23` 勒索与洁净室韧性扩展 `2` 条）及 `21` 份逐章独立算例脚本（`calc/01..20.py`、`calc/23.py`）路由如下：
 
 | 组 | 子命令与参数签名 | 核心输出 | 失效与警戒拐点 | 主篇章 |
 |---|---|---|---|---|
@@ -33,6 +33,10 @@
 | 七 | `tee_io <mib> <pcie> <bounce> [us]` | 原生/TEE `ms`、有效带宽、倍率 | 碎张量受 `35 us` 与弹跳拷贝主导 | [SEC-18](./18-confidential-computing-gpu.md) |
 | 七 | `weight_exfil <b_p> <b> <mbps> [gib]` | 权重 `GB`、外泄 `h`、告警分 | 公网直连对象存储令外泄缩至分钟级 | [SEC-19](./19-model-supply-weight-security.md) |
 | 七 | `llm_quota <slots> <tok> <v> <tpm>` | 占槽 `s`、`RPS`、并发槽与占比 | 不限并发槽会被单租户长文本挤空 | [SEC-20](./20-agent-sandbox-llm-guardrails.md) |
+| 扩展 | `worm_dwell <tb> <days> [c] [ch%] [tr] [p]` | 保险库 `TB`、相对 `30 d` 倍率、月费、可覆潜伏 | 留存低于潜伏加研判窗令最早快照带毒 | [SEC-23](./23-cyber-resilience-clean-room-compliance.md) |
+| 扩展 | `cleanroom_rto <n> [m] [sgb] [sb] [rtb] [rb] [b] [w]` | 探测轮次、检索/还原/观察总 RTO（`h/d`） | 未缓存复核或线性扫 `85 d` 致 RTO 崩至 `11.2 d` | [SEC-23](./23-cyber-resilience-clean-room-compliance.md) |
+| 逐章 | `python3 calc/01..20.py --selftest`（`--json`） | `SEC-01`–`SEC-20` 逐章四模型全量定量复算 | 覆盖正文表、图与公式，逐项严格对账 | [SEC-01](./01-crypto-primitives-pitfalls.md)–[SEC-20](./20-agent-sandbox-llm-guardrails.md) |
+| 专项 | `python3 calc/23.py --selftest`（`--json`） | `SEC-23` 全部五个韧性、加密擦除与主权模型 | 含 KMS `7–30 d`、Tier-0、DEK 表与抑制列表 | [SEC-23](./23-cyber-resilience-clean-room-compliance.md) |
 
 ---
 
@@ -458,7 +462,68 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 
 ---
 
-## 第 8 章 · 2026 安全工程耗时与生命周期量级速查表
+## 第 8 章 · 扩展组：勒索不可变保险库、洁净室 RTO 与 `calc/23.py` 算术（`worm_dwell` / `cleanroom_rto`）
+
+### 8.1 不可变保险库留存窗口、潜伏时长与容量边际成本（`worm_dwell`）
+
+- **① 数学表达式**：设活跃数据集 $`D_{\text{active}}`$（`TB`）、去重压缩率 $`c`$（基线 $`V_{\text{base}} = D_{\text{active}} \cdot c`$）、日块级变更率 $`\rho\%`$（日净增 $`r_{\text{net}} = D_{\text{active}} \cdot (\rho / 100) \cdot c`$）、WORM 留存天数 $`T_{\text{retain}}`$、事发研判确认窗 $`T_{\text{triage}}`$ 与存储单价 $`P`$（`USD/TB-月`），保险库总容量、月费与最大可覆盖潜伏时长为 [[25]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)：
+
+$$
+V(T_{\text{retain}}) = V_{\text{base}} + r_{\text{net}} \cdot T_{\text{retain}}, \qquad C_{\text{mo}} = V(T_{\text{retain}}) \cdot P, \qquad T_{\text{dwell,max}} = \max\!\left(0,\; T_{\text{retain}} - T_{\text{triage}}\right)
+$$
+
+- **② 物理口径**：对 `100 TB` 活跃集（`50%` 压缩基线 `50 TB`、日变更 `2%` 即净增 `1.0 TB/d`、研判窗 `7 d`、单价 `23 USD/TB-月`），留存从 `30 d` 延至 `180 d`（周期 `6` 倍）时，容积仅从 `80.0 TB`（`1,840.0 USD/mo`）升至 `230.0 TB`（`5,290.0 USD/mo`，仅 `2.88x`），而最大可覆盖潜伏期从 `23.0 d` 抬升至 `173.0 d`，跨过 M-Trends 2026 勒索中位 `9 d`、全局中位 `14 d` 与间谍类 `122 d` [[25]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)。
+- **③ 适用与失效边界**：高变更率日志或未去重压缩密文会让 $`r_{\text{net}}`$ 显著抬高，须按数据分级设定留存（日志 `30 d`、核心库与 Tier-0 身份目录 `180 d`）；留存策略必须开 Compliance 模式并封堵注销账号绕路。
+- **④ 复算与输出**（见 [SEC-23](./23-cyber-resilience-clean-room-compliance.md)）：
+
+```bash
+$ python3 tools/arith.py worm_dwell 100 30 0.5 2 7 23
+vault 80.0 TB (1.00x vs 30d), 1,840.0 USD/mo, max survivable dwell 23.0 d
+
+$ python3 tools/arith.py worm_dwell 100 180 0.5 2 7 23
+vault 230.0 TB (2.88x vs 30d), 5,290.0 USD/mo, max survivable dwell 173.0 d
+```
+
+### 8.2 洁净室二分/三分搜索定位干净快照与总 RTO 上界（`cleanroom_rto`）
+
+- **① 数学表达式**：对长度 $`N`$ 天的每日快照链，在隔离恢复环境（IRE）配置 $`w`$ 个并发探测工位执行 $`(w+1)`$-分法定位最后已知干净快照（单工位二分 $`w=1`$、双工位三分 $`w=2`$），最坏探测轮次 $`K(N, w)`$ 与叠加薄克隆挂载 $`T_{\text{mount}}`$、扫描 $`V_{\text{scan}} / B_{\text{scan}}`$、全量还原 $`D_{\text{full}} / B_{\text{restore}}`$ 与遥测门禁 $`T_{\text{bake}}`$ 后的总 RTO 为 [[26]](https://csrc.nist.gov/pubs/sp/800/184/final)：
+
+$$
+K(N, w) = \left\lceil \log_{w+1}(N + 1) \right\rceil, \qquad T_{\text{RTO}} = K(N, w) \cdot \left(T_{\text{mount}} + \frac{V_{\text{scan}}}{B_{\text{scan}}}\right) + \frac{D_{\text{full}}}{B_{\text{restore}}} + T_{\text{bake}}
+$$
+
+- **② 物理口径**：对 `90 d` 快照链（单轮挂载 `0.5 h` + 扫描 `3,600 GB` @ `0.5 GB/s` 耗时 `2.0 h` = `2.5 h/轮`，`36 TB` 全量还原 @ `2.0 GB/s` 耗时 `5.0 h`，遥测观察 `48.0 h`），单工位二分法固定 $`\lceil \log_2 91 \rceil = 7`$ 轮（检索 `17.5 h`），总 RTO 锁死 `70.5 h`（`2.94 d`）；双工位三分法压至 $`\lceil \log_3 91 \rceil = 5`$ 轮（检索 `12.5 h`），总 RTO 为 `65.5 h`（`2.73 d`），避免潜伏 `85 d` 时线性倒序扫 `86` 轮飙升至 `268.0 h`（`11.17 d`）。
+- **③ 适用与失效边界**：为防攻击者中途擦痕引发非单调假阴性，锁定候选点 $`S_k`$ 后须复核更早相邻快照 $`S_{k-1}`$，并对扫描判定结果启用记忆化缓存（`N = 90` 全边界去重探查仍严格 `<= 7` 轮）；日常异步预扫可进一步把事发检索压向近零。
+- **④ 复算与输出**（见 [SEC-23](./23-cyber-resilience-clean-room-compliance.md)）：
+
+```bash
+$ python3 tools/arith.py cleanroom_rto 90 0.5 3600 0.5 36 2 48 1
+7 rounds (search 17.5 h) + restore 5.0 h + bake 48.0 h = 70.5 h (2.94 d)
+
+$ python3 tools/arith.py cleanroom_rto 90 0.5 3600 0.5 36 2 48 2
+5 rounds (search 12.5 h) + restore 5.0 h + bake 48.0 h = 65.5 h (2.73 d)
+```
+
+### 8.3 全书 21 篇正文逐章独立算例脚本（`calc/01..20.py` 与 `calc/23.py`）
+
+除 `tools/arith.py` 的 `22` 个跨章公式子命令外，仓库在 `calc/` 目录下为全书 `21` 篇正文均配备了零外部依赖的逐章独立算例脚本（均支持无参报告、`--selftest` 严格断言与 `--json` 结构化输出），覆盖正文中未纳入单条通用公式的场景模型与端到端对账：
+
+- **第一、二层（`calc/01.py`–`calc/09.py`）**：覆盖 `SEC-01`–`SEC-09` 各 `4` 个定量模型，含 ECDSA Nonce 复用私钥还原、STEK 轮换与 0-RTT 布隆过滤器、CRLite 级联压缩、手动续期年事故率与双根时钟回拨、Shamir `3-of-5` 有限域恢复、PKCE/AiTM 窗口、Ambient `ztunnel` 内存对比、RBAC 笛卡尔积与 Zanzibar Zookie 竞态，以及 Vault Raft 多数派与香农熵扫描。
+- **第三、四层（`calc/10.py`–`calc/17.py`）**：覆盖 `SEC-10`–`SEC-17` 各 `4` 个定量模型，含 Linux Capabilities 位掩码与 `execve` 钳制、SELinux MCS 组合与 `seLinuxMount`、eBPF 异步 `SIGKILL` 逃逸窗与 RingBuf 吸收时长、前向安全哈希链与 S3 PUT 爆炸、KMS v2 冷启动与 IMDSv2 `TTL=1` 丢包、准入 Lease 死锁与四阶灰度、VEX 裁剪与 HPA 摘要缓存，以及 HTTP/2 Rapid Reset 熔断与特征文件断路器。
+- **第五层（`calc/18.py`–`calc/20.py`）**：覆盖 `SEC-18`–`SEC-20` 各 `4` 个定量模型，含 H100/B200 `tee_io` 曲线与 `SHA-384` 度量启动链、`safetensors` 五项不变量与 `64 MiB` 显存流式解密，以及 LLM 槽位配额、前缀缓存 HMAC 隔离与危险三要素判据。
+- **破坏性攻击与合规韧性专项（`calc/23.py`）**：覆盖 [SEC-23](./23-cyber-resilience-clean-room-compliance.md) 全部 `5` 个定量模型，含 `model1_worm_retention_dwell_survival`（`7–180 d` 留存与潜伏覆盖）、`model2_kms_deletion_and_tier0_rebuild`（KMS `7–30 d` 等待期与 Tier-0 关键路径 `16.5/23.0/69.0 h`）、`model3_clean_room_binary_search_rto`（二分 `70.5 h` 与三分 `65.5 h`）、`model4_crypto_shredding_keytable_overhead`（五档 DEK 表与 `99.8%` 密钥代理），以及 `model5_suppression_list_and_residency_overhead`（`11.52–2,336.00 MB` 抑制表与三区主权 `+12.0%` 净增）。
+
+```bash
+# 全量 21 篇正文逐章脚本断言与 JSON 输出回归
+$ for f in calc/[0-9][0-9].py; do python3 "$f" --selftest && python3 "$f" --json | python3 -m json.tool > /dev/null; done
+SELFTEST PASS: all 4 SEC-01 models verified.
+...
+SELFTEST PASS: all 5 SEC-23 models verified.
+```
+
+---
+
+## 第 9 章 · 2026 安全工程耗时与生命周期量级速查表
 
 将密码原语、内核探针、TEE 弹跳、控制面超时与合规留存对齐到同一时间标尺，直观识别热路径阻塞与超时自锁错配：
 
@@ -479,12 +544,13 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 | SPIFFE SVID 半衰期自动轮换点 | `1800 s` (`3600 s` TTL) | `30 min` | 防断连恢复 `30 s` 齐发 `1666.7 sign/s` | `spiffe_renew` |
 | `70B` 权重 `10 Mbps` 触发 `5 GiB` 告警 | `71.6 min` | `1.19 h` | 全量 `31.11 h`，告警刻仅外泄 `3.83%` | `weight_exfil` |
 | 供应链漏洞 `4000` 实例全量修复 MTTR | `6.00 h` | `6.00 h` | 平均暴露 `4.00 h`，首小时靠虚拟补丁 | `vuln_mttr` |
+| `90 d` 快照链洁净室二分法总 RTO | `70.5 h`（`7` 轮 + `5 h` + `48 h`） | `2.94 d` | 双工位三分法压至 `65.5 h`，避开线性 `11.2 d` 崩盘 | `cleanroom_rto` |
 | `47` 天公网证书剩 `1/3` 续期余量 | `375.92 h` (`62` 次重试) | `15.66 d` | 较 `90` 天证书（`719.92 h`）缩短近半 | `cert_window` |
-| 合规防擦除 WORM 对象锁留存期 | `180 d` (`93.31 TB`) | `6` 个月 | 独立安全账号 `Compliance` 锁死 | `audit_storage` |
+| 合规防擦除 WORM 审计与保险库留存期 | `180 d`（审计 `93.31 TB` / 库 `230.0 TB`） | `6` 个月 | 独立组织 `Compliance` 锁死，可覆 `173 d` 潜伏 | `audit_storage` / `worm_dwell` |
 
 ---
 
-## 第 9 章 · Runbook：安全架构评审与控制面防自锁 12 条核对清单
+## 第 10 章 · Runbook：安全架构评审与控制面防自锁 12 条核对清单
 
 架构评审与合规改造签字前，按下方四维分流树调用 `tools/arith.py` 逐项核对：
 
@@ -498,7 +564,7 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 - [ ] **6. 封堵 JWKS 未知 `kid` 穿透与续签同步风暴**：运行 `arith.py jwt_window`、`spiffe_renew` 与 `vault_lease`。判据：JWKS 未知 `kid` 冷却窗单实例每 `60 s` 最多回源 `1` 次；SVID 保留 SPIRE 默认的半衰期 `±10%` 续期抖动，租约续期同样错峰；Vault 续期写负载 `< 100 QPS`，数据库角色 DDL 不高于连接池基准（`6.67/s`）。
 - [ ] **7. 用贝叶斯 `PPV` 守门值班寻呼告警**：运行 `arith.py base_rate <p> <tpr> <fpr> <ev>`。判据：单规则 `PPV < 50%`（如 `0.98%`）禁入寻呼，须经多阶段信号正交合取后触发。
 - [ ] **8. 卡死 eBPF 安全探针 `2%` CPU 红线**：用 `bpftool prog profile` 实测后跑 `arith.py ebpf_budget`。判据：整机占比 `<= 2.0%`，禁无过滤挂 `read/write`。
-- [ ] **9. 核算 WORM 分块归档与脱敏门禁**：运行 `arith.py audit_storage`。判据：攒 `64 MiB`/`60 s` 签名归档至独立安全账号，切 `Compliance` 前必过凭据脱敏测试。
+- [ ] **9. 核算 WORM 分块归档、保险库潜伏窗与洁净室 RTO**：运行 `arith.py audit_storage`、`worm_dwell`、`cleanroom_rto` 与 `calc/23.py --selftest`。判据：审计攒 `64 MiB`/`60 s` 归档，核心库 WORM 留存 `>= 90–180 d`（覆盖潜伏加研判窗）且洁净室二分 RTO `<= 70.5 h`，切 `Compliance` 前必过脱敏与加密擦除回归。
 - [ ] **10. 消除串联 `Fail` 准入死锁环**：运行 `arith.py webhook_avail`。判据：优先转原生 CEL；远程 `Fail` Webhook `<= 2` 个、`timeoutSeconds <= 3 s`、挂起数 `< 80%` `max-mutating-requests-inflight` 上限（无 APF 默认 `200`），豁免 `kube-system`。
 - [ ] **11. 清零数据面回溯正则并核验令牌桶**：运行 `arith.py redos` 与 `token_bucket`。判据：WAF 强制 RE2/Hyperscan 线性引擎；核对 `burst` 窗口防脉冲冲垮下游。
 - [ ] **12. 配齐 AI 集群 TEE 拼批、出口限速与并发槽上限**：运行 `arith.py tee_io`、`weight_exfil` 与 `llm_quota`。判据：TEE 拼 `>= 16 MiB` 大块拷贝；权重容器禁公网或挂 `5 GiB` 熔断；LLM 网关双限 `TPM` 与单租户并发槽（`<= 20%` 集群槽位）。
@@ -507,8 +573,9 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 
 ## 延伸阅读
 
-- 📎 [SEC-00｜索引｜SRE-Security：地图、篇目与阅读路径](./README.md)：按五层架构与症状检索全书 20 篇专题。
-- 📎 [SEC-21｜索引｜安全与韧性 Runbook 总表与安全故障案例库](./21-security-runbook-index.md)：五分钟入侵止血、控制面解锁与故障案例复盘。
+- 📎 [SEC-00｜索引｜SRE-Security：地图、篇目与阅读路径](./README.md)：按五层架构与症状检索全书 21 篇专题。
+- 📎 [SEC-21｜索引｜安全与韧性 Runbook 总表与安全故障案例库](./21-security-runbook-index.md)：五分钟入侵止血、控制面解锁与 22 起故障案例复盘。
+- 📎 [SEC-23｜云原生与供应链｜破坏性攻击与合规韧性](./23-cyber-resilience-clean-room-compliance.md)：不可变保险库五层隔离、KMS 30 天护栏、洁净室二分恢复与数据主权治理。
 - 📎 [`SRE-System` · SYS-22](https://zyaochen.github.io/sre-system/22-system-arithmetic/)：CPU USL 扩展律、M/M/1 排队、CFS 节流与 NVMe 写放大算术。
 - 📎 [`SRE-Network`](https://zyaochen.github.io/sre-network/)：跨机 BDP、Anycast 清洗与 SYN Proxy 算术。
 
@@ -561,6 +628,10 @@ hold 64.40 s, max 8.14 RPS, 524.1 slots (204.7% of cluster)
 [23] Intel. Intel Trust Domain Extensions (TDX) Documentation (2024) [https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html](https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html)
 
 [24] OWASP Foundation. OWASP Top 10 for LLM Applications v2025 (2024) [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/)
+
+[25] Mandiant (Google Cloud Threat Intelligence). M-Trends 2026: Data, Insights, and Strategies From the Frontlines (2026) [https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)
+
+[26] NIST. SP 800-184: Guide for Cybersecurity Event Recovery (2016) [https://csrc.nist.gov/pubs/sp/800/184/final](https://csrc.nist.gov/pubs/sp/800/184/final)
 
 ---
 

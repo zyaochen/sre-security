@@ -1,22 +1,22 @@
 # SEC-21｜索引｜安全与韧性 Runbook 总表与安全故障案例库
 
-> 凌晨遇到 TLS 断连、KMS 限流、K8s 拒建 Pod、边缘 CPU `100%` 返 `502` 或疑似入侵告警时，值班最怕两件事：一是匆忙硬吊销中间 CA、封存 Vault、挂 `Fail` 钩子或立即 `reboot` 导致全局自锁并抹除内存物证，二是面对 `264` 项检查不知前 `60 s` 先敲哪条命令。本卷按四个安全与韧性维度和五段时序索引全书 `264` 项 Runbook 清单，并归档 `2008`–`2024` 年 `18` 起安全失守与控制面停服案例，提供从表征直达定界、止血与双轨轮换的最短路径。
+> 凌晨遇到 TLS 断连、KMS 限流、K8s 拒建 Pod、边缘 CPU `100%` 返 `502`、勒索加密波及域控或疑似入侵告警时，值班最怕两件事：一是匆忙硬吊销中间 CA、封存 Vault、挂 `Fail` 钩子、拿最新脏快照裸滚生产或立即 `reboot` 导致全局自锁并抹除内存物证，二是面对 `276` 项检查不知前 `60 s` 先敲哪条命令。本卷按四个安全与韧性维度和五段时序索引全书 `276` 项 Runbook 清单（含 `SEC-23` 勒索与合规韧性 `12` 项），并归档 `2008`–`2024` 年 `22` 起安全失守与控制面停服案例，提供从表征直达定界、止血与双轨轮换的最短路径。
 
 ## 核心结论
 
 - **前 `60 s` 只跑 `6` 条只读探针，先分清「外部入侵」与「控制面自噬」再动写操作**。证书过期、OCSP 失效、JWKS 缓存穿透、Webhook 超时与 WAF 回溯诱发的全局停服远多于零日突破；前 `60 s` 不宜单轨吊销密钥、强封 KMS 或盲目重启主机。
-- **全书 `264` 项检查（前 `20` 篇 `240` 项 + `SEC-21/22` 各 `12` 项）全部锚定四个安全与韧性维度**：锚信任根与身份、锁最小权限与隔离、验供应链与变更可信、保检测响应与防自锁。
+- **全书 `276` 项检查（`SEC-01`–`SEC-20` 与 `SEC-23` 共 `21` 篇正文 `252` 项 + `SEC-21/22` 各 `12` 项）全部锚定四个安全与韧性维度**：锚信任根与身份、锁最小权限与隔离、验供应链与变更可信、保检测响应与防自锁。
 - **同步热路径缺乏线性上界或豁免通道时，单点瑕疵会放大五个数量级拖垮全网**。`ECDSA P-256` 签名仅 `35 us`，而回溯 PCRE 扫 `30 B` 升至 `5368709 us`（`5.3687 s`）[[8]](https://swtch.com/~rsc/regexp/regexp1.html)；超时 `10 s`（`10000000 us`，默认值）的 `Fail` Webhook 在 `50 QPS` 下积压 `500` 请求，按未启用 APF 时的旧式 `200` 写并发上限估算即被占满 [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)。
-- **`18` 起故障案例揭示：影响面最大的事故多源于「单信任锚无双轨过渡」或「规则/驱动跳过灰度直推」**。从 Debian `32,767` 弱钥、Cloudflare 停服 `27 min`、SolarWinds 后门版本装进不足 `18,000` 家客户，到 CrowdStrike 锁死 `850 万` 台主机，安全控制面须守金丝雀灰度与离线逃生规范。
+- **`22` 起故障案例揭示：影响面最大的事故多源于「单信任锚无双轨过渡」「规则/驱动跳过灰度直推」或「同身份域同步复制冒充离线防破坏备份」**。从 Debian `32,767` 弱钥、Maersk 150 台域控同步全灭、Cloudflare 停服 `27 min`、SolarWinds 后门版本装进不足 `18,000` 家客户，到 UniSuper 同控制面误删与 CrowdStrike 锁死 `850 万` 台主机，安全控制面须守金丝雀灰度、逻辑气隙与离线逃生规范。
 
 | 章 | 解决的值班与架构问题 | 核心产出资产 |
 |---|---|---|
 | 第 1 章 | 前 `60 s` 敲哪 `6` 条探针？哪些应急动作会自锁？ | `0-60 s` 只读法、五段时序表、八大防自锁红线 |
-| 第 2 章 | `SEC-01`–`SEC-22` 共 `264` 项怎样秒级检索？ | 四维主索引 + 逐章首选探针与阈值总表 |
+| 第 2 章 | `SEC-01`–`SEC-23` 共 `276` 项怎样秒级检索？ | 四维主索引 + 逐章首选探针与阈值总表 |
 | 第 3 章 | 六大高频异常怎样两步锁定专章根因？ | 反向检索树、排障命令链与算术判据 |
 | 第 4 章 | 为何安全控制面会反噬生产可用性？ | 五数量级耗时对比、同步直推自锁时序 |
-| 第 5 章 | `18` 起安全与控制面故障案例如何根治？ | 四组 `18` 起故障卡、四象限防御分组 |
-| 第 6 章 | 怎样把 `264` 项门禁固化为季度实战演练？ | 五步韧性演练流程、`12` 项季度审计 Runbook |
+| 第 5 章 | `22` 起安全与控制面故障案例如何根治？ | 五组 `22` 起故障卡（含 `SEC-23` 增补 `4` 起）、四象限防御分组 |
+| 第 6 章 | 怎样把 `276` 项门禁固化为季度实战演练？ | 五步韧性演练流程、`12` 项季度审计 Runbook |
 
 ---
 
@@ -56,15 +56,15 @@ $ curl -fsS http://127.0.0.1:9090/metrics | grep -E 'waf_eval_duration|http_502_
 5. **`40-50 s`（准入与审计）**：常态 Webhook `p99 < 50 ms`、积压 `< 200`；`Fail` 失联会锁死控制面 [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)（`SEC-14/15`）。
 6. **`50-60 s`（WAF 与出口）**：边缘 `502` 满载直指回溯（锁 RE2）[[8]](https://swtch.com/~rsc/regexp/regexp1.html)；AI 沙箱核查白名单与 `<= 10 Mbps` 限速（限速取值见 `SEC-19` 算例；`SEC-17/19/20`）。
 
-全书 `264` 项检查按变更与应急生命周期落入五个时序窗口：
+全书 `276` 项检查按变更与应急生命周期落入五个时序窗口：
 
-| 时序窗口 | 工程目标与严守纪律 | 全书 `264` 项分布 |
+| 时序窗口 | 工程目标与严守纪律 | 全书 `276` 项分布 |
 |---|---|---|
-| 变更前 `T-24 h`～`T-0` | CI 验 SLSA/Sigstore、禁 Pickle、扫 PCRE 与空选择器；规则与探针走 `1%` 金丝雀烘烤 | `96` 项（`SEC-01/04/10/15/16/17/19/22`） |
-| 初筛期 `T+0`～`60 s` | 跑完上方 `6` 条只读探针；疑似入侵先抓内存、`/proc` 与网络连接快照，严禁 `reboot` | `44` 项（`SEC-02/03/06/12/14/17/21`） |
-| 止血期 `T+1`～`5 min` | `nft`/Cilium 封死失守实例出口并 `cordon`；控制面自噬立退 Last-Known-Good 或豁免逃生 | `48` 项（`SEC-08/11/12/15/17/18/20`） |
-| 轮换期 `T+5`～`30 min` | 先发新钥/新证/新 KMS 版本双轨并存，待旧引用归零再按 `prefix` 吊销租约或摘除旧钥 | `46` 项（`SEC-03/04/05/06/07/09/13`） |
-| 复盘期 `T+1`～`24 h`+ | 核验 `180 d` WORM 审计哈希链，凭 SBOM 清查同源依赖，沉淀至季度防自锁混沌演练 | `30` 项（`SEC-13/16/21/22`） |
+| 变更前 `T-24 h`～`T-0` | CI 验 SLSA/Sigstore、禁 Pickle、扫 PCRE 与空选择器；锁 WORM 留存、KMS `30 d` 与主权 SCP | `100` 项（`SEC-01/04/10/15/16/17/19/22/23`） |
+| 初筛期 `T+0`～`60 s` | 跑完上方 `6` 条只读探针；疑似入侵先抓内存、`/proc` 与网络连接快照，严禁 `reboot` | `45` 项（`SEC-02/03/06/12/14/17/21/23`） |
+| 止血期 `T+1`～`5 min` | `nft`/Cilium 封死失守实例出口并 `cordon`；控制面自噬立退 Last-Known-Good，拉起无公网 IRE | `49` 项（`SEC-08/11/12/15/17/18/20/23`） |
+| 轮换期 `T+5`～`30 min` | 先发新钥/新证/新 KMS 版本双轨并存，待旧引用归零再吊销租约，必要时带外撤销 KMS 删钥排期 | `48` 项（`SEC-03/04/05/06/07/09/13/23`） |
+| 复盘期 `T+1`～`24 h`+ | 核验 `180 d` WORM 与洁净室二分扫/抑制列表防复活，凭 SBOM 清查同源依赖并沉淀至季度演练 | `34` 项（`SEC-13/16/21/22/23`） |
 
 ### 1.2 应急现场严禁误敲的八大「防自锁」高危反模式红线
 
@@ -83,20 +83,20 @@ $ curl -fsS http://127.0.0.1:9090/metrics | grep -E 'waf_eval_duration|http_502_
 
 ---
 
-## 第 2 章 · 全书 264 项 Runbook 四维主索引与逐章首选探针总表
+## 第 2 章 · 全书 276 项 Runbook 四维主索引与逐章首选探针总表
 
-全书 `22` 篇含前 `20` 篇专章（各 `12` 项共 `240` 项）与 `SEC-21~22` 索引卷（各 `12` 项共 `24` 项），合计 `264` 项安全与韧性检查。
+全书 `23` 篇含 `21` 篇专章（`SEC-01`–`SEC-20` 与 `SEC-23` 各 `12` 项共 `252` 项）与 `SEC-21~22` 索引卷（各 `12` 项共 `24` 项），合计 `276` 项安全与韧性检查。下图展示基础 `20` 篇与索引卷（`264` 项）的五层收敛结构，`SEC-23` 增补的 `12` 项检查同落入云原生与供应链层并贯通信任根、最小权限与检测响应三维度：
 
 ### 2.1 五层架构向四个安全与韧性维度的收敛关系
 
 ![全书 264 项安全检查按五层底座收敛至四个韧性维度](assets/21-security-runbook-index/fig-03.svg)
 
-1. **信任根与身份（`72` 项，`SEC-01~04/06/07/13/18/21/22`）**：`AES-GCM` 随机 Nonce `< 2^32` 次 [[1]](https://doi.org/10.6028/NIST.SP.800-38D)，主力采用 `TLS 1.3` + `ECDSA P-256`（`35 us`），中间 CA 锁 `pathlen:0` 且 Stapling `> 99.5%`。证书剩 `1/3` 寿命续期 [[2]](https://doi.org/10.1145/3319535.3363192) [[11]](https://datatracker.ietf.org/doc/html/rfc8555)，OIDC 强制 PKCE 且 `TTL <= 300 s`，SPIFFE 配唯一 URI SAN [[3]](https://spiffe.io/docs/latest/spiffe-about/overview/)，TEE 拒 `DEBUG != 0` [[27]](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)。
-2. **最小权限与隔离（`68` 项，`SEC-05/08/10/11/14/18/20~22`）**：镜像零 `SUID`、`UID >= 1000`、`CapEff = 0`、`NoNewPrivs = 1`，开启 `SELinux Enforcing`（AVC `> 99.9%`）与 Seccomp 未知返 `ENOSYS`。同时禁 Kubelet 匿名并强制 IMDSv2 `HopLimit=1` [[21]](https://kubernetes.io/docs/concepts/security/controlling-access/) [[22]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)，Agent 入微虚机并限出口 `<= 10 Mbps`（`SEC-19` 算例取值）。
+1. **信任根与身份（`75` 项，`SEC-01~04/06/07/13/18/21~23`）**：`AES-GCM` 随机 Nonce `< 2^32` 次 [[1]](https://doi.org/10.6028/NIST.SP.800-38D)，主力采用 `TLS 1.3` + `ECDSA P-256`（`35 us`），中间 CA 锁 `pathlen:0` 且 Stapling `> 99.5%`。证书剩 `1/3` 寿命续期 [[2]](https://doi.org/10.1145/3319535.3363192) [[11]](https://datatracker.ietf.org/doc/html/rfc8555)，OIDC 强制 PKCE 且 `TTL <= 300 s`，SPIFFE 配唯一 URI SAN [[3]](https://spiffe.io/docs/latest/spiffe-about/overview/)，TEE 拒 `DEBUG != 0` [[27]](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)，跨账号恢复 CMK 与 Tier-0 AD 森林冷启动解耦。
+2. **最小权限与隔离（`71` 项，`SEC-05/08/10/11/14/18/20~23`）**：镜像零 `SUID`、`UID >= 1000`、`CapEff = 0`、`NoNewPrivs = 1`，开启 `SELinux Enforcing`（AVC `> 99.9%`）与 Seccomp 未知返 `ENOSYS`。同时禁 Kubelet 匿名并强制 IMDSv2 `HopLimit=1` [[21]](https://kubernetes.io/docs/concepts/security/controlling-access/) [[22]](https://aws.amazon.com/blogs/security/defense-in-depth-open-firewalls-reverse-proxies-ssrf-vulnerabilities-ec2-instance-metadata-service/)，Agent 入微虚机并限出口 `<= 10 Mbps`（`SEC-19` 算例取值），洁净室 IRE 零公网/零生产 Peering 且区域主权 SCP 锁死跨辖区 PII `0 B`。
 3. **供应链与变更可信（`60` 项，`SEC-04/15~17/19~22`）**：CI 锁 `40` 位 SHA、SLSA L3 + Sigstore 验签 [[7]](https://slsa.dev/spec/v1.0/)；模型全用 `.safetensors` 禁 Pickle；MCP 锁 `SHA-256`；WAF 锁 RE2 线性引擎且特征突变 `> 20%` 断路拒收 [[8]](https://swtch.com/~rsc/regexp/regexp1.html)。
-4. **检测响应与防自锁（`64` 项，`SEC-03/05/09/12/13/15/17/21/22`）**：清零 `.ko`，高危阻断挂 LSM-BPF [[5]](https://docs.kernel.org/bpf/prog_lsm.html)（开销 `< 2%` CPU 是 `SEC-12` 预算），并用多维上下文克服基率谬误拉升 `PPV` [[4]](https://doi.org/10.1145/357830.357849)。同时采用 `ed25519-sk` 短期 SSH CA + `180 d` WORM 审计，KMS 缓存 DEK，Webhook 硬豁免系统空间 [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)。
+4. **检测响应与防自锁（`70` 项，`SEC-03/05/09/12/13/15/17/21~23`）**：清零 `.ko`，高危阻断挂 LSM-BPF [[5]](https://docs.kernel.org/bpf/prog_lsm.html)（开销 `< 2%` CPU 是 `SEC-12` 预算），并用多维上下文克服基率谬误拉升 `PPV` [[4]](https://doi.org/10.1145/357830.357849)。同时采用 `ed25519-sk` 短期 SSH CA + `180 d` Compliance WORM 保险库、M-of-N 多方审批、KMS `30 d` 删除护栏、洁净室二分扫与抑制列表防复活，Webhook 硬豁免系统空间 [[6]](https://kubernetes.io/docs/reference/access-authn-authz/extensible-admission-controllers/)。
 
-### 2.2 逐章首选探针（First-Check）与核心阈值速查总表（`SEC-01`–`SEC-22`）
+### 2.2 逐章首选探针（First-Check）与核心阈值速查总表（`SEC-01`–`SEC-23`）
 
 #### 2.2.1 密码与证书（`SEC-01`–`SEC-05`，`60` 项）
 
@@ -126,7 +126,7 @@ $ curl -fsS http://127.0.0.1:9090/metrics | grep -E 'waf_eval_duration|http_502_
 | [SEC-12 · eBPF 运行时检测](./12-ebpf-runtime-detection.md) | 检测 / 防自锁 | `kprobe` 软链绕过、误报刷屏、高 CPU | `lsmod` 查 `.ko`；`bpftool prog profile` | 第三方 `.ko = 0`；高危阻断挂 LSM-BPF；整机开销 `< 2%` CPU |
 | [SEC-13 · 运维访问与审计](./13-bastion-ssh-audit.md) | 检测 / 身份 | 残留静态公钥、Agent 劫持、擦除日志 | `sshd -T \| grep -E '^(authorizedkeysfile\|trustedusercakeys)'` | 走 `ed25519-sk` 短期 SSH CA（`<= 8 h`）禁转发；审计写 `180 d` WORM |
 
-#### 2.2.4 云原生与供应链（`SEC-14`–`SEC-17`，`48` 项）
+#### 2.2.4 云原生与供应链（`SEC-14`–`SEC-17` 与 `SEC-23`，`60` 项）
 
 | 篇目与直达链接 | 主维度 | 典型症状或隐患 | 首选只读探针（First-Check） | 核心量化判据与阈值 |
 |---|---|---|---|---|
@@ -134,6 +134,7 @@ $ curl -fsS http://127.0.0.1:9090/metrics | grep -E 'waf_eval_duration|http_502_
 | [SEC-15 · 准入控制防死锁](./15-admission-webhook-resilience.md) | 防自锁 / 变更 | Webhook 拖死扩容、系统重建循环死锁 | `kubectl get validatingwebhookconfigurations -o yaml` | 静态规则迁原生 CEL；外置 `Fail` 必豁免 `kube-system` 与 `leases`，超时从默认 `10 s` 压至 `2–3 s` |
 | [SEC-16 · 软件供应链安全](./16-supply-chain-slsa-sigstore.md) | 供应链与变更 | Action 劫持、依赖混淆、零日资产盲区 | `cosign verify --certificate-oidc-issuer ... <img@sha256>` | Action 锁 `40` 位 SHA；SLSA L3 + Sigstore 验签；禁 `:latest`，存全量 SBOM |
 | [SEC-17 · WAF 与安全变更](./17-waf-bot-edge-guardrails.md) | 变更 / 防自锁 | 正则打满边缘 CPU、坏情报包崩网关 | 查 WAF 引擎类型与特征加载断路器指标 | `100%` 跑 RE2 / Hyperscan；令牌桶分级限流；特征突变 `> 20%` 自动拒收 |
+| [SEC-23 · 破坏性攻击与合规韧性](./23-cyber-resilience-clean-room-compliance.md) | 防自锁 / 隔离 | 域控/KMS 失陷删备、脏快照二次感染、WORM 撞删除权 | ``aws backup list-backup-vaults --query 'BackupVaultList[?Locked==`false` \|\| !LockDate].BackupVaultName'``；`python3 calc/23.py --selftest` | Compliance WORM `>= 90–180 d`；KMS 删钥窗 `>= 30 d`；IRE 二分 RTO `<= 70.5 h`；加密擦除 + 抑制列表防复活且跨区 PII `0 B` |
 
 #### 2.2.5 AI 安全韧性与全局索引（`SEC-18`–`SEC-22`，`60` 项）
 
@@ -143,7 +144,7 @@ $ curl -fsS http://127.0.0.1:9090/metrics | grep -E 'waf_eval_duration|http_502_
 | [SEC-19 · 模型供应链与防泄漏](./19-model-supply-weight-security.md) | 供应链 / 最小权限 | Pickle 反序列化 RCE、百 GiB 权重外泄 | 扫 `.pt/.pkl` 残留与 `weights_only=False` | 强制 `.safetensors` 预检首部 `8 B`；TEE 证明释放 KEK，出口限速 `<= 10 Mbps` |
 | [SEC-20 · AI 网关与 Agent 安全](./20-agent-sandbox-llm-guardrails.md) | 最小权限 / 防自锁 | 间接提示词注入外传、长请求刷爆显存 | 查 `CSP img-src 'self'`、`mcp_tools.sha256` 与 TPM 配额 | 拆断危险三要素（Lethal Trifecta）；代码工具入微虚机；锁 MCP 指纹；双控 TPM 与并发槽位 |
 | SEC-21 · Runbook 与案例库 | 四维统筹 / 防自锁 | 误操作二次自锁、季度演练流于形式 | 跑本章 `1.1` 节前 `60 s` 六条只读探针 | 前 `60 s` 保现场；`100%` 双轨轮换；每季实测第 6 章 `12` 项防自锁门禁 |
-| [SEC-22 · 安全工程算术速查](./22-security-arithmetic.md) | 四维容量量化 | 经验估算设 TTL/超时致碰撞、过载或死锁 | `python3 tools/arith.py <subcmd> ...` | 上线前用七组 `20` 条算式复核 Nonce、握手核数、KMS/Webhook 水位与 AI 槽位 |
+| [SEC-22 · 安全工程算术速查](./22-security-arithmetic.md) | 四维容量量化 | 经验估算设 TTL/超时致碰撞、过载或死锁 | `python3 tools/arith.py <subcmd> ...`；`python3 calc/23.py --selftest` | 上线前用 `22` 条算式与 `calc/23.py` 复核 Nonce、握手核数、KMS/Webhook、WORM/IRE 与 AI 槽位 |
 
 ---
 
@@ -222,9 +223,9 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 
 ---
 
-## 第 5 章 · 18 起安全与安全诱发可用性故障案例库（`2008`–`2024`）
+## 第 5 章 · 22 起安全与安全诱发可用性故障案例库（`2008`–`2024`）
 
-按 `6` 个演进断代（`2008-2018` 至 `2024`）与四类放大机理，归档十六年间 `18` 起安全失守与控制面停服案例，依次覆盖 `2008-2018`、`2019-2020`、`2020-2021`、`2021-2022`、`2023` 与 `2024`：
+按 `6` 个演进断代（`2008-2018` 至 `2024`）与五类放大机理，归档十六年间 `22` 起安全失守、勒索破坏与控制面停服案例（含基础 `18` 起 `①–⑱` 与 `SEC-23` 增补的 `4` 起勒索与控制面销毁案例 `⑲–㉒`）：
 
 ![十六年 18 起安全与控制面故障案例的六个演进断代](assets/21-security-runbook-index/fig-07.svg)
 
@@ -258,22 +259,29 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 17. **⑰ 【公开事故】`2023-07` Microsoft `Storm-0558` 消费者签名密钥失窃与跨作用域伪造** [[25]](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)：攻击者获取 `2016` 年生成的 MSA 消费者签名私钥，叠加 Exchange Online 验签未隔离消费者与企业密钥作用域，离线伪造令牌入侵 `22` 家机构及逾 `500` 名个人的邮箱。Microsoft 2023-09 博文曾称私钥最可能源自崩溃转储，2023-11 向 CSRB 承认未找到含该密钥的转储，2024-03-12 才在博文中更正。防线：签名私钥锁入 FIPS 140-3 L3 HSM 不可导出槽并定期轮换，密钥页禁入 dump，验签严绑 `iss` 信任域（[SEC-05](./05-kms-hsm-envelope.md)、[SEC-06](./06-authn-oidc-token.md)）。
 18. **⑱ 【公开事件·审计报告】`2024-03` Anyscale Ray `ShadowRay`（`CVE-2023-48022`）致数千台公网 Ray 服务器被攻破** [[26]](https://www.oligo.security/blog/shadowray-attack-ai-workloads-actively-exploited-in-the-wild)：Ray Jobs API 没有授权，Dashboard（`8265`）绑到公网后攻击者免密提交任务，窃取 Hugging Face 等令牌与生产凭据并植入挖矿程序。Oligo 称已发现数百个被攻破的集群，Anyscale 把 `CVE-2023-48022` 标为 disputed。防线：AI 控制面强制零信任 mTLS，权重经 TEE 证明解密，外部交互入受限微虚机（[SEC-07](./07-spiffe-zero-trust.md)、[SEC-19](./19-model-supply-weight-security.md)、[SEC-20](./20-agent-sandbox-llm-guardrails.md)）。
 
-### 5.5 四象限防御归纳：按「爆炸半径 × 恢复难度」部署隔离控制
+### 5.5 组五：勒索加密、破坏性擦除与单云控制面误删（`SEC-23` 增补案例 ⑲–㉒）
 
-将 `18` 起故障案例投射至四象限（左上 `4 起`、右上 `5 起`、左下 `5 起`、右下 `4 起`）：
+19. **⑲ 【公开事故·媒体报道】`2017-06` Maersk NotPetya 破坏性擦除致 `150` 台同步域控全灭** [[35]](https://www.wired.com/story/notpetya-cyberattack-ukraine-russia-code-crashed-the-world/)：恶意软件经 M.E.Doc 更新在扁平全球网络横扫，多主实时互备的全球 `150` 台域控同步覆灭且无离线备份；仅靠加纳办公室一台因停电离线的域控硬盘经尼日利亚机场转运伦敦希思罗机场保住火种，被迫重建约 `4,000` 台服务器与 `45,000` 台 PC，核心设施耗时 `10 d`、估损 `2.5–3.0 亿美元`。防线：同步多活不是离线防破坏备份，核心目录须入独立组织 Compliance WORM 保险库并演练 Tier-0 AD 森林冷启动（[SEC-23](./23-cyber-resilience-clean-room-compliance.md)）。
+20. **⑳ 【公开事故】`2019-03` Norsk Hydro LockerGoga 三个月潜伏与拒付赎金洁净重建** [[36]](https://www.hydro.com/en/global/media/on-the-agenda/cyber-attack/)：攻击者约三个月前潜入并夺取 AD 管理权借域控全网推送加密程序；Hydro 拒付赎金、果断隔离 IT 与工厂 OT 网络并 `24×7` 逐台清洗重建，官方估算总财务成本约 `8 亿挪威克朗`（`800 MNOK`）。防线：核心资产 WORM 留存须拉至 `180 d` 覆盖长潜伏，并在无公网 IRE 用二分法定位干净快照（[SEC-23](./23-cyber-resilience-clean-room-compliance.md)）。
+21. **㉑ 【公开事故·媒体报道】`2023-09` MGM Resorts 网络攻击主动关停止血与约 `1 亿美元`损失** [[37]](https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm)：MGM 于 `2023-09-12` 发布公开声明披露遭遇网络安全事件并主动关停部分美国系统以阻断支付卡信息失窃，造成预订与房卡中断，SEC Form 8-K 披露对 `2023 Q3` 调整后物业 EBITDAR 造成约 `1 亿美元`负面影响。防线：独立恢复组织与 M-of-N 审批账号须彻底剥离常规帮助台重置流程，配离线硬件 FIDO2 破窗（[SEC-06](./06-authn-oidc-token.md)、[SEC-23](./23-cyber-resilience-clean-room-compliance.md)）。
+22. **㉒ 【厂商公告】`2024-05` UniSuper Google Cloud GCVE 私有云误删与跨商备份救回** [[38]](https://www.unisuper.com.au/about-us/media-centre/2024/a-joint-statement-from-unisuper-and-google-cloud) [[39]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)：内部部署工具留空参数触发默认 `1 年` 到期无预警自动删除，同一控制面下双地理区域冗余被同时清空，最终凭借未受影响的同区 GCS 备份与另一家独立服务商的异地备份救回超 `620,000` 名会员数据。防线：同控制面/同订阅双地域仍属单个故障域，黄金备份须跨账号、跨组织或跨服务商逻辑气隙隔离（[SEC-23](./23-cyber-resilience-clean-room-compliance.md)）。
+
+### 5.6 四象限防御归纳：按「爆炸半径 × 恢复难度」部署隔离控制
+
+将基础 `18` 起故障案例投射至四象限（左上 `4 起`、右上 `5 起`、左下 `5 起`、右下 `4 起`）；`SEC-23` 增补的 `4` 起勒索与控制面销毁案例中，Maersk（⑲）、Norsk Hydro（⑳）与 UniSuper（㉒）均兼具全网级爆炸半径与信任根/控制面重建难度（归入右上），MGM（㉑）归入左上深层身份与业务止血象限：
 
 ![按爆炸半径与恢复难度四象限归档 18 起安全故障案例](assets/21-security-runbook-index/fig-08.svg)
 
-- **右上（全局自锁与供应链污染，`5 起`：① ⑦ ⑨ ⑪ ⑬）**：涉及弱熵源（① `32,767` 弱钥）、构建投毒（⑨ ⑪ ⑬，如 `xz` 登录慢约 `0.5 s`）与启动级驱动（⑦ `850 万` 台），靠 SLSA L3 + 全量 SBOM + eBPF 替裸驱动 + 分级灰度截断。
+- **右上（全局自锁、供应链污染与域控/控制面毁灭，基础 `5 起` ① ⑦ ⑨ ⑪ ⑬ + 增补 `3 起` ⑲ ⑳ ㉒）**：涉及弱熵源（① `32,767` 弱钥）、构建投毒（⑨ ⑪ ⑬，如 `xz` 登录慢约 `0.5 s`）、启动级驱动（⑦ `850 万` 台）与域控/控制面覆灭（⑲ ⑳ ㉒），靠 SLSA L3 + 全量 SBOM + eBPF 替裸驱动 + 独立组织 `180 d` Compliance WORM + IRE 二分洁净重建截断。
 - **右下（全网同步过期与规则打满，`4 起`：② ③ ④ ⑥）**：证书到期（② `3,200 万` 用户、③ 约 `1 h`）、吊销阻塞（④ 应用启动卡顿）与正则回溯（⑥ `27 min`），靠 `1/3` 自动续期 + OCSP Stapling + RE2 线性引擎收敛。
-- **左上（深层凭据与集群沦陷，`4 起`：⑧ ⑮ ⑰ ⑱）**：越界触及控制面要害（⑮ IMDSv1、⑰ `Storm-0558`、⑧ 准入自锁、⑱ ShadowRay），靠 HSM 防导出 + IMDSv2 锁跳数 + 系统空间豁免兜底。
-- **左下（单边界失守与逃逸，`5 起`：⑤ ⑩ ⑫ ⑭ ⑯）**：靠 禁匿名面板（⑭）+ OIDC 无静态机密 CI（⑩ ⑫）+ 双根演练（⑤）+ 微虚机隔离（⑯） 封住单点。
+- **左上（深层凭据与集群沦陷，基础 `4 起` ⑧ ⑮ ⑰ ⑱ + 增补 `1 起` ㉑）**：越界触及控制面与身份要害（⑮ IMDSv1、⑰ `Storm-0558`、⑧ 准入自锁、⑱ ShadowRay、㉑ MGM 主动关停），靠 HSM 防导出 + IMDSv2 锁跳数 + 独立恢复组织 FIDO2 破窗 + 系统空间豁免兜底。
+- **左下（单边界失守与逃逸，`5 起`：⑤ ⑩ ⑫ ⑭ ⑯）**：靠禁匿名面板（⑭）+ OIDC 无静态机密 CI（⑩ ⑫）+ 双根演练（⑤）+ 微虚机隔离（⑯）封住单点。
 
 ---
 
 ## 第 6 章 · Runbook：季度安全与韧性红蓝演练及防自锁总门禁清单
 
-按五步韧性演练流程每季度将 `18` 起故障案例转化为实战演练，持续检验全书 `264` 项门禁，覆盖前 `20` 篇 `240` 项、本卷 `12` 项与 `SEC-22` `12` 项：
+按五步韧性演练流程每季度将 `22` 起故障案例转化为实战演练，持续检验全书 `276` 项门禁，覆盖 `SEC-01`–`SEC-20` `240` 项、`SEC-23` `12` 项、本卷 `12` 项与 `SEC-22` `12` 项：
 
 ![把安全故障案例沉淀为季度防自锁演练的五步韧性闭环](assets/21-security-runbook-index/fig-09.svg)
 
@@ -288,7 +296,7 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 - [ ] **9. 软件与模型供应链验签及 `15 min` SBOM 定界演练**：抽检线上镜像与模型格式并模拟零日检索。判据：未签名镜像与 `.pkl`/`.pt` 拦截率 `100%`（全走 `.safetensors`），`< 15 min` 导出全网受影响工作负载（见 `SEC-16/19`）。
 - [ ] **10. 边缘 WAF 线性引擎与坏特征断路器压测**：投喂畸形键值对与膨胀 `50%` 特征包。判据：`100%` 跑 `RE2 / Hyperscan` 单次 `< 100 us`，异常特征包 `100%` 被读取侧断路器拒收并保旧版配置（见 `SEC-17`）。
 - [ ] **11. AI 机密计算证明、微虚机出口与双维配额压测**：注入 `DEBUG=1` Quote、外链图片注入与长上下文洪峰。判据：调试态 Quote `100%` 拒发密钥；Agent 微虚机出口 `<= 10 Mbps`、`CSP img-src 'self'` 生效；TPM 与槽位双限额零穿透（见 `SEC-18/19/20`）。
-- [ ] **12. 安全变更四级灰度与 `180 d` WORM 防擦除核验**：审计季度规则/探针变更单，并用最高权限试删归档日志。判据：`100%` 经金丝雀分批推进带自动回退；WORM 桶删除请求 `100%` 被底层 Object Lock 拦截（留存 `>= 180 d`，见 `SEC-12/13/17`）。
+- [ ] **12. 安全变更四级灰度与 `180 d` WORM 防擦除核验**：审计季度规则/探针变更单，并用最高权限试删归档日志与核验逻辑气隙保险库 Vault Lock。判据：`100%` 经金丝雀分批推进带自动回退；WORM 桶删除请求 `100%` 被底层 Object Lock Compliance 拦截（留存 `>= 180 d`，KMS 删钥窗 `>= 30 d`，见 `SEC-12/13/17/23`）。
 
 ## 延伸阅读
 
@@ -366,6 +374,16 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 
 [34] SolarWinds Corporation. Form 8-K Current Report (2020-12-14) [https://www.sec.gov/Archives/edgar/data/1739942/000162828020017451/swi-20201214.htm](https://www.sec.gov/Archives/edgar/data/1739942/000162828020017451/swi-20201214.htm)
 
+[35] Andy Greenberg. The Untold Story of NotPetya, the Most Devastating Cyberattack in History (WIRED, 2018-08-22) [https://www.wired.com/story/notpetya-cyberattack-ukraine-russia-code-crashed-the-world/](https://www.wired.com/story/notpetya-cyberattack-ukraine-russia-code-crashed-the-world/)
+
+[36] Norsk Hydro ASA. Cyber-attack on Hydro (Official Incident Summary, updated 2024-05-15) [https://www.hydro.com/en/global/media/on-the-agenda/cyber-attack/](https://www.hydro.com/en/global/media/on-the-agenda/cyber-attack/)
+
+[37] MGM Resorts International. Form 8-K Current Report (SEC EDGAR, 2023-10-05) [https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm](https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm)
+
+[38] UniSuper & Google Cloud. A joint statement from UniSuper and Google Cloud (2024-05-08) [https://www.unisuper.com.au/about-us/media-centre/2024/a-joint-statement-from-unisuper-and-google-cloud](https://www.unisuper.com.au/about-us/media-centre/2024/a-joint-statement-from-unisuper-and-google-cloud)
+
+[39] Google Cloud Blog. Details of Google Cloud GCVE incident (2024-05-24) [https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)
+
 ---
 
-上一篇：[SEC-20｜AI 安全与韧性｜AI 推理网关与 Agent 执行护栏：间接提示词注入、工具最小权限、微虚机出口白名单与多租户防刷爆](./20-agent-sandbox-llm-guardrails.md) · [目录](./README.md) · 下一篇：[SEC-22｜索引｜安全工程算术速查：七组公式、适用条件与复算脚本](./22-security-arithmetic.md)
+上一篇：[SEC-23｜云原生与供应链｜破坏性攻击与合规韧性：勒索不可变保险库、洁净室恢复与数据主权治理](./23-cyber-resilience-clean-room-compliance.md) · [目录](./README.md) · 下一篇：[SEC-22｜索引｜安全工程算术速查：七组公式、适用条件与复算脚本](./22-security-arithmetic.md)

@@ -1,0 +1,41 @@
+{
+  "type": "flow",
+  "title": "洁净室隔离二分法与 48 小时遥测门禁杜绝二次感染",
+  "subtitle": "隔离恢复环境（IRE）无生产路由与公网出口，防止恢复潜伏期后门引发二次加密",
+  "source": "来源：AWS Cyber Recovery IRE 参考架构与 calc/23.py model3",
+  "direction": "right",
+  "numbered": true,
+  "steps": [
+    {
+      "title": "只读挂载保险库",
+      "lines": ["经 MPA + RAM 授权", "拉起隔离 IRE 账号"],
+      "metric": "0 生产路由",
+      "tone": "base"
+    },
+    {
+      "title": "二分定位干净点",
+      "lines": ["90 d 快照链 7 轮收敛", "每轮挂载+扫描 2.5 h"],
+      "metric": "17.5 h",
+      "tone": "main",
+      "emph": true
+    },
+    {
+      "title": "YARA/EDR 深度查杀",
+      "lines": ["核验二进制与计划任务", "比对 SBOM 与基线哈希"],
+      "metric": "3.6 TB/轮",
+      "tone": "contrast"
+    },
+    {
+      "title": "全量数据还原",
+      "lines": ["36 TB 按 2.0 GB/s 回灌", "剥离可疑特权账号"],
+      "metric": "5.0 h",
+      "tone": "base"
+    },
+    {
+      "title": "48 h 洁净观察",
+      "lines": ["零异常外联与加密行为", "全绿后切流新建生产"],
+      "metric": "48.0 h 门禁",
+      "tone": "good"
+    }
+  ]
+}

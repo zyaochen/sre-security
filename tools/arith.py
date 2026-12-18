@@ -21,6 +21,8 @@
   python3 tools/arith.py tee_io 64 56 14 35             # 64 MiB over 56 GB/s PCIe + 14 GB/s TEE bounce
   python3 tools/arith.py weight_exfil 70 2 10 5         # 70B*2B weights, 10 Mbps egress cap, 5 GiB DLP
   python3 tools/arith.py llm_quota 256 4096 64 2000000  # 256 GPU slots, 4k tok @ 64 tok/s, 2M TPM cap
+  python3 tools/arith.py worm_dwell 100 180 0.5 2 7 23  # 100 TB active, 180d WORM, 50% comp, 2%/d churn
+  python3 tools/arith.py cleanroom_rto 90 0.5 3600 0.5 36 2 48 1  # 90d chain, 3.6TB scan, 36TB restore, 48h bake
 
 Standard library only.
 """
@@ -404,6 +406,78 @@ def llm_tenant_quota(
     return hold_s, max_rps, slots, share_pct
 
 
+# --- Group 8: Cyber Resilience, WORM Vaults & Clean-Room Recovery (SEC-23) ---
+
+
+def worm_dwell_budget(
+    active_tb,
+    retention_days,
+    compression_ratio=0.50,
+    daily_churn_pct=2.0,
+    triage_days=7.0,
+    usd_per_tb_month=23.0,
+):
+    """Return (vault_tb, monthly_usd, max_dwell_days, ratio_vs_30d) for WORM vault sizing."""
+    if (
+        active_tb <= 0
+        or retention_days <= 0
+        or not (0.0 < compression_ratio <= 1.0)
+        or daily_churn_pct < 0
+        or triage_days < 0
+        or usd_per_tb_month < 0
+    ):
+        raise ValueError(
+            "active_tb > 0, retention_days > 0, compression in (0, 1], and non-negative churn/triage/price required"
+        )
+    base_tb = active_tb * compression_ratio
+    daily_net_tb = active_tb * (daily_churn_pct / 100.0) * compression_ratio
+    vault_tb = base_tb + daily_net_tb * retention_days
+    vault_30d_tb = base_tb + daily_net_tb * 30.0
+    ratio_vs_30d = vault_tb / vault_30d_tb
+    monthly_usd = vault_tb * usd_per_tb_month
+    max_dwell_days = max(0.0, retention_days - triage_days)
+    return vault_tb, monthly_usd, max_dwell_days, ratio_vs_30d
+
+
+def cleanroom_binary_rto(
+    chain_days,
+    mount_h=0.5,
+    scan_gb=3600.0,
+    scan_gb_s=0.5,
+    restore_tb=36.0,
+    restore_gb_s=2.0,
+    bake_h=48.0,
+    workers=1,
+):
+    """Return (probe_rounds, search_h, restore_h, total_rto_h, total_rto_d) for IRE recovery."""
+    n = int(chain_days)
+    w = int(workers)
+    if (
+        n < 1
+        or mount_h < 0
+        or scan_gb < 0
+        or scan_gb_s <= 0
+        or restore_tb < 0
+        or restore_gb_s <= 0
+        or bake_h < 0
+        or w < 1
+    ):
+        raise ValueError(
+            "chain_days >= 1, workers >= 1, positive throughputs, and non-negative durations/volumes required"
+        )
+    rounds = 0
+    span = 1
+    branch = w + 1
+    while span < n + 1:
+        span *= branch
+        rounds += 1
+    probe_h = mount_h + scan_gb / (scan_gb_s * 3600.0)
+    search_h = rounds * probe_h
+    restore_h = (restore_tb * 1000.0) / (restore_gb_s * 3600.0)
+    total_h = search_h + restore_h + bake_h
+    return rounds, search_h, restore_h, total_h, total_h / 24.0
+
+
 def run(cmd, a):
     f = [float(x) for x in a]
     if cmd == "birthday":
@@ -502,6 +576,27 @@ def run(cmd, a):
         pms = f[4] if len(f) > 4 else 400.0
         hs, rps, sl, spct = llm_tenant_quota(int(f[0]), f[1], f[2], f[3], pms)
         return f"hold {hs:.2f} s, max {rps:.2f} RPS, {sl:.1f} slots ({spct:.1f}% of cluster)"
+    if cmd == "worm_dwell":
+        comp = f[2] if len(f) > 2 else 0.50
+        churn = f[3] if len(f) > 3 else 2.0
+        triage = f[4] if len(f) > 4 else 7.0
+        price = f[5] if len(f) > 5 else 23.0
+        vtb, musd, mdwell, r30 = worm_dwell_budget(
+            f[0], f[1], comp, churn, triage, price
+        )
+        return f"vault {vtb:.1f} TB ({r30:.2f}x vs 30d), {musd:,.1f} USD/mo, max survivable dwell {mdwell:.1f} d"
+    if cmd == "cleanroom_rto":
+        mh = f[1] if len(f) > 1 else 0.5
+        sgb = f[2] if len(f) > 2 else 3600.0
+        sgbs = f[3] if len(f) > 3 else 0.5
+        rtb = f[4] if len(f) > 4 else 36.0
+        rgbs = f[5] if len(f) > 5 else 2.0
+        bh = f[6] if len(f) > 6 else 48.0
+        wk = int(f[7]) if len(f) > 7 else 1
+        rds, sh, rh, th, td = cleanroom_binary_rto(
+            int(f[0]), mh, sgb, sgbs, rtb, rgbs, bh, wk
+        )
+        return f"{rds} rounds (search {sh:.1f} h) + restore {rh:.1f} h + bake {bh:.1f} h = {th:.1f} h ({td:.2f} d)"
     raise KeyError(cmd)
 
 

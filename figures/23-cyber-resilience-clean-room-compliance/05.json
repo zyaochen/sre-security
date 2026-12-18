@@ -1,0 +1,56 @@
+{
+  "type": "timeline",
+  "title": "Tier-0 按序重建将冷启动压至 16.5 小时避免死锁",
+  "subtitle": "预置热备 IaC 流水重叠（16.5 h）对比标准串行重建（23.0 h）；无启动序手册触发循环依赖返工可达 69.0 h",
+  "source": "来源：Microsoft AD Forest Recovery Guide 与 calc/23.py model2 核算",
+  "aspect": "wide",
+  "axis": {"min": 0, "max": 24, "ticks": [0, 4, 8, 12, 16, 20, 24], "unit": "h"},
+  "lanes": [
+    {
+      "label": "Stage 0 破窗与 IRE",
+      "spans": [
+        {"start": 0, "end": 1.0, "text": "1 h", "tone": "main"}
+      ]
+    },
+    {
+      "label": "Stage 1 身份/AD/PKI",
+      "spans": [
+        {"start": 1.0, "end": 6.0, "text": "AD 与双次 krbtgt 5.0 h", "tone": "risk", "emph": true}
+      ]
+    },
+    {
+      "label": "Stage 2 基础控制面",
+      "spans": [
+        {"start": 6.0, "end": 8.5, "text": "KMS/K8s 2.5 h", "tone": "main"}
+      ]
+    },
+    {
+      "label": "Stage 3 状态数据层",
+      "spans": [
+        {"start": 8.5, "end": 14.5, "text": "快照挂载与 PITR 6.0 h", "tone": "good"}
+      ]
+    },
+    {
+      "label": "Stage 4 应用与切流",
+      "spans": [
+        {"start": 14.5, "end": 16.5, "text": "2.0 h", "tone": "good"}
+      ]
+    },
+    {
+      "label": "对照：标准串行总程",
+      "spans": [
+        {"start": 0, "end": 23.0, "text": "无预置热备标准串行重建（2.0+6.0+4.0+8.0+3.0 = 23.0 h）", "tone": "contrast", "dashed": true}
+      ]
+    }
+  ],
+  "markers": [
+    {"at": 16.5, "label": "流水完成 16.5 h", "tone": "good"},
+    {"at": 23.0, "label": "串行完成 23.0 h", "tone": "contrast"}
+  ],
+  "legend": [
+    {"label": "Tier-0 身份核心", "tone": "risk"},
+    {"label": "热备 IaC 控制面", "tone": "main"},
+    {"label": "数据与应用恢复", "tone": "good"},
+    {"label": "标准串行对照", "tone": "contrast", "style": "dashed"}
+  ]
+}
