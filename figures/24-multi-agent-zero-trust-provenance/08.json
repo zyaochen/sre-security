@@ -1,0 +1,55 @@
+{
+  "type": "graph",
+  "title": "反射 SPRT 降权五次声明隔离拜占庭且抵御休眠刷分",
+  "subtitle": "下界锁死 0 的 Page CUSUM（阈值 B=9.20、吸收态 >=921，违约 +2.862 / 清白 -0.411）配四级信任降权与 SVID 即时吊销",
+  "source": "来源：Wald (1945) SPRT、Page (1954) CUSUM 理论与 calc/24.py model5 精确马尔可夫链求解",
+  "aspect": "wide",
+  "stages": [
+    {
+      "name": "声明行为画像",
+      "nodes": [
+        {"id": "crypto", "title": "密码学验签失败", "sub": "伪造签名/篡改凭证", "tone": "risk"},
+        {"id": "byz", "title": "拜占庭节点 p=0.75", "sub": "极性反转/休眠背叛", "tone": "risk"},
+        {"id": "confab", "title": "严重幻觉 p=0.35", "sub": "无据声称/窗口过期", "tone": "contrast"},
+        {"id": "honest", "title": "诚实噪声 p=0.02", "sub": "偶发瞬态遥测抖动", "tone": "good"}
+      ]
+    },
+    {
+      "name": "反射 SPRT 计分",
+      "nodes": [
+        {"id": "hard", "title": "硬规则零容忍", "sub": "直接置 LLR >= B", "tone": "risk"},
+        {"id": "cusum", "title": "CUSUM 下界锁 0", "sub": "S_t = max(0, S+w)", "tone": "main", "emph": true}
+      ]
+    },
+    {
+      "name": "收敛耗时与误杀",
+      "nodes": [
+        {"id": "t1", "title": "1.0 次直入隔离", "sub": "100% 即时阻断", "tone": "risk"},
+        {"id": "t5", "title": "5.34 次达 L0", "sub": "较无下界 44.7 次快 8.4x", "tone": "contrast"},
+        {"id": "t13", "title": "13.09 次达 L0", "sub": "百次检出 100%", "tone": "base"},
+        {"id": "fp", "title": "百次误杀 0.096%", "sub": "ARL 94,763 次 · 驻留 L3", "tone": "good"}
+      ]
+    },
+    {
+      "name": "信任等级动作",
+      "nodes": [
+        {"id": "l0", "title": "L0 隔离吊销", "sub": "撤 SPIFFE SVID 踢出总线", "tone": "risk"},
+        {"id": "l3", "title": "L3 正常写协作", "sub": "L2 仅影子审计 · L1 仅只读", "tone": "good"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "crypto", "to": "hard"},
+    {"from": "byz", "to": "cusum"},
+    {"from": "confab", "to": "cusum"},
+    {"from": "honest", "to": "cusum"},
+    {"from": "hard", "to": "t1"},
+    {"from": "cusum", "to": "t5"},
+    {"from": "cusum", "to": "t13"},
+    {"from": "cusum", "to": "fp"},
+    {"from": "t1", "to": "l0"},
+    {"from": "t5", "to": "l0"},
+    {"from": "t13", "to": "l0"},
+    {"from": "fp", "to": "l3"}
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "type": "line",
+  "title": "强类型与污点总线将蠕虫 R0 从 3.366 压至 0.054",
+  "subtitle": "24 节点运维 Agent 网格（平均扇出 k=4.5，单节点首发感染）在四类总线架构下的逐跳累计失陷规模",
+  "source": "来源：calc/24.py model1 Reed-Frost 有限种群传播核算",
+  "x": {
+    "labels": ["0 跳", "1 跳", "2 跳", "3 跳", "4 跳", "5 跳"],
+    "title": "跨 Agent 调用传播跳数"
+  },
+  "y": {
+    "title": "累计受感染 Agent 数量",
+    "min": 0,
+    "max": 25,
+    "unit": "个"
+  },
+  "series": [
+    {
+      "name": "自由文本总线（R0=3.366）",
+      "values": [1.0, 4.37, 12.47, 20.8, 23.14, 23.41],
+      "tone": "risk",
+      "labels": true
+    },
+    {
+      "name": "提示词约束 + 分类器（R0=1.485）",
+      "values": [1.0, 2.49, 4.52, 6.98, 9.57, 11.86],
+      "tone": "contrast",
+      "labels": true
+    },
+    {
+      "name": "强类型 JSON Schema（R0=0.139）",
+      "values": [1.0, 1.14, 1.16, 1.16, 1.16, 1.16],
+      "tone": "main",
+      "labels": false
+    },
+    {
+      "name": "强类型 + 污点阻断（R0=0.054）",
+      "values": [1.0, 1.05, 1.06, 1.06, 1.06, 1.06],
+      "tone": "good",
+      "labels": true
+    }
+  ],
+  "notes": [
+    {
+      "series": 0,
+      "index": 3,
+      "text": "3 跳失陷 86.7%"
+    },
+    {
+      "series": 3,
+      "index": 3,
+      "text": "单跳有界 1.06 个"
+    }
+  ]
+}

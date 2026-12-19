@@ -1,0 +1,54 @@
+{
+  "type": "layers",
+  "title": "强类型总线叠 IFC 污点位与洁净室将写穿透压至 1%",
+  "subtitle": "受 CaMeL 与 Dual-LLM 启发，在模型外部构建不可撤销的污点信息流控制与洁净室隔离分层",
+  "source": "来源：CaMeL (arXiv:2503.18813)、Dual-LLM 架构与 calc/24.py model3",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "入站打标",
+      "note": "源头判污",
+      "tone": "risk",
+      "items": [
+        {"label": "外部日志/告警/Issue", "sub": "强制注入 TAINT_UNTRUSTED 元数据位"},
+        {"label": "只读隔离 LLM 处理", "sub": "无写权限、无凭据、仅作信息抽取"}
+      ]
+    },
+    {
+      "name": "强类型总线",
+      "note": "掐断语法面",
+      "tone": "main",
+      "items": [
+        {"label": "JSON Schema 2020-12", "sub": "additionalProperties=false 禁自由文本"},
+        {"label": "枚举与数值白名单", "sub": "把提示词蠕虫 R0 从 3.366 压至 0.054"}
+      ]
+    },
+    {
+      "name": "污点传播",
+      "note": "DAG 强继承",
+      "tone": "base",
+      "items": [
+        {"label": "单调污点格 (IFC)", "sub": "任一受污父节点自动传染子输出"},
+        {"label": "模型外信封承载", "sub": "LLM 无法改写或抹除污点位"}
+      ]
+    },
+    {
+      "name": "洁净室校验",
+      "note": "去污降级门",
+      "tone": "contrast",
+      "items": [
+        {"label": "Clean-Room Verifier", "sub": "物理隔离原始日志，只验签名数值凭证"},
+        {"label": "策略确定性背书", "sub": "仅校验通过的结构化事实可解除污点", "emph": true}
+      ]
+    },
+    {
+      "name": "执行器网关",
+      "note": "零信任放行",
+      "tone": "good",
+      "items": [
+        {"label": "OPA 污点硬拒规则", "sub": "未背书污点载荷 0% 直达写接口"},
+        {"label": "SPIFFE + 窄令牌", "sub": "5 跳写穿透从 94.97% 降至 1.00%"}
+      ]
+    }
+  ]
+}

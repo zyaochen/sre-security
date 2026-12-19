@@ -1,0 +1,26 @@
+{
+  "type": "sequence",
+  "title": "遥测签名代理用 Ed25519 与时间窗绑定阻断四类造假",
+  "subtitle": "所有只读观测数据先经 TAP 执行 RFC 8785 规范化与 Ed25519 签发凭证，执行网关拒绝无凭证自由文本声称",
+  "source": "来源：RFC 8032、RFC 8785、in-toto/DSSE 规范与 calc/24.py model2",
+  "actors": [
+    {"name": "遥测后端", "sub": "Prom / ClickHouse", "tone": "base"},
+    {"name": "遥测签名代理 TAP", "sub": "Ed25519 + JCS", "tone": "main"},
+    {"name": "诊断 Agent", "sub": "不可信推理面", "tone": "contrast"},
+    {"name": "洁净室校验网关", "sub": "验签 + 窗口核验", "tone": "good"}
+  ],
+  "sections": [
+    {"at": 0, "label": "阶段一：签发带时间窗与查询哈希的不可伪造凭证"},
+    {"at": 3, "label": "阶段二：Agent 仅传结构化判断与凭证索引"},
+    {"at": 5, "label": "阶段三：执行前确定性验签与防重放核验"}
+  ],
+  "messages": [
+    {"from": "诊断 Agent", "to": "遥测签名代理 TAP", "text": "提交受控查询（PromQL / 只读 SQL + 窗口参数）"},
+    {"from": "遥测签名代理 TAP", "to": "遥测后端", "text": "代查并锁定单调时钟 window_start/end_ns"},
+    {"from": "遥测后端", "to": "遥测签名代理 TAP", "text": "返回原始指标/状态响应（16 KiB JSON）", "reply": true},
+    {"from": "遥测签名代理 TAP", "to": "诊断 Agent", "text": "JCS 规范化 + Ed25519 签发 Evidence Receipt（105 μs）", "reply": true},
+    {"from": "诊断 Agent", "to": "洁净室校验网关", "text": "提交结构化动作提案 + receipt_id 引用"},
+    {"from": "洁净室校验网关", "to": "洁净室校验网关", "text": "核验 Ed25519、query_hash、nonce 与 policy_epoch（110 μs）"},
+    {"from": "洁净室校验网关", "to": "诊断 Agent", "text": "验签通过放行（新增 p99 <= 0.323 ms）；伪造即刻入 L0", "reply": true}
+  ]
+}

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 744" width="1200" height="744">
+<rect x="0" y="0" width="1200" height="744" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">强类型总线叠 IFC 污点位与洁净室将写穿透压至 1%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">受 CaMeL 与 Dual-LLM 启发，在模型外部构建不可撤销的污点信息流控制与洁净室隔离分层</text>
+<rect x="40" y="128" width="1120" height="88" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#D83931" font-weight="bold">入站打标</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">源头判污</text>
+<rect x="196" y="144" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="167" font-size="14" fill="#1F2329" text-anchor="middle">外部日志/告警/Issue</text>
+<text x="430" y="187" font-size="12" fill="#646A73" text-anchor="middle">强制注入 TAINT_UNTRUSTED 元数据位</text>
+<rect x="676" y="144" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="167" font-size="14" fill="#1F2329" text-anchor="middle">只读隔离 LLM 处理</text>
+<text x="910" y="187" font-size="12" fill="#646A73" text-anchor="middle">无写权限、无凭据、仅作信息抽取</text>
+<polyline points="600,219 600,231" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,231 600,241 606,231" fill="#8F959E"/>
+<rect x="40" y="244" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">强类型总线</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">掐断语法面</text>
+<rect x="196" y="260" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="283" font-size="14" fill="#1F2329" text-anchor="middle">JSON Schema 2020-12</text>
+<text x="430" y="303" font-size="12" fill="#646A73" text-anchor="middle">additionalProperties=false 禁自由文本</text>
+<rect x="676" y="260" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="283" font-size="14" fill="#1F2329" text-anchor="middle">枚举与数值白名单</text>
+<text x="910" y="303" font-size="12" fill="#646A73" text-anchor="middle">把提示词蠕虫 R0 从 3.366 压至 0.054</text>
+<polyline points="600,335 600,347" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,347 600,357 606,347" fill="#8F959E"/>
+<rect x="40" y="360" width="1120" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="400.8" font-size="18" fill="#646A73" font-weight="bold">污点传播</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">DAG 强继承</text>
+<rect x="196" y="376" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="399" font-size="14" fill="#1F2329" text-anchor="middle">单调污点格 (IFC)</text>
+<text x="430" y="419" font-size="12" fill="#646A73" text-anchor="middle">任一受污父节点自动传染子输出</text>
+<rect x="676" y="376" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="399" font-size="14" fill="#1F2329" text-anchor="middle">模型外信封承载</text>
+<text x="910" y="419" font-size="12" fill="#646A73" text-anchor="middle">LLM 无法改写或抹除污点位</text>
+<polyline points="600,451 600,463" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,463 600,473 606,463" fill="#8F959E"/>
+<rect x="40" y="476" width="1120" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="516.8" font-size="18" fill="#D46B08" font-weight="bold">洁净室校验</text>
+<text x="60" y="538.2" font-size="12" fill="#646A73">去污降级门</text>
+<rect x="196" y="492" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="515" font-size="14" fill="#1F2329" text-anchor="middle">Clean-Room Verifier</text>
+<text x="430" y="535" font-size="12" fill="#646A73" text-anchor="middle">物理隔离原始日志，只验签名数值凭证</text>
+<rect x="676" y="492" width="468" height="56" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="layer-chip"/>
+<text x="910" y="515" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">策略确定性背书</text>
+<text x="910" y="535" font-size="12" fill="#646A73" text-anchor="middle">仅校验通过的结构化事实可解除污点</text>
+<polyline points="600,567 600,579" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="594,579 600,589 606,579" fill="#8F959E"/>
+<rect x="40" y="592" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="632.8" font-size="18" fill="#2EA121" font-weight="bold">执行器网关</text>
+<text x="60" y="654.2" font-size="12" fill="#646A73">零信任放行</text>
+<rect x="196" y="608" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="430" y="631" font-size="14" fill="#1F2329" text-anchor="middle">OPA 污点硬拒规则</text>
+<text x="430" y="651" font-size="12" fill="#646A73" text-anchor="middle">未背书污点载荷 0% 直达写接口</text>
+<rect x="676" y="608" width="468" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
+<text x="910" y="631" font-size="14" fill="#1F2329" text-anchor="middle">SPIFFE + 窄令牌</text>
+<text x="910" y="651" font-size="12" fill="#646A73" text-anchor="middle">5 跳写穿透从 94.97% 降至 1.00%</text>
+<text x="40" y="720" font-size="12" fill="#646A73" data-role="source">来源：CaMeL (arXiv:2503.18813)、Dual-LLM 架构与 calc/24.py model3</text>
+</svg>
