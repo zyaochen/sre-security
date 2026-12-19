@@ -6,6 +6,8 @@
 
 在线阅读：<https://zyaochen.github.io/sre-security/>，带侧边目录、全文搜索、深浅色切换和公式渲染。它由 `mkdocs.yml` 从 `book/` 生成，推送到 `main` 后自动发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
 
+交互游乐场：<https://zyaochen.github.io/sre-security/playground/>，纯浏览器绘制的手绘风格交互演示，把凭据信息熵与穷举、TLS 握手风暴 CPU、证书轮换窗自动化、OCSP Stapling 源站盾、JWT TTL 安全对负载、KMS 包络加密水位、RBAC 组合爆炸七个安全问题做成可拖参数、可回放的实验，另有时间剧场当全书结构总览；附通关徽章与单副图存图。餐饮与电子书一致：免装依赖、深浅色初始化、分享链接直达具体实验。
+
 ## SRE 系列十二书
 
 本书是十二卷 SRE 工程电子书系列的安全与韧性卷，各卷分工如下：
