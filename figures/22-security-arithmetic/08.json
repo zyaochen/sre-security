@@ -1,7 +1,7 @@
 {
   "type": "cycle",
   "title": "GPU TEE 降速 5.03 倍，单租户 2M TPM 可占满 204.7% 算力槽",
-  "subtitle": "机密计算 PCIe 弹跳缓冲、70B 权重限速防泄与多租户推理配额核算闭环",
+  "subtitle": "机密计算 PCIe 弹跳缓冲、70B 权重限速防泄与多租户推理配额核算完整链路",
   "source": "来源：tools/arith.py tee_io / weight_exfil / llm_quota 复算输出",
   "center": "AI 安全容量边界",
   "steps": [

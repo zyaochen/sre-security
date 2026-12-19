@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
 <rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">300 s DEK 缓存将 KMS 稳态 QPS 压低 37,500 倍</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对数坐标（4,000 个 Pod、加密吞吐 500,000 op/s 算例）；2 s 同步重启仍会打穿算例假设的 1,500 QPS 密钥池预算</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对数坐标（4,000 个 Pod、加密吞吐 500,000 op/s 算例）；2 s 同步重启仍会压垮算例假设的 1,500 QPS 密钥池预算</text>
 <text x="262.8" y="165.3" font-size="14" fill="#1F2329" text-anchor="end">逐请求直调 KMS（无缓存）</text>
 <rect x="276.8" y="146.4" width="883.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="276.8" y="146.4" width="489.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>

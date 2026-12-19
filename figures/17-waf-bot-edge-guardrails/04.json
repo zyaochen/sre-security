@@ -8,7 +8,7 @@
     "下发载荷类型",
     "全网扩散与底层崩溃机制",
     "影响时长与爆炸半径",
-    "缺失的核心护栏"
+    "缺失的核心保护机制"
   ],
   "rows": [
     [
@@ -26,11 +26,28 @@
       "缺读取侧字段边界校验与灰度"
     ],
     [
-      { "text": "Cloudflare 2025-11-18", "bold": true },
-      { "text": "Bot 特征文件", "bold": true },
-      { "text": "数据库权限变更重复导出致文件翻倍越界", "bold": true },
-      { "text": "346 min（5 h 46 min）", "tone": "risk", "bold": true },
-      { "text": "缺读取侧大小上限校验与熔断", "tone": "main", "bold": true }
+      {
+        "text": "Cloudflare 2025-11-18",
+        "bold": true
+      },
+      {
+        "text": "Bot 特征文件",
+        "bold": true
+      },
+      {
+        "text": "数据库权限变更重复导出致文件翻倍越界",
+        "bold": true
+      },
+      {
+        "text": "346 min（5 h 46 min）",
+        "tone": "risk",
+        "bold": true
+      },
+      {
+        "text": "缺读取侧大小上限校验与熔断",
+        "tone": "main",
+        "bold": true
+      }
     ]
   ],
   "highlight_row": 2,

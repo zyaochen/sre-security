@@ -1,6 +1,6 @@
 {
   "type": "layers",
-  "title": "安全底座换了五轮，SRE 始终死守四个安全与韧性维度",
+  "title": "安全基础设施换了五轮，SRE 始终死守四个安全与韧性维度",
   "subtitle": "从下往上是从密码与证书到 AI 安全与韧性的五层防线；右侧是贯穿全书的四个排障与架构维度",
   "source": "来源：SRE-Security 全书 22 篇结构整理",
   "layers": [
@@ -9,9 +9,18 @@
       "note": "18–20 · 3 篇",
       "tone": "main",
       "items": [
-        { "label": "GPU 机密计算", "sub": "TDX / SEV-SNP / TEE" },
-        { "label": "模型与权重防毒", "sub": "safetensors / 防泄" },
-        { "label": "Agent 执行护栏", "sub": "注入隔离 / 防刷爆" }
+        {
+          "label": "GPU 机密计算",
+          "sub": "TDX / SEV-SNP / TEE"
+        },
+        {
+          "label": "模型与权重防毒",
+          "sub": "safetensors / 防泄"
+        },
+        {
+          "label": "Agent 执行保护机制",
+          "sub": "注入隔离 / 防刷爆"
+        }
       ]
     },
     {
@@ -19,10 +28,22 @@
       "note": "14–17 · 4 篇",
       "tone": "base",
       "items": [
-        { "label": "K8s 控制面加固", "sub": "etcd 加密 / 防 SSRF" },
-        { "label": "准入防死锁设计", "sub": "CEL / failurePolicy" },
-        { "label": "软件供应链验签", "sub": "SLSA / Sigstore" },
-        { "label": "边缘 WAF 护栏", "sub": "防 ReDoS / 限流熔断" }
+        {
+          "label": "K8s 控制面加固",
+          "sub": "etcd 加密 / 防 SSRF"
+        },
+        {
+          "label": "准入防死锁设计",
+          "sub": "CEL / failurePolicy"
+        },
+        {
+          "label": "软件供应链验签",
+          "sub": "SLSA / Sigstore"
+        },
+        {
+          "label": "边缘 WAF 保护机制",
+          "sub": "防 ReDoS / 限流熔断"
+        }
       ]
     },
     {
@@ -30,10 +51,22 @@
       "note": "10–13 · 4 篇",
       "tone": "base",
       "items": [
-        { "label": "最小特权模型", "sub": "UserNS / Capabilities" },
-        { "label": "MAC 与调用过滤", "sub": "SELinux / Seccomp" },
-        { "label": "eBPF 入侵阻断", "sub": "LSM-BPF / 降噪预算" },
-        { "label": "运维访问与审计", "sub": "SSH CA / WORM 防擦" }
+        {
+          "label": "最小特权模型",
+          "sub": "UserNS / Capabilities"
+        },
+        {
+          "label": "MAC 与调用过滤",
+          "sub": "SELinux / Seccomp"
+        },
+        {
+          "label": "eBPF 入侵阻断",
+          "sub": "LSM-BPF / 降噪预算"
+        },
+        {
+          "label": "运维访问与审计",
+          "sub": "SSH CA / WORM 防擦"
+        }
       ]
     },
     {
@@ -41,10 +74,22 @@
       "note": "06–09 · 4 篇",
       "tone": "base",
       "items": [
-        { "label": "认证与令牌风控", "sub": "OIDC / JWKS / FIDO2" },
-        { "label": "零信任工作负载", "sub": "SPIFFE / SVID 联邦" },
-        { "label": "细粒度策略引擎", "sub": "Zanzibar / OPA 延迟" },
-        { "label": "动态机密高可用", "sub": "Vault 解封 / 租约" }
+        {
+          "label": "认证与令牌风控",
+          "sub": "OIDC / JWKS / FIDO2"
+        },
+        {
+          "label": "零信任工作负载",
+          "sub": "SPIFFE / SVID 联邦"
+        },
+        {
+          "label": "细粒度策略引擎",
+          "sub": "Zanzibar / OPA 延迟"
+        },
+        {
+          "label": "动态机密高可用",
+          "sub": "Vault 解封 / 租约"
+        }
       ]
     },
     {
@@ -52,11 +97,26 @@
       "note": "01–05 · 5 篇",
       "tone": "base",
       "items": [
-        { "label": "工程密码学原语", "sub": "AEAD / Nonce / PQC" },
-        { "label": "TLS 与双向 mTLS", "sub": "握手 CPU / 0-RTT" },
-        { "label": "内部 PKI 与吊销", "sub": "离线根 / OCSP 风暴" },
-        { "label": "全自动证书轮换", "sub": "ACME / 双证平滑切换" },
-        { "label": "HSM 与信封加密", "sub": "DEK 缓存 / 防冷自锁" }
+        {
+          "label": "工程密码学原语",
+          "sub": "AEAD / Nonce / PQC"
+        },
+        {
+          "label": "TLS 与双向 mTLS",
+          "sub": "握手 CPU / 0-RTT"
+        },
+        {
+          "label": "内部 PKI 与吊销",
+          "sub": "离线根 / OCSP 风暴"
+        },
+        {
+          "label": "全自动证书轮换",
+          "sub": "ACME / 双证平滑切换"
+        },
+        {
+          "label": "HSM 与信封加密",
+          "sub": "DEK 缓存 / 防冷自锁"
+        }
       ]
     }
   ],

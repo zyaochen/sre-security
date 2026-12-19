@@ -10,7 +10,7 @@
 <text x="461.1" y="187" font-size="12" fill="#646A73" text-anchor="middle">50 QPS × 10 s = 500 请求</text>
 <rect x="696.7" y="144" width="447.3" height="56" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="layer-chip"/>
 <text x="920.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">队列饱和度 250.0%</text>
-<text x="920.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">连坐阻断自愈 Pod 重建</text>
+<text x="920.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">连带受波及阻断自愈 Pod 重建</text>
 <rect x="40" y="228" width="1120" height="88" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="268.8" font-size="18" fill="#D46B08" font-weight="bold">串联 Webhook</text>
 <text x="60" y="290.2" font-size="12" fill="#646A73">可用性 99.6006%</text>

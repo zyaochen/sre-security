@@ -1,7 +1,7 @@
 {
   "type": "tree",
   "title": "算法白名单与令牌族追踪封死伪造验签和刷新重放",
-  "subtitle": "验签器四道硬门禁叠加 Refresh Token 单次轮换重用检测（RFC 8725 / RFC 9700）",
+  "subtitle": "验签器四道强制校验叠加 Refresh Token 单次轮换重用检测（RFC 8725 / RFC 9700）",
   "source": "来源：RFC 8725（JWT BCP）与 RFC 9700（OAuth 安全最佳实践）",
   "root": {
     "label": "令牌安全防线",

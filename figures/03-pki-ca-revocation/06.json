@@ -1,6 +1,6 @@
 {
   "type": "bars",
-  "title": "200,000 QPS 握手下 Stapling 漏装订会把 OCSP 源站打穿",
+  "title": "200,000 QPS 握手下 Stapling 漏装订会把 OCSP 源站压垮",
   "subtitle": "对数坐标（log10）：500 台边缘网关各管 200 张证书（每 3,600 s 刷新），命中率从 100% 跌至 95% 时回源 QPS 暴涨 361 倍",
   "source": "来源：本文第 3 章算例（python3 tools/arith.py ocsp_storm 复算）",
   "unit": " QPS",

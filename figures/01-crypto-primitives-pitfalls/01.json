@@ -1,7 +1,7 @@
 {
   "type": "layers",
   "title": "原语本身很少被攻破，绝大多数失守出在随机数与边界",
-  "subtitle": "从下往上是从内核熵源到后量子协商的四层底座；右侧是线上高频失守的工程故障点",
+  "subtitle": "从下往上是从内核熵源到后量子协商的四层基础设施；右侧是线上高频失守的工程故障点",
   "source": "来源：NIST SP 800-38D、FIPS 203/204 与本文架构整理",
   "layers": [
     {
@@ -9,8 +9,14 @@
       "note": "TLS 1.3 / SSH",
       "tone": "main",
       "items": [
-        { "label": "X25519+ML-KEM768", "sub": "公钥 1216 B / 密文 1120 B" },
-        { "label": "TCP 分片预算", "sub": "MSS 1460 B / IW10 窗口" }
+        {
+          "label": "X25519+ML-KEM768",
+          "sub": "公钥 1216 B / 密文 1120 B"
+        },
+        {
+          "label": "TCP 分片预算",
+          "sub": "MSS 1460 B / IW10 窗口"
+        }
       ]
     },
     {
@@ -18,8 +24,14 @@
       "note": "身份与验签",
       "tone": "base",
       "items": [
-        { "label": "Ed25519 确定性签", "sub": "公钥 32 B / 签名 64 B" },
-        { "label": "ECDSA P-256", "sub": "64 B 签名 / k 复用泄私钥" }
+        {
+          "label": "Ed25519 确定性签",
+          "sub": "公钥 32 B / 签名 64 B"
+        },
+        {
+          "label": "ECDSA P-256",
+          "sub": "64 B 签名 / k 复用泄私钥"
+        }
       ]
     },
     {
@@ -27,8 +39,14 @@
       "note": "数据平面",
       "tone": "base",
       "items": [
-        { "label": "AES-256-GCM", "sub": "96-bit Nonce / 2^32 界" },
-        { "label": "XChaCha20 / SIV", "sub": "192-bit 空间或抗复用" }
+        {
+          "label": "AES-256-GCM",
+          "sub": "96-bit Nonce / 2^32 界"
+        },
+        {
+          "label": "XChaCha20 / SIV",
+          "sub": "192-bit 空间或抗复用"
+        }
       ]
     },
     {
@@ -36,8 +54,14 @@
       "note": "信任根起点",
       "tone": "risk",
       "items": [
-        { "label": "Linux CSPRNG", "sub": "256-bit 种子就绪门禁" },
-        { "label": "getrandom(0) 阻塞", "sub": "防早启动与 VM 快照克隆" }
+        {
+          "label": "Linux CSPRNG",
+          "sub": "256-bit 种子就绪校验机制"
+        },
+        {
+          "label": "getrandom(0) 阻塞",
+          "sub": "防早启动与 VM 快照克隆"
+        }
       ]
     }
   ],

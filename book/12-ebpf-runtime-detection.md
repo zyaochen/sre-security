@@ -1,15 +1,15 @@
 # SEC-12｜主机与内核｜eBPF 运行时入侵检测与阻断：kprobe TOCTOU 绕过、LSM-BPF 同步拦截、Tetragon/Falco 性能预算与降噪
 
-> 即便配齐了 Capabilities 裁剪（[SEC-10](./10-linux-dac-capabilities.md)）与 SELinux / Seccomp 静态白名单（[SEC-11](./11-lsm-selinux-seccomp.md)），容器进程遭遇 RCE 或无文件载荷注入后，启动期静态约束仍无法感知运行期行为。反过来，盲目部署传统内核模块（LKM）会带来宿主机崩溃风险，无差别挂钩高频系统调用会消耗 `18.05%` 节点 CPU，入口指针探针会被 TOCTOU 绕过，低基率下的单点规则还会引发海量误报。本文拆解 eBPF 校验器安全边界、`tracepoint`/`kprobe` 指针竞态绕过机理、LSM-BPF 同步内联阻断、节点 CPU 与环形缓冲预算，以及贝叶斯基率降噪与策略灰度防自锁流程。
+> 即便配齐了 Capabilities 裁剪（[SEC-10](./10-linux-dac-capabilities.md)）与 SELinux / Seccomp 静态白名单（[SEC-11](./11-lsm-selinux-seccomp.md)），容器进程遭遇 RCE 或无文件载荷注入后，启动期静态约束仍无法感知运行期行为。反过来，盲目部署传统内核模块（LKM）会带来宿主机崩溃风险，无差别挂钩高频系统调用会消耗 18.05% 节点 CPU，入口指针探针会被 TOCTOU 绕过，低基率下的单点规则还会引发海量误报。本文拆解 eBPF 校验器安全边界、`tracepoint`/`kprobe` 指针竞态绕过机理、LSM-BPF 同步内联阻断、节点 CPU 与环形缓冲预算，以及贝叶斯基率降噪与策略灰度防自锁流程。
 
 ## 核心结论
 
 现代 Linux 生产集群的运行时安全防线，成败取决于能否同时守住宿主内核不崩、检查对象不漂移、算力损耗可控、告警信噪比可用四条工程边界：
 
-1. **淘汰 Ring 0 裸内核模块（LKM），转向静态验证有界执行的 eBPF**：`2024.07` CrowdStrike Falcon 内核驱动因单次越界内存读取造成全球约 `850 万台`主机崩溃重启 [[1]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf) [[2]](https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/)。eBPF 在加载期由内核 Verifier 验证控制流有界（上限 `1,000,000` 步、栈 `≤ 512 B`、尾调用 `≤ 33 层`）并禁止裸指针解引用，配合 BTF 与 CO-RE 实现一次编译跨内核运行 [[3]](https://datatracker.ietf.org/doc/html/rfc9669) [[4]](https://docs.kernel.org/bpf/verifier.html) [[5]](https://docs.kernel.org/bpf/btf.html)。
-2. **`tracepoint:raw_syscalls` 与入口 `kprobe` 存在用户态内存 TOCTOU 竞态绕过，强对抗阻断需下沉至 LSM-BPF**：入口参数指针仍位于用户态可写虚拟内存，攻击进程可借双线程并发（Phantom Attack 类绕过）在 `bpf_probe_read_user_str()` 读完良性路径 `/usr/bin/id` 后覆写为 `/tmp/evil`，诱使内核 `getname_flags()` 二次拷贝执行恶意载荷 [[8]](https://www.usenix.org/legacy/event/woot07/tech/full_papers/watson/watson.pdf) [[9]](https://github.com/rexguowork/phantom-attack)。Linux 5.7+ 的 LSM-BPF（`security_bprm_check`、`security_file_open`）在参数锁入内核对象 `linux_binprm` / `struct file` 后触发，内联返回 `-EPERM` 或同步 `SIGKILL`，实现 `0` 指令逃逸 [[12]](https://docs.kernel.org/bpf/prog_lsm.html) [[15]](https://tetragon.io/docs/concepts/enforcement/)。
-3. **避免挂载高频数据面系统调用，在内核 BPF Map 内前置过滤**：按 `tools/arith.py ebpf_budget` 复算，`64` 核节点单次钩子 `350 ns` 下，全量挂载 `read`/`write`（`33,000,000 events/s`）会消耗 `11.55` 核（`18.05%` CPU），超出 `2.00%` 预算红线（`3,657,143 events/s`）。仅挂控制面钩子并在内核态按敏感 Inode 预过滤（`180,000 events/s`），可将损耗压至 `0.06` 核（`0.10%` CPU），同时降低 `BPF RingBuf` 溢出丢包的风险 [[14]](https://tetragon.io/docs/concepts/) [[17]](https://docs.kernel.org/bpf/ringbuf.html)。
-4. **受制于贝叶斯基率谬误，脱离进程祖先树的单点规则易致告警风暴**：按 Axelsson 模型与 `tools/arith.py base_rate` 复算，日均 $`10^8`$ 事件、攻击基率 $`p = 10^{-6}`$ 下，即便规则 `TPR = 99.9%`、`FPR = 0.1%`（$`10^{-3}`$），每日仍涌出 `99,999.9` 条误报淹没 `99.9` 条真告警，`PPV` 仅 `0.10%`（`999` 条误报兑 `1` 条真攻击）[[20]](https://dl.acm.org/doi/10.1145/357830.357849)。叠加进程谱系树与正交约束把 `FPR` 压进 $`10^{-6}`$～$`10^{-7}`$，`PPV` 才能升至 `49.75%`～`90.83%`。
+1. **淘汰 Ring 0 裸内核模块（LKM），转向静态验证有界执行的 eBPF**：2024.07 CrowdStrike Falcon 内核驱动因单次越界内存读取造成全球约 `850 万台`主机崩溃重启 [[1]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf) [[2]](https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/)。eBPF 在加载期由内核 Verifier 验证控制流有界（上限 1,000,000 步、栈 `≤ 512 B`、尾调用 `≤ 33 层`）并禁止裸指针解引用，配合 BTF 与 CO-RE 实现一次编译跨内核运行 [[3]](https://datatracker.ietf.org/doc/html/rfc9669) [[4]](https://docs.kernel.org/bpf/verifier.html) [[5]](https://docs.kernel.org/bpf/btf.html)。
+2. **`tracepoint:raw_syscalls` 与入口 `kprobe` 存在用户态内存 TOCTOU 竞态绕过，强对抗阻断需下沉至 LSM-BPF**：入口参数指针仍位于用户态可写虚拟内存，攻击进程可借双线程并发（Phantom Attack 类绕过）在 `bpf_probe_read_user_str()` 读完良性路径 `/usr/bin/id` 后覆写为 `/tmp/evil`，诱使内核 `getname_flags()` 二次拷贝执行恶意载荷 [[8]](https://www.usenix.org/legacy/event/woot07/tech/full_papers/watson/watson.pdf) [[9]](https://github.com/rexguowork/phantom-attack)。Linux 5.7+ 的 LSM-BPF（`security_bprm_check`、`security_file_open`）在参数锁入内核对象 `linux_binprm` / `struct file` 后触发，内联返回 `-EPERM` 或同步 `SIGKILL`，实现 0 指令逃逸 [[12]](https://docs.kernel.org/bpf/prog_lsm.html) [[15]](https://tetragon.io/docs/concepts/enforcement/)。
+3. **避免挂载高频数据面系统调用，在内核 BPF Map 内前置过滤**：按 `tools/arith.py ebpf_budget` 复算，64 核节点单次钩子 350 ns 下，全量挂载 `read`/`write`（`33,000,000 events/s`）会消耗 11.55 核（18.05% CPU），超出 2.00% 预算红线（`3,657,143 events/s`）。仅挂控制面钩子并在内核态按敏感 Inode 预过滤（`180,000 events/s`），可将损耗压至 0.06 核（0.10% CPU），同时降低 `BPF RingBuf` 溢出丢包的风险 [[14]](https://tetragon.io/docs/concepts/) [[17]](https://docs.kernel.org/bpf/ringbuf.html)。
+4. **受制于贝叶斯基率谬误，脱离进程祖先树的单点规则易致告警风暴**：按 Axelsson 模型与 `tools/arith.py base_rate` 复算，日均 $`10^8`$ 事件、攻击基率 $`p = 10^{-6}`$ 下，即便规则 `TPR = 99.9%`、`FPR = 0.1%`（$`10^{-3}`$），每日仍涌出 99,999.9 条误报淹没 99.9 条真告警，`PPV` 仅 0.10%（999 条误报兑 1 条真攻击）[[20]](https://dl.acm.org/doi/10.1145/357830.357849)。叠加进程谱系树与正交约束把 `FPR` 压进 $`10^{-6}`$～$`10^{-7}`$，`PPV` 才能升至 49.75%～90.83%。
 
 ---
 
@@ -19,7 +19,7 @@
 
 ### 1.1 【公开事故】2024.07 CrowdStrike 内核驱动全球宕机复盘与 LKM 的结构性死穴
 
-2024 年 7 月 19 日（`2024.07`），CrowdStrike 向全球线上终端推送了 `Channel File 291`（`C-00000291*.sys`）运行时策略更新 [[1]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)。运行于 `Ring 0` 内核态的 Falcon Sensor 驱动在解析命名管道规则时，解释器代码仅传入 `20` 个输入槽位，而新模板读取了第 `21` 个字段；缺失数组边界检查的驱动触发越界内存读取与页错误（`PAGE_FAULT_IN_NONPAGED_AREA`，Bugcheck `0x50`）[[1]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)。若该逻辑跑在用户态，后果仅是守护进程 `SIGSEGV` 自愈重启；但因共享内核地址空间且在引导早期加载，单次越界读造成全球约 `850 万台`主机蓝屏陷入重启死锁 [[2]](https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/)。
+2024 年 7 月 19 日（2024.07），CrowdStrike 向全球线上终端推送了 `Channel File 291`（`C-00000291*.sys`）运行时策略更新 [[1]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)。运行于 `Ring 0` 内核态的 Falcon Sensor 驱动在解析命名管道规则时，解释器代码仅传入 20 个输入槽位，而新模板读取了第 21 个字段；缺失数组边界检查的驱动触发越界内存读取与页错误（`PAGE_FAULT_IN_NONPAGED_AREA`，Bugcheck `0x50`）[[1]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)。若该逻辑跑在用户态，后果仅是守护进程 `SIGSEGV` 自愈重启；但因共享内核地址空间且在引导早期加载，单次越界读造成全球约 `850 万台`主机蓝屏陷入重启死锁 [[2]](https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/)。
 
 在 Linux 生产集群中，传统可加载内核模块（LKM，如早期 `falco-kmod` 或 `sys_call_table` 劫持驱动）同样存在三项结构性缺陷：
 
@@ -33,14 +33,14 @@
 
 ### 1.2 eBPF Verifier 如何在加载期静态证伪崩溃风险
 
-eBPF 消除 Kernel Panic 的核心，在于内核静态校验器（Verifier）在 `bpf(BPF_PROG_LOAD)` 加载阶段实施两道形式化门禁 [[4]](https://docs.kernel.org/bpf/verifier.html)：
+eBPF 消除 Kernel Panic 的核心，在于内核静态校验器（Verifier）在 `bpf(BPF_PROG_LOAD)` 加载阶段实施两道形式化校验机制 [[4]](https://docs.kernel.org/bpf/verifier.html)：
 
-- **控制流有界性证明**：DFS 遍历拒绝一切无界回边与死代码；模拟全部分支路径要求验证总步数严格 `≤ 1,000,000` 条，单程序栈严格 `≤ 512 B`，尾调用链 `≤ 33 层`（`MAX_TAIL_CALL_CNT`），从机制上阻断内核死循环与爆栈 [[4]](https://docs.kernel.org/bpf/verifier.html)。
-- **寄存器区间追踪与异常表兜底**：校验器追踪 `R0`–`R10` 的指针类型与判空状态（如 `PTR_TO_MAP_VALUE_OR_NULL` 未判空直接解引用在加载期即报错拒止）。跨空间内存读取强制经由 `bpf_probe_read_kernel()` / `bpf_probe_read_user()` 等受控辅助函数；即便遇到未映射坏地址，内核异常表（`ex_table`）也会捕获缺页将缓冲区清零安全返回（错误码 `-EFAULT`），不会触发内核 `Oops`。
+- **控制流有界性证明**：DFS 遍历拒绝一切无界回边与死代码；模拟全部分支路径要求验证总步数严格 ≤ 1,000,000 条，单程序栈严格 `≤ 512 B`，尾调用链 `≤ 33 层`（`MAX_TAIL_CALL_CNT`），从机制上阻断内核死循环与爆栈 [[4]](https://docs.kernel.org/bpf/verifier.html)。
+- **寄存器区间追踪与异常表备用保障**：校验器追踪 `R0`–`R10` 的指针类型与判空状态（如 `PTR_TO_MAP_VALUE_OR_NULL` 未判空直接解引用在加载期即报错拒止）。跨空间内存读取强制经由 `bpf_probe_read_kernel()` / `bpf_probe_read_user()` 等受控辅助函数；即便遇到未映射坏地址，内核异常表（`ex_table`）也会捕获缺页将缓冲区清零安全返回（错误码 `-EFAULT`），不会触发内核 `Oops`。
 
 ![校验器静态证明有界执行从根源杜绝内核态崩溃](assets/12-ebpf-runtime-detection/fig-02.svg)
 
-校验通过后，JIT 编译器将字节码直译为 `x86_64` / `arm64` 原生机器码，本文按单次简单钩子 `200–500 ns` 估算（量级假设，以第 3.3 节 `bpf_stats` 实测为准）；配合内核 BTF 类型元数据（`/sys/kernel/btf/vmlinux`）与 `libbpf` CO-RE 加载期字段偏移重定位，无需在生产节点安装编译器与内核头文件即可跨内核版本稳定运行 [[5]](https://docs.kernel.org/bpf/btf.html) [[6]](https://nakryiko.com/posts/bpf-core-reference-guide/)。可用以下命令现场核验节点就绪度：
+校验通过后，JIT 编译器将字节码直译为 `x86_64` / `arm64` 原生机器码，本文按单次简单钩子 200–500 ns 估算（量级假设，以第 3.3 节 `bpf_stats` 实测为准）；配合内核 BTF 类型元数据（`/sys/kernel/btf/vmlinux`）与 `libbpf` CO-RE 加载期字段偏移重定位，无需在生产节点安装编译器与内核头文件即可跨内核版本稳定运行 [[5]](https://docs.kernel.org/bpf/btf.html) [[6]](https://nakryiko.com/posts/bpf-core-reference-guide/)。可用以下命令现场核验节点就绪度：
 
 ```bash
 # 1. 验证内核是否暴露 vmlinux BTF 类型信息（CO-RE 免编译运行的前提）
@@ -58,7 +58,7 @@ cat /sys/kernel/security/lsm
 sudo bpftool prog show | grep -E '^( *[0-9]+:|.*type (lsm|tracepoint|kprobe|raw_tracepoint))'
 ```
 
-这里有一个极易踩坑的生产细节：即便 Ubuntu 22.04/24.04、Debian 12（内核 `≥ 5.15`）或 RHEL 9（`5.14`）默认编译了 `CONFIG_BPF_LSM=y`，`/sys/kernel/security/lsm` 的活跃列表里也不一定包含 `bpf` [[23]](https://tetragon.io/docs/concepts/tracing-policy/hooks/)。若输出中缺失 `bpf`，任何挂载到 `SEC("lsm/...")` 的阻断程序都会加载或附加失败。此时必须在 GRUB 启动参数 `GRUB_CMDLINE_LINUX` 的 `lsm=` 列表末尾追加 `,bpf`，同时保留原有的 `selinux` 或 `apparmor`（见 [SEC-11](./11-lsm-selinux-seccomp.md)），再在灰度节点滚动重启生效。
+这里有一个极易踩坑的生产细节：即便 Ubuntu 22.04/24.04、Debian 12（内核 ≥ 5.15）或 RHEL 9（5.14）默认编译了 `CONFIG_BPF_LSM=y`，`/sys/kernel/security/lsm` 的活跃列表里也不一定包含 `bpf` [[23]](https://tetragon.io/docs/concepts/tracing-policy/hooks/)。若输出中缺失 `bpf`，任何挂载到 `SEC("lsm/...")` 的阻断程序都会加载或附加失败。此时必须在 GRUB 启动参数 `GRUB_CMDLINE_LINUX` 的 `lsm=` 列表末尾追加 `,bpf`，同时保留原有的 `selinux` 或 `apparmor`（见 [SEC-11](./11-lsm-selinux-seccomp.md)），再在灰度节点滚动重启生效。
 
 ---
 
@@ -87,11 +87,11 @@ sudo bpftool prog show | grep -E '^( *[0-9]+:|.*type (lsm|tracepoint|kprobe|raw_
 
 - **`lsm/bprm_check_security`（`security_bprm_check(struct linux_binprm *bprm)`）**：内核 `getname_flags()` 与 `do_open_execat()` 已解析完软链接并锁定底层 `struct file *bprm->file` 与 `inode`，新程序指令尚未上 CPU，用户态线程 `T2` 改写原内存页完全无效 [[11]](https://docs.kernel.org/filesystems/path-lookup.html) [[12]](https://docs.kernel.org/bpf/prog_lsm.html)。
 - **`lsm/file_open`（`security_file_open(struct file *file)`）**：触发于 `dentry` 查找完成后、`fd` 交付读写前，探针直读 `file->f_inode` 或经 `bpf_d_path()` 提取规范绝对路径，规避路径穿越与软链接欺骗 [[12]](https://docs.kernel.org/bpf/prog_lsm.html)。
-- **`lsm/socket_connect`（`security_socket_connect`）**：`move_addr_to_kernel()` 已将目标 `sockaddr` 拷入内核栈，校验地址与外发 `SYN` 包 `100%` 一致。
+- **`lsm/socket_connect`（`security_socket_connect`）**：`move_addr_to_kernel()` 已将目标 `sockaddr` 拷入内核栈，校验地址与外发 `SYN` 包 100% 一致。
 
 ![LSM-BPF 在内核拷贝完成后同步阻断恶意执行](assets/12-ebpf-runtime-detection/fig-04.svg)
 
-以下最小 CO-RE `BPF_PROG_TYPE_LSM` 探针在 `bprm_check_security` 内直读内核态 `linux_binprm`，单次耗时约 `350 ns`，内联返回 `-EPERM`（`-1`）同步阻断 `memfd_create` 匿名内存无文件执行：
+以下最小 CO-RE `BPF_PROG_TYPE_LSM` 探针在 `bprm_check_security` 内直读内核态 `linux_binprm`，单次耗时约 350 ns，内联返回 `-EPERM`（-1）同步阻断 `memfd_create` 匿名内存无文件执行：
 
 ```c
 // SPDX-License-Identifier: GPL-2.0
@@ -132,7 +132,7 @@ int BPF_PROG(block_memfd_exec, struct linux_binprm *bprm, int ret)
 
 ### 2.3 异步响应的逃逸窗口 vs 内核同步内联拦截（`-EPERM` 与 `SIGKILL`）
 
-传统「内核写 `RingBuf` → 用户态 Agent 评估规则 → 调 `kill(pid, SIGKILL)`」异步链路的端到端延迟在 `0.5–15 ms`（节点高负载或 GC 时达 `50–200 ms`）。在 `3.0 GHz` CPU 上，`5 ms` 约合 $`1.5 \times 10^7`$ 个时钟周期：读取 `/proc/1/environ` 经 UDP 外发凭据仅需 `< 300 μs`，利用容器逃逸覆写宿主机 `/etc/cron.d/` 仅需 `< 50 μs`，等到用户态信号抵达时窃密与持久化早已完成。
+传统「内核写 `RingBuf` → 用户态 Agent 评估规则 → 调 `kill(pid, SIGKILL)`」异步链路的端到端延迟在 0.5–15 ms（节点高负载或 GC 时达 50–200 ms）。在 3.0 GHz CPU 上，5 ms 约合 $`1.5 \times 10^7`$ 个时钟周期：读取 `/proc/1/environ` 经 UDP 外发凭据仅需 `< 300 μs`，利用容器逃逸覆写宿主机 `/etc/cron.d/` 仅需 `< 50 μs`，等到用户态信号抵达时窃密与持久化早已完成。
 
 以 CNCF Cilium Tetragon 为代表的同步执行引擎在内核钩子内直接提供两级零窗口阻断 [[14]](https://tetragon.io/docs/concepts/) [[15]](https://tetragon.io/docs/concepts/enforcement/)：
 
@@ -141,7 +141,7 @@ int BPF_PROG(block_memfd_exec, struct linux_binprm *bprm, int ret)
 
 ## 第 3 章 · Falco 与 Tetragon 引擎分野、CPU 算力预算与 RingBuf 防丢包工程
 
-落地阶段随即面临两个工程问题：同属 CNCF 生态的 `Falco` 与 `Cilium Tetragon` 如何分工？在每秒数千万次调用的 `64` 核宿主机上，如何守住 `2.00%` CPU 预算并避免缓冲区溢出漏报？
+落地阶段随即面临两个工程问题：同属 CNCF 生态的 `Falco` 与 `Cilium Tetragon` 如何分工？在每秒数千万次调用的 64 核宿主机上，如何守住 2.00% CPU 预算并避免缓冲区溢出漏报？
 
 ### 3.1 `Falco`（`modern_ebpf`）与 `Cilium Tetragon` 的架构边界与选型准则
 
@@ -152,19 +152,19 @@ int BPF_PROG(block_memfd_exec, struct linux_binprm *bprm, int ret)
 
 ![Falco 擅长异步规则审计而 Tetragon 原生内联阻断](assets/12-ebpf-runtime-detection/fig-05.svg)
 
-生产推荐正交协同：跨云控制面日志与合规审计交由 Falco；承载公网入口、多租户容器与核心机密的宿主机防逃逸内联阻断统一交由 Tetragon 兜底。
+生产推荐正交协同：跨云控制面日志与合规审计交由 Falco；承载公网入口、多租户容器与核心机密的宿主机防逃逸内联阻断统一交由 Tetragon 备用保障。
 
 ### 3.2 宿主机 eBPF 性能预算算术：为什么避免挂载 `read` / `write`
 
 「eBPF 单次执行只需几百纳秒，所以性能损耗可以忽略不计」是线上最危险的性能误判。纳秒级耗时一旦乘以数据面系统调用的千万级每秒触发频率，就会演变为吞噬数十百分比物理核的算力灾难。
 
-设单台宿主机物理/逻辑核心数为 $`N_{\text{cores}}`$，目标挂载点在全机工作负载下的每秒触发率为 $`R_{\text{ev}}`$（单位：`events/s`）。设单个 eBPF 钩子包含上下文保存、BTF 指针链读取、BPF Map 哈希查找及可选 `RingBuf` 提交在内的平均驻留耗时为 $`t_{\text{hook}}`$（单位：`ns`）。则安全探针消耗的等效物理核数 $`C_{\text{ebpf}}`$、整机 CPU 占比 $`U_{\text{node}}`$，以及在严守宿主机 `2.00%`（`2%`）安全算力预算红线下允许的最大事件吞吐上限 $`R_{\max(2\%)}`$ 满足：
+设单台宿主机物理/逻辑核心数为 $`N_{\text{cores}}`$，目标挂载点在全机工作负载下的每秒触发率为 $`R_{\text{ev}}`$（单位：`events/s`）。设单个 eBPF 钩子包含上下文保存、BTF 指针链读取、BPF Map 哈希查找及可选 `RingBuf` 提交在内的平均驻留耗时为 $`t_{\text{hook}}`$（单位：`ns`）。则安全探针消耗的等效物理核数 $`C_{\text{ebpf}}`$、整机 CPU 占比 $`U_{\text{node}}`$，以及在严守宿主机 2.00%（2%）安全算力预算红线下允许的最大事件吞吐上限 $`R_{\max(2\%)}`$ 满足：
 
 $$
 C_{\text{ebpf}} = \frac{R_{\text{ev}} \times t_{\text{hook}}}{10^9}, \qquad U_{\text{node}} = \frac{C_{\text{ebpf}}}{N_{\text{cores}}} \times 100\%, \qquad R_{\max(2\%)} = \frac{0.02 \times N_{\text{cores}} \times 10^9}{t_{\text{hook}}}
 $$
 
-我们直接调用仓库内的复算脚本 `tools/arith.py ebpf_budget`，针对一台标准生产 `64` 核容器宿主机（混部高并发网关、Redis 与微服务，钩子均值取 $`t_{\text{hook}} = 350\text{ ns}`$），按假设事件率估算四档挂载策略的算力开销（各档事件率与 `350 ns` 均为示例假设，不是实测）：
+我们直接调用仓库内的复算脚本 `tools/arith.py ebpf_budget`，针对一台标准生产 64 核容器宿主机（混部高并发网关、Redis 与微服务，钩子均值取 $`t_{\text{hook}} = 350\text{ ns}`$），按假设事件率估算四档挂载策略的算力开销（各档事件率与 350 ns 均为示例假设，不是实测）：
 
 ```bash
 # 档位 1：错误地全量挂载数据面 read/write/sendto/recvfrom（全机 33M/s = 33,000,000 events/s）
@@ -186,8 +186,8 @@ python3 tools/arith.py ebpf_budget 180000 350 64
 
 ![无差别挂钩读写系统调用会烧穿 18.05% 节点算力](assets/12-ebpf-runtime-detection/fig-06.svg)
 
-1. **`64` 核、`350 ns` 下 `2.00%` 预算的频率上限为 `3,657,143 events/s`**：全量挂载 `read`/`write`（`33M/s` = `33,000,000 events/s`）会消耗 `11.55` 核（`18.05%` CPU）；全量 `openat`/`stat`（`12M/s` = `12,000,000 events/s`）亦占用 `4.20` 核（`6.56%` CPU），推高在线服务尾延迟。
-2. **只挂控制面状态变迁，并在内核 BPF Map 预过滤**：仅挂载 `execve`、`connect`、`file_open` 控制面事件（`2M/s` = `2,000,000 events/s`，`0.70` 核 / `1.09%` CPU）。再用内核哈希表按 Inode / CIDR 忽略 `90%+` 良性访问，将入队量压至 `≤ 180,000/s`（`180k/s`），内核钩子开销估算仅 `0.06` 核（`0.10%` CPU）。`0.10%`～`1.09%` 是第 4、3 两档内核钩子开销的估算，不含用户态守护进程，实际总损耗需按第 3.3 节实测核对。
+1. **64 核、350 ns 下 2.00% 预算的频率上限为 `3,657,143 events/s`**：全量挂载 `read`/`write`（`33M/s` = `33,000,000 events/s`）会消耗 11.55 核（18.05% CPU）；全量 `openat`/`stat`（`12M/s` = `12,000,000 events/s`）亦占用 4.20 核（6.56% CPU），推高在线服务尾延迟。
+2. **只挂控制面状态变迁，并在内核 BPF Map 预过滤**：仅挂载 `execve`、`connect`、`file_open` 控制面事件（`2M/s` = `2,000,000 events/s`，0.70 核 / 1.09% CPU）。再用内核哈希表按 Inode / CIDR 忽略 `90%+` 良性访问，将入队量压至 `≤ 180,000/s`（`180k/s`），内核钩子开销估算仅 0.06 核（0.10% CPU）。0.10%～1.09% 是第 4、3 两档内核钩子开销的估算，不含用户态守护进程，实际总损耗需按第 3.3 节实测核对。
 
 ### 3.3 `BPF RingBuf` 环形缓冲容量规划与内核指令级实测剖析
 
@@ -195,7 +195,7 @@ python3 tools/arith.py ebpf_budget 180000 350 64
 
 ![内核态提前过滤把环形缓冲吞吐压降两个数量级](assets/12-ebpf-runtime-detection/fig-07.svg)
 
-共享 `BPF RingBuf` 的容量需按突发事件量核定（内核要求为 2 的幂，本文示例取 `16–64 MiB`），并将 `ringbuf_lost == 0` 设为硬告警：Falco 的 `falcosecurity_scap_n_drops_buffer_total` 与 Tetragon 的 `tetragon_observer_ringbuf_events_lost_total` 增量均应为 0 [[17]](https://docs.kernel.org/bpf/ringbuf.html) [[19]](https://falco.org/docs/metrics/)。排查探针耗时可短暂开启 `bpf_stats_enabled` 采样 `10 s` 后立即归 `0` [[22]](https://bpftool.dev/)：
+共享 `BPF RingBuf` 的容量需按突发事件量核定（内核要求为 2 的幂，本文示例取 16–64 MiB），并将 `ringbuf_lost == 0` 设为硬告警：Falco 的 `falcosecurity_scap_n_drops_buffer_total` 与 Tetragon 的 `tetragon_observer_ringbuf_events_lost_total` 增量均应为 0 [[17]](https://docs.kernel.org/bpf/ringbuf.html) [[19]](https://falco.org/docs/metrics/)。排查探针耗时可短暂开启 `bpf_stats_enabled` 采样 10 s 后立即归 0 [[22]](https://bpftool.dev/)：
 
 ```bash
 # 1. 临时开启内核级 BPF 运行耗时与触发次数统计，静默采样 10 s 后立即复位关闭
@@ -211,7 +211,7 @@ sudo sysctl -w kernel.bpf_stats_enabled=0
 sudo bpftool prog profile id 412 duration 5 cycles instructions llc_misses
 ```
 
-若 `avg_ns` 明显超过 `800 ns` 或单程序每秒 `runs` 突破百万级，即可当场定位到未做前置过滤的罪魁探针并针对性裁剪选择器。
+若 `avg_ns` 明显超过 800 ns 或单程序每秒 `runs` 突破百万级，即可当场定位到未做前置过滤的罪魁探针并针对性裁剪选择器。
 
 ---
 
@@ -221,11 +221,11 @@ sudo bpftool prog profile id 412 duration 5 cycles instructions llc_misses
 
 这并非规则编写者不够努力，背后是一条概率论约束：入侵检测中的贝叶斯基率谬误（The Base-Rate Fallacy）。
 
-### 4.1 Axelsson 基率定律复算：为什么「准确率 `99.9%`」的规则只有 `0.10%` 精确率
+### 4.1 Axelsson 基率定律复算：为什么「准确率 99.9%」的规则只有 0.10% 精确率
 
 1999 年，Stefan Axelsson 在 RAID 研讨会（后发表于 ACM TISSEC）发表了奠定现代入侵检测度量体系的经典论文，首次用条件概率证明：在超大规模正常系统行为与极低频真实攻击的极端不对称分布下，决定告警系统成败的主导变量首先是假阳性误报率（`FPR`）的数量级，而不只是检出率（`TPR`）[[20]](https://dl.acm.org/doi/10.1145/357830.357849)。2010 年 Robin Sommer 与 Vern Paxson 在 IEEE S&P 进一步指出，这也是脱离确定性上下文的黑盒机器学习异常检测在生产安全运营中屡屡受挫的根本原因 [[21]](https://ieeexplore.ieee.org/document/5504793)。
 
-设生产集群每日经内核预过滤后进入规则评估的事件总数为 $`N`$（中等规模集群典型值 $`N = 10^8`$，即 `1 亿次/天`），其中真正属于恶意攻击行为的先验基率（Base Rate）为 $`p = P(\text{Attack})`$（典型值 $`p = 10^{-6}`$，即每百万次敏感调用中含 `1` 次真实攻击步骤）。设检测规则的真阳性率（灵敏度）为 $`\text{TPR} = P(\text{Alert} \mid \text{Attack})`$，单事件假阳性率（误报率）为 $`\text{FPR} = P(\text{Alert} \mid \text{Benign})`$。则每日真阳性告警数 $`\text{TP}`$、每日假阳性误报数 $`\text{FP}`$，以及告警精确率（Positive Predictive Value，`PPV`，即收到告警时其确为攻击的概率）服从贝叶斯公式：
+设生产集群每日经内核预过滤后进入规则评估的事件总数为 $`N`$（中等规模集群典型值 $`N = 10^8`$，即 `1 亿次/天`），其中真正属于恶意攻击行为的先验基率（Base Rate）为 $`p = P(\text{Attack})`$（典型值 $`p = 10^{-6}`$，即每百万次敏感调用中含 1 次真实攻击步骤）。设检测规则的真阳性率（灵敏度）为 $`\text{TPR} = P(\text{Alert} \mid \text{Attack})`$，单事件假阳性率（误报率）为 $`\text{FPR} = P(\text{Alert} \mid \text{Benign})`$。则每日真阳性告警数 $`\text{TP}`$、每日假阳性误报数 $`\text{FP}`$，以及告警精确率（Positive Predictive Value，`PPV`，即收到告警时其确为攻击的概率）服从贝叶斯公式：
 
 $$
 \text{TP} = N \cdot p \cdot \text{TPR}, \qquad \text{FP} = N \cdot (1 - p) \cdot \text{FPR}, \qquad \text{PPV} = \frac{\text{TP}}{\text{TP} + \text{FP}} = \frac{p \cdot \text{TPR}}{p \cdot \text{TPR} + (1 - p) \cdot \text{FPR}}
@@ -257,9 +257,9 @@ python3 tools/arith.py base_rate 1e-6 0.99 1e-7 1e8
 
 ![低基率下千分之一误报使告警精确率跌至 0.10%](assets/12-ebpf-runtime-detection/fig-08.svg)
 
-直视场景 A 的数字：一条在实验室测试集上取得 `TPR = 99.9%`、`FPR = 0.1%`（俗称「准确率 `99.9%`」）的规则，放到日均 $`10^8`$ 事件、基率 $`10^{-6}`$ 的生产集群中，每天抓获 `99.9` 条真实攻击动作的同时，会轰出整整 `99,999.9` 条假阳性误报，告警精确率 `PPV` 仅有 `0.10%`（精确值为 `0.0998% < 0.1%`）。换算到值班体感上，SRE 每点开 `1,000` 条告警工单，里面有 `999` 条是误报，只有 `1` 条是真攻击；哪怕把 `FPR` 压低十倍到 `0.01%`（$`10^{-4}`$），每天仍有 `10,000.0` 条误报，`PPV = 0.98%` 依然不足百分之一。
+直视场景 A 的数字：一条在实验室测试集上取得 `TPR = 99.9%`、`FPR = 0.1%`（俗称「准确率 99.9%」）的规则，放到日均 $`10^8`$ 事件、基率 $`10^{-6}`$ 的生产集群中，每天抓获 99.9 条真实攻击动作的同时，会轰出整整 99,999.9 条假阳性误报，告警精确率 `PPV` 仅有 0.10%（精确值为 `0.0998% < 0.1%`）。换算到值班主观感受上，SRE 每点开 1,000 条告警工单，里面有 999 条是误报，只有 1 条是真攻击；哪怕把 `FPR` 压低十倍到 0.01%（$`10^{-4}`$），每天仍有 10,000.0 条误报，`PPV = 0.98%` 依然不足百分之一。
 
-贝叶斯分母中的 $`(1 - p) \cdot \text{FPR} \approx \text{FPR}`$ 揭示了破局方向：只要单事件 `FPR` 大于攻击先验基率 $`p`$（$`10^{-6}`$），假阳性就会在数量上压倒真阳性。只有将规则的综合 `FPR` 压进 $`10^{-6}`$ 甚至 $`10^{-7}`$ 量级，`PPV` 才会跨越 `49.75%` 直抵 `90.83%`（每天仅 `10.0` 条误报），具备页面寻呼（Page）甚至自动同步阻断的工程资格。
+贝叶斯分母中的 $`(1 - p) \cdot \text{FPR} \approx \text{FPR}`$ 揭示了破局方向：只要单事件 `FPR` 大于攻击先验基率 $`p`$（$`10^{-6}`$），假阳性就会在数量上压倒真阳性。只有将规则的综合 `FPR` 压进 $`10^{-6}`$ 甚至 $`10^{-7}`$ 量级，`PPV` 才会跨越 49.75% 直抵 90.83%（每天仅 10.0 条误报），具备页面寻呼（Page）甚至自动同步阻断的工程资格。
 
 ### 4.2 用进程祖先谱系树（Process Ancestry Tree）与正交特征交集把 `FPR` 压降四个数量级
 
@@ -273,7 +273,7 @@ python3 tools/arith.py base_rate 1e-6 0.99 1e-7 1e8
 
 ## 第 5 章 · `TracingPolicy` 四阶段金丝雀灰度与防业务误杀熔断机制
 
-当安全规则从「异步发告警日志」升级为「内核 LSM-BPF 内联返回 `-EPERM` 或同步 `SIGKILL`」时，安全策略本身就变成了与生产核心代码同等级的高危变更。一条漏掉某款监控 Sidecar 或热更新脚本的 `Sigkill` 策略，如果直接全集群一键下发，会在 `1 s` 内杀掉全网数千个在线业务 Pod 的主进程，造成人为自我拒绝服务（Self-DoS）事故。
+当安全规则从「异步发告警日志」升级为「内核 LSM-BPF 内联返回 `-EPERM` 或同步 `SIGKILL`」时，安全策略本身就变成了与生产核心代码同等级的高危变更。一条漏掉某款监控 Sidecar 或热更新脚本的 `Sigkill` 策略，如果直接全集群一键下发，会在 1 s 内杀掉全网数千个在线业务 Pod 的主进程，造成人为自我拒绝服务（Self-DoS）事故。
 
 因此，任何带有阻断动作（`Override` / `Sigkill`）的运行时策略，需遵循与软件发布同构的进程树基线收敛与四阶段灰度防自锁流程（下文的档位与时长是本文的工程建议）[[15]](https://tetragon.io/docs/concepts/enforcement/)。
 
@@ -347,37 +347,37 @@ spec:
 
 将上图流程落地为不可跳步的变更流水线：
 
-1. **纯审计采集 `7 d` 基线**：首次下发仅保留 `action: Post`，覆盖至少 `7 d` 完整业务周期，自动收敛合法二进制与父子进程谱系树。
+1. **纯审计采集 7 d 基线**：首次下发仅保留 `action: Post`，覆盖至少 7 d 完整业务周期，自动收敛合法二进制与父子进程谱系树。
 2. **剥离良性运维流**：推动健康检查改用静态 HTTP/gRPC 探针；确需保留的运维工具（见 [SEC-13](./13-bastion-ssh-audit.md)）按绝对路径与镜像摘要显式豁免。
-3. **影子告警验 `PPV`**：试跑 `48 h` 核算单事件误报率 `FPR ≤ 10^-6`、精确率 `PPV ≥ 49.75%`，且目标服务预期误杀数 `== 0`。
-4. **按标签 `1%→10%→100%` 放量**：通过 `podSelector` 按 `1%→10%→100%` 递增开启阻断，每档观察 `24 h`，核对 HTTP `5xx` 与容器重启率零偏离。
-5. **异常秒级熔断摘除**：一旦 eBPF `CPU > 2.00%`、`ringbuf_lost > 0` 或发生 `1 次` 业务误阻断，在 `< 10 s` 内删除对应 `TracingPolicyNamespaced`（钩子原子卸载无需重启 Pod）退回纯审计态 [[15]](https://tetragon.io/docs/concepts/enforcement/)。
+3. **影子告警验 `PPV`**：试跑 48 h 核算单事件误报率 `FPR ≤ 10^-6`、精确率 `PPV ≥ 49.75%`，且目标服务预期误杀数 `== 0`。
+4. **按标签 `1%→10%→100%` 放量**：通过 `podSelector` 按 `1%→10%→100%` 递增开启阻断，每档观察 24 h，核对 HTTP `5xx` 与容器重启率零偏离。
+5. **异常秒级熔断摘除**：一旦 eBPF `CPU > 2.00%`、`ringbuf_lost > 0` 或发生 1 次 业务误阻断，在 < 10 s 内删除对应 `TracingPolicyNamespaced`（钩子原子卸载无需重启 Pod）退回纯审计态 [[15]](https://tetragon.io/docs/concepts/enforcement/)。
 
 ---
 
 ## 第 6 章 · Runbook：eBPF 运行时入侵检测、LSM-BPF 阻断与降噪加固排障清单
 
-部署主机 eBPF 安全探针、评审高危内联阻断策略或排查宿主机软中断/CPU 突增与漏报时，逐项核对以下 12 条量化门禁：
+部署主机 eBPF 安全探针、评审高危内联阻断策略或排查宿主机软中断/CPU 突增与漏报时，逐项核对以下 12 条量化校验：
 
 - [ ] **清零第三方裸内核模块（LKM）安全驱动**：在全集群宿主机执行 `lsmod | grep -E 'falco|sysdig|datto|edr_kmod'`；判定阈值：非内核上游主线的第三方安全 `.ko` 模块数量 `= 0`；存量 LKM 探针限期迁移至 CO-RE eBPF 模式，消除升级断链与 `Ring 0` 越界 Panic 隐患。
-- [ ] **宿主机 BTF 元数据与 LSM-BPF 启动链激活核验**：巡检节点 `test -s /sys/kernel/btf/vmlinux && grep -qw bpf /sys/kernel/security/lsm && echo OK`。判定阈值：生产节点 `100%` 输出 `OK` 且内核版本 `≥ 5.15` LTS；缺失 `bpf` 的镜像在 `GRUB_CMDLINE_LINUX` 的 `lsm=` 列表末尾追加 `,bpf` 并滚动重建节点池。
-- [ ] **高对抗策略挂载面防 TOCTOU 审计**：导出全部阻断或高危告警策略，执行 `kubectl get tracingpolicies,tracingpoliciesnamespaced -A -o yaml | grep -E 'hook:|tracepoint'`。判定阈值：防逃逸与内联阻断策略 `100%` 挂于 `lsmhooks`（如 `bprm_check_security`、`file_open`、`socket_connect`）或内核拷贝完成后的内部函数，不依赖 `sys_enter_*` 用户态指针做放行白名单。
+- [ ] **宿主机 BTF 元数据与 LSM-BPF 启动链激活核验**：巡检节点 `test -s /sys/kernel/btf/vmlinux && grep -qw bpf /sys/kernel/security/lsm && echo OK`。判定阈值：生产节点 100% 输出 `OK` 且内核版本 ≥ 5.15 LTS；缺失 `bpf` 的镜像在 `GRUB_CMDLINE_LINUX` 的 `lsm=` 列表末尾追加 `,bpf` 并滚动重建节点池。
+- [ ] **高对抗策略挂载面防 TOCTOU 审计**：导出全部阻断或高危告警策略，执行 `kubectl get tracingpolicies,tracingpoliciesnamespaced -A -o yaml | grep -E 'hook:|tracepoint'`。判定阈值：防逃逸与内联阻断策略 100% 挂于 `lsmhooks`（如 `bprm_check_security`、`file_open`、`socket_connect`）或内核拷贝完成后的内部函数，不依赖 `sys_enter_*` 用户态指针做放行白名单。
 - [ ] **高频数据面系统调用挂载禁令检查**：用 `sudo bpftool link show` 与 `sudo bpftool prog show` 审计已挂载函数名。判定阈值：挂载在 `sys_read`、`sys_write`、`vfs_read`、`vfs_write`、`epoll_wait`、`futex` 上的常驻安全探针数量 `= 0`；发现违规高频钩子立即摘除，改挂打开/建连控制面事件。
-- [ ] **宿主机 eBPF 算力预算复算与 `bpftool` 实测门禁**：按节点峰值事件率运行 `python3 tools/arith.py ebpf_budget <events_s> <avg_ns> <cores>`，并在高峰期开启 `sudo sysctl -w kernel.bpf_stats_enabled=1` 采样 `10 s` 后关闭。判定阈值：全机安全 BPF 程序总开销 `< 2.00%` 节点 CPU（目标 `< 1.09%`），单次钩子均值 `< 800 ns`，采样结束后确认 `kernel.bpf_stats_enabled == 0`。
-- [ ] **共享内存 `BPF RingBuf` 零溢出丢包监控**：采集 Prometheus 指标 `rate(tetragon_observer_ringbuf_events_lost_total[5m])` 与 `rate(falcosecurity_scap_n_drops_buffer_total[5m])`。判定阈值：稳态与发版高峰期丢包速率严格 `== 0`；若大于 `0`，先下推内核 BPF Map 过滤条件削减入队量（目标 `≤ 180,000 events/s`），再将 RingBuf 容量上调至 `32–64 MiB`。
+- [ ] **宿主机 eBPF 算力预算复算与 `bpftool` 实测校验机制**：按节点峰值事件率运行 `python3 tools/arith.py ebpf_budget <events_s> <avg_ns> <cores>`，并在高峰期开启 `sudo sysctl -w kernel.bpf_stats_enabled=1` 采样 10 s 后关闭。判定阈值：全机安全 BPF 程序总开销 < 2.00% 节点 CPU（目标 < 1.09%），单次钩子均值 `< 800 ns`，采样结束后确认 `kernel.bpf_stats_enabled == 0`。
+- [ ] **共享内存 `BPF RingBuf` 零溢出丢包监控**：采集 Prometheus 指标 `rate(tetragon_observer_ringbuf_events_lost_total[5m])` 与 `rate(falcosecurity_scap_n_drops_buffer_total[5m])`。判定阈值：稳态与发版高峰期丢包速率严格 `== 0`；若大于 0，先下推内核 BPF Map 过滤条件削减入队量（目标 `≤ 180,000 events/s`），再将 RingBuf 容量上调至 32–64 MiB。
 - [ ] **守护进程用户态资源硬限额（cgroup 隔离）配置**：检查 Kubernetes DaemonSet `tetragon` 与 `falco` 的容器 `resources.limits` 及宿主机进程优先级。判定阈值：配置明确的 CPU/Memory `limits`（单机 `CPU ≤ 2 cores`、`Memory ≤ 1.5 GiB`）且不赋予 `system-node-critical` 抢占核心 kubelet 资源，避免用户态 Agent 异常拖垮控制面。
-- [ ] **实时攻击验证与无文件执行（`memfd`）红队演练**：在隔离预发命名空间运行双线程并发修改 `execve` 路径及 `memfd_create` 内存执行 `/bin/echo` 的无害测试，用 `tetra getevents -o compact --namespace staging-test` 观测。判定阈值：LSM-BPF `100%` 捕获真实内核路径并以 `-EPERM` 原地阻断内存匿名 ELF 执行，响应逃逸指令数 `= 0`。
+- [ ] **实时攻击验证与无文件执行（`memfd`）红队演练**：在隔离预发命名空间运行双线程并发修改 `execve` 路径及 `memfd_create` 内存执行 `/bin/echo` 的无害测试，用 `tetra getevents -o compact --namespace staging-test` 观测。判定阈值：LSM-BPF 100% 捕获真实内核路径并以 `-EPERM` 原地阻断内存匿名 ELF 执行，响应逃逸指令数 `= 0`。
 - [ ] **告警规则贝叶斯精确率（`PPV`）上线准入核算**：新告警接入值班寻呼（Pager）前运行 `python3 tools/arith.py base_rate <先验基率> <TPR> <实测FPR> <日事件数>`。判定阈值：实测 `FPR ≤ 10^-6`、`PPV ≥ 49.75%`（自动阻断规则要求 `FPR ≤ 10^-7`、`PPV ≥ 90.83%`）；未达标规则一律降级为仅入湖供事后威胁狩猎，不直推值班手机。
 - [ ] **阻断策略命名空间作用域与宿主守护进程豁免核查**：扫描集群级 `TracingPolicy`（非 Namespaced）内包含 `Sigkill` 或 `Override` 的条目。判定阈值：无 `podSelector`/`namespaceSelector` 限制的全局 `Sigkill` 策略数 `= 0`，且宿主机 `systemd`（PID 1）、`kubelet`、`containerd`、`sshd` 具备明确防误杀保护。
-- [ ] **四阶段金丝雀灰度烘烤周期审计**：核查 CI/CD 安全策略仓库变更记录。判定阈值：每条新增阻断策略具备 `≥ 7 d` 纯 `Post` 审计基线记录，并按 `1%→10%→100%` 分至少三批灰度推进（每批间隔 `≥ 24 h`），零跳步直推全量记录。
-- [ ] **`10 s` 紧急熔断摘除开关（Kill-Switch）季度实战演练**：每季度在预发集群模拟一次 `TracingPolicy` 误阻断业务调用故障，执行 `kubectl delete tracingpolicynamespaced <name> -n <ns>` 并通过 `tetra status` 核验卸载延迟。判定阈值：从发出摘除指令到业务接口 `100%` 恢复正常耗时 `< 10 s`，且无需重启任何业务 Pod。
+- [ ] **四阶段金丝雀灰度烘烤周期审计**：核查 CI/CD 安全策略仓库变更记录。判定阈值：每条新增阻断策略具备 `≥ 7 d` 纯 `Post` 审计基线记录，并按 `1%→10%→100%` 分至少三批灰度推进（每批间隔 ≥ 24 h），零跳步直推全量记录。
+- [ ] **10 s 紧急熔断摘除开关（Kill-Switch）季度实战演练**：每季度在预发集群模拟一次 `TracingPolicy` 误阻断业务调用故障，执行 `kubectl delete tracingpolicynamespaced <name> -n <ns>` 并通过 `tetra status` 核验卸载延迟。判定阈值：从发出摘除指令到业务接口 100% 恢复正常耗时 < 10 s，且无需重启任何业务 Pod。
 
 ---
 
 ## 延伸阅读
 
 - 若需梳理容器启动前如何通过 User Namespace、Capabilities 最小化与 `no_new_privs` 收缩内核攻击面，以及 SELinux 标签与 Seccomp-BPF 静态系统调用白名单如何与本文的动态 LSM-BPF 构成纵深互补，回看 [SEC-10｜Linux 权限模型与最小特权](./10-linux-dac-capabilities.md) 与上一篇 [SEC-11｜强制访问控制与系统调用过滤](./11-lsm-selinux-seccomp.md)。
-- 宿主机运维人员的合法 SSH 登录、JIT 临时提权如何与恶意横向移动区分，以及 Tetragon/Falco 产出的高价值入侵取证事件如何写入防篡改 WORM 存储以防攻击者擦除痕迹，紧接着读下一篇 [SEC-13｜生产运维访问与不可篡改审计](./13-bastion-ssh-audit.md)；集群准入层对 `TracingPolicy` 与特权 DaemonSet 的门禁校验见 [SEC-14｜Kubernetes 控制面安全加固](./14-k8s-controlplane-security.md) 与 [SEC-15｜准入控制与防死锁设计](./15-admission-webhook-resilience.md)。
+- 宿主机运维人员的合法 SSH 登录、JIT 临时提权如何与恶意横向移动区分，以及 Tetragon/Falco 产出的高价值入侵取证事件如何写入防篡改 WORM 存储以防攻击者擦除痕迹，紧接着读下一篇 [SEC-13｜生产运维访问与不可篡改审计](./13-bastion-ssh-audit.md)；集群准入层对 `TracingPolicy` 与特权 DaemonSet 的校验机制见 [SEC-14｜Kubernetes 控制面安全加固](./14-k8s-controlplane-security.md) 与 [SEC-15｜准入控制与防死锁设计](./15-admission-webhook-resilience.md)。
 - 关于 Linux CFS/EEVDF 调度器、内核页表与虚拟化层的通用性能剖析方法，可交叉参阅兄弟卷 [`SRE-System`](https://zyaochen.github.io/sre-system/)；本篇 `ebpf_budget` 与 `base_rate` 两组核心算术公式的参数表与脚本源码详见 [SEC-22｜安全工程算术速查](./22-security-arithmetic.md) 第 4 章，主机失陷应急止血流程汇总于 [SEC-21｜安全与韧性 Runbook 总表](./21-security-runbook-index.md)。
 
 ## 参考文献

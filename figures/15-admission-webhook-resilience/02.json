@@ -1,6 +1,6 @@
 {
   "type": "bars",
-  "title": "默认 10 s 超时在 50 QPS 下打穿 200 并发池上限",
+  "title": "默认 10 s 超时在 50 QPS 下压垮 200 并发池上限",
   "subtitle": "单下游 Webhook 黑洞挂死时 API Server 积压挂起请求数对比（50 QPS 准入写流量算例）",
   "source": "来源：tools/arith.py webhook_avail 4 0.999 {10,5,3,2} 50 200 复算结果",
   "unit": " 挂起请求",

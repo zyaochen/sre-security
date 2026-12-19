@@ -20,7 +20,7 @@
 <text x="980" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">300 s 临时扩至 3,600 s</text>
 <polyline points="780,228.5 860,228.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="860" y="199" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
-<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">全抖动退避 + 单飞合并</text>
+<text x="980" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">全抖动退避 + 请求合并</text>
 <text x="980" y="243.7" font-size="12" fill="#646A73" text-anchor="middle">60 s 窗口压至 67 QPS</text>
 <polyline points="380,335 460,335" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="460" y="305.5" width="240" height="59" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="node"/>

@@ -51,7 +51,7 @@
         {
           "id": "lost_metric",
           "title": "溢出丢包监控",
-          "sub": "ringbuf_lost == 0 硬门禁",
+          "sub": "ringbuf_lost == 0 强制校验",
           "tone": "contrast"
         }
       ]

@@ -3,7 +3,7 @@
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四层权限收敛漏斗将工作负载暴露动作数压降 95.6%</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从组织级硬上限、委托边界、90 d 访问遥测裁剪到按需 JIT 临时授权的纵深收敛体系</text>
 <rect x="40" y="128" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
-<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">组织硬护栏</text>
+<text x="60" y="168.8" font-size="18" fill="#245BDB" font-weight="bold">组织硬性保护</text>
 <text x="60" y="190.2" font-size="12" fill="#646A73">SCP · 0 例外上限</text>
 <rect x="217.6" y="144" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
 <text x="446.2" y="167" font-size="14" fill="#1F2329" text-anchor="middle">封禁根账号凭证</text>

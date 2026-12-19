@@ -1,17 +1,17 @@
 # SEC-04｜密码与证书｜全自动证书生命周期：ACME/cert-manager 续期水线、双证书平滑轮换、时钟偏置与过期事故复盘
 
-> 公信 TLS 证书有效期正分步压紧至 `47` 天，手工续签、静态文件挂载与单 CA 依赖随时可能引发全站断流。生产事故往往不在密码算法本身，而出在续期水线无余量、`Secret` 更新后进程内存仍握旧证、CA 换根未推齐双根包或新证 `notBefore` 撞上时钟慢偏。
+> 公信 TLS 证书有效期正分步压紧至 47 天，手工续签、静态文件挂载与单 CA 依赖随时可能引发全站断流。生产事故往往不在密码算法本身，而出在续期水线无余量、`Secret` 更新后进程内存仍握旧证、CA 换根未推齐双根包或新证 `notBefore` 撞上时钟慢偏。
 >
 > 本文覆盖 ACME 三类挑战与 CNAME 最小权限委派、`cert-manager` 三分之二寿命续期算术、Let's Encrypt 限流防自锁、内存零停机热载、双根四阶段轮换与时钟偏置防护，并复盘五起公开证书过期故障。文中公开规范与事故数据核对于 2026 年 12 月。
 
 ## 核心结论
 
-证书过期是生产网反复重演的 P0 故障成因：密码学原语完好无损，单个 X.509 字段 `notAfter` 越界 `1 s`，就会切断数千万终端的 TLS 握手。把根因归结为漏看告警邮件并试图拉长有效期，只会让轮换路径腐化更隐蔽。可靠的工程解是把续期、落盘、进程内存热加载与黑盒探针做成高频自愈控制环。
+证书过期是生产网反复重演的 P0 故障成因：密码学原语完好无损，单个 X.509 字段 `notAfter` 越界 1 s，就会切断数千万终端的 TLS 握手。把根因归结为漏看告警邮件并试图拉长有效期，只会让轮换路径腐化更隐蔽。可靠的工程解是把续期、落盘、进程内存热加载与黑盒探针做成高频自愈控制环。
 
-1. **短周期证书已成硬约束，手工续签在数学上难以维持**：CA/Browser Forum Ballot SC-081v3 锁定了公信叶证书缩减时间表：`2026-03` 降至 `200` 天（`4,800 h`），`2027-03` 降至 `100` 天（`2,400 h`），`2029-03` 收紧至 `47` 天（`1,128 h`），域名控制权验证（DCV）复用期压至 `10` 天。Let's Encrypt 另推出免除 OCSP/CRL 的 `160 h` 短期证。在 `47` 天周期与 `2/3` 寿命续期规则下，单证每年约轮换 `12` 次，靠工单与日历提醒极易断流。
-2. **续期水线须预留 `1/3` 寿命对齐重试预算，防范崩溃循环触发 CA 限流**：经 `tools/arith.py cert_window` 复算，`90` 天（`2,160 h`）证在第 `1,440.0 h` 续期，扣除 `5 min` 偏置后有 `719.92 h` 余量（容忍 `119` 次 `6 h` 重试）。`47` 天（`1,128 h`）证降至 `375.92 h`（`62` 次重试），`160 h` 短期证仅剩 `53.25 h`（`8` 次重试）。无状态容器若崩溃重启并反复向 Let's Encrypt 申请同域名证书，触发每 `168 h`（`7` 天）同域名集限签 `5` 张配额后将直接自锁。
+1. **短周期证书已成硬约束，手工续签在数学上难以维持**：CA/Browser Forum Ballot SC-081v3 锁定了公信叶证书缩减时间表：2026-03 降至 200 天（4,800 h），2027-03 降至 100 天（2,400 h），2029-03 收紧至 47 天（1,128 h），域名控制权验证（DCV）复用期压至 10 天。Let's Encrypt 另推出免除 OCSP/CRL 的 160 h 短期证。在 47 天周期与 2/3 寿命续期规则下，单证每年约轮换 12 次，靠工单与日历提醒极易断流。
+2. **续期水线须预留 1/3 寿命对齐重试预算，防范崩溃循环触发 CA 限流**：经 `tools/arith.py cert_window` 复算，90 天（2,160 h）证在第 1,440.0 h 续期，扣除 5 min 偏置后有 719.92 h 余量（容忍 119 次 6 h 重试）。47 天（1,128 h）证降至 375.92 h（62 次重试），160 h 短期证仅剩 53.25 h（8 次重试）。无状态容器若崩溃重启并反复向 Let's Encrypt 申请同域名证书，触发每 168 h（7 天）同域名集限签 5 张配额后将直接自锁。
 3. **「Secret 已更新」不等于「端口已生效」，盘新内存旧是头号静默隐患**：Kubernetes 更新 `Secret` 后，kubelet 在同步周期与缓存传播延迟内原子切换 `..data` 符号链接，但不会通知进程重读内存。`subPath` 单文件挂载连磁盘 inode 都不更新；缺 `SIGHUP` 的 Nginx 与启动时一次性读入堆内存 `SSLContext` 的 Java/Go 服务，都会握着旧证直到 `notAfter`。免重启正道是 Envoy SDS（Secret Discovery Service）或回调函数原子换指针。
-4. **CA 换根与秒级热推须守住时间边界：先推双根包，再回拨 `5 min` 签发**：CA 轮换按四步推进：推 `Old + New` 双根并达成 `100%` 覆盖，切 `New CA` 签发，等存量旧叶证（如 `30` 天 TTL）自然排空，最后摘除 `Old Root`。同时 CA 应将 `notBefore` 回拨 `-5 min`（`-300 s`），配合节点 `chrony` 将时钟偏移压在 `< 50 ms`，防止新证 `2 s` 热推上线时撞上慢钟客户端报 `CERT_NOT_YET_VALID`。
+4. **CA 换根与秒级热推须守住时间边界：先推双根包，再回拨 5 min 签发**：CA 轮换按四步推进：推 `Old + New` 双根并达成 100% 覆盖，切 `New CA` 签发，等存量旧叶证（如 30 天 TTL）自然排空，最后摘除 `Old Root`。同时 CA 应将 `notBefore` 回拨 -5 min（-300 s），配合节点 `chrony` 将时钟偏移压在 < 50 ms，防止新证 2 s 热推上线时撞上慢钟客户端报 `CERT_NOT_YET_VALID`。
 
 围绕「锚信任根与身份」与「保检测响应与防自锁」两个维度，本文依次拆解签发、续期、热载与换根各环节的量化边界。
 
@@ -19,7 +19,7 @@
 
 ## 第 1 章 · 从 825 天到 47 天：为什么长周期手工证书必然引发全局断流
 
-一年只换一次的证书，线上危险度远高于每天自动轮换上百次的短期证。当证书有效期长达 `1`–`2` 年时，最初配置网关、拼接证书链与申请 DNS 权限的工程师往往早已转岗，私钥散落在跳板机目录或手工创建的 `Secret` 中，连网关加载的是单张 `cert.pem` 还是完整 `fullchain.pem` 都无人敢动。等到 `notAfter` 归零告警响起时仓促重签，极易漏配中间证、贴错私钥或漏刷边缘节点。
+一年只换一次的证书，线上危险度远高于每天自动轮换上百次的短期证。当证书有效期长达 1–2 年时，最初配置网关、拼接证书链与申请 DNS 权限的工程师往往早已转岗，私钥散落在跳板机目录或手工创建的 `Secret` 中，连网关加载的是单张 `cert.pem` 还是完整 `fullchain.pem` 都无人敢动。等到 `notAfter` 归零告警响起时仓促重签，极易漏配中间证、贴错私钥或漏刷边缘节点。
 
 ### 1.1 公信证书寿命的十年压缩史与密码学敏捷性
 
@@ -27,25 +27,25 @@
 
 过去十年，CA/Browser Forum 连续三次砍掉公信 TLS 订阅者证书的最长有效期：
 
-- **2018 年 3 月（Ballot 193）**：从 `39` 个月缩至 `825` 天 [[1]](https://cabforum.org/2017/03/17/ballot-193-825-day-certificate-lifetimes/)，当时企业仍依赖电子表格人工年审。
-- **2020 年 9 月（Ballot SC31）**：腰斩至 `398` 天（`9,552 h`）[[2]](https://cabforum.org/2020/07/16/ballot-sc031-browser-alignment/)，跨年证终结，超期新证在浏览器握手时直接报 `ERR_CERT_VALIDITY_TOO_LONG`。
-- **2025 年 4 月通过的阶梯终局（Ballot SC-081v3）**：确立分三步迈向 `47` 天证书的强制时间表 [[3]](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)：
-  1. **`2026-03`（2026 年 3 月 15 日）**：最长寿命降至 `200` 天（`4,800 h`）；
-  2. **`2027-03`（2027 年 3 月 15 日）**：减半至 `100` 天（`2,400 h`），逼近 Let's Encrypt 的 `90` 天（`2,160 h`）基线；
-  3. **`2029-03`（2029 年 3 月 15 日）**：终局锁在 `47` 天（`1,128 h`），域名控制权验证（DCV）复用期同步缩至 `10` 天 [[3]](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)。
-- **免吊销短期证演进（`160 h`）**：Let's Encrypt 在 2025 年关停传统 OCSP [[4]](https://letsencrypt.org/2024/12/05/ending-ocsp)，并于 2026 年 1 月正式开放 `160 h`（约 `6.67` 天）短期证书 [[24]](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability)；这类证书不带 OCSP 与 CRL URL [[23]](https://letsencrypt.org/2025/01/16/6-day-and-ip-certs)，靠短寿命替代吊销查询。
+- **2018 年 3 月（Ballot 193）**：从 39 个月缩至 825 天 [[1]](https://cabforum.org/2017/03/17/ballot-193-825-day-certificate-lifetimes/)，当时企业仍依赖电子表格人工年审。
+- **2020 年 9 月（Ballot SC31）**：腰斩至 398 天（9,552 h）[[2]](https://cabforum.org/2020/07/16/ballot-sc031-browser-alignment/)，跨年证终结，超期新证在浏览器握手时直接报 `ERR_CERT_VALIDITY_TOO_LONG`。
+- **2025 年 4 月通过的阶梯终局（Ballot SC-081v3）**：确立分三步迈向 47 天证书的强制时间表 [[3]](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)：
+  1. **2026-03（2026 年 3 月 15 日）**：最长寿命降至 200 天（4,800 h）；
+  2. **2027-03（2027 年 3 月 15 日）**：减半至 100 天（2,400 h），逼近 Let's Encrypt 的 90 天（2,160 h）基线；
+  3. **2029-03（2029 年 3 月 15 日）**：终局锁在 47 天（1,128 h），域名控制权验证（DCV）复用期同步缩至 10 天 [[3]](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)。
+- **免吊销短期证演进（160 h）**：Let's Encrypt 在 2025 年关停传统 OCSP [[4]](https://letsencrypt.org/2024/12/05/ending-ocsp)，并于 2026 年 1 月正式开放 160 h（约 6.67 天）短期证书 [[24]](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability)；这类证书不带 OCSP 与 CRL URL [[23]](https://letsencrypt.org/2025/01/16/6-day-and-ip-certs)，靠短寿命替代吊销查询。
 
 ![公信证书寿命从 825 天缩至 47 天倒逼自动续期](assets/04-cert-rotation-outages/fig-01.svg)
 
-高频轮换还赋予系统真正的密码学敏捷性（Crypto-Agility）：无论是应对 CA 合规瑕疵触发的 `24 h`–`120 h` 批量重签，还是按 [SEC-01](./01-crypto-primitives-pitfalls.md) 从 RSA-2048 升级到 ECDSA P-256 与后量子混合签名，全自动管道只需改一行 Issuer 模板即可在一个周期内无感换完。
+高频轮换还赋予系统真正的密码学敏捷性（Crypto-Agility）：无论是应对 CA 合规瑕疵触发的 24 h–120 h 批量重签，还是按 [SEC-01](./01-crypto-primitives-pitfalls.md) 从 RSA-2048 升级到 ECDSA P-256 与后量子混合签名，全自动管道只需改一行 Issuer 模板即可在一个周期内无感换完。
 
-### 1.2 手工轮换的失效率算术：为什么 `47` 天周期不留侥幸空间
+### 1.2 手工轮换的失效率算术：为什么 47 天周期不留侥幸空间
 
-在 `47` 天（`1,128 h`）上限下，按 `2/3` 寿命（第 `31.3` 天、`752.0 h`）触发续期，单证每年需完成 $`365 / (47 \times 2/3) \approx 11.65`$ 次、即约 `12` 次轮换；叠加 DCV 复用期缩至 `10` 天 [[3]](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)，每次续签都需重新执行实时域名挑战。若某中型生产网维护 $`M = 150`$ 张网关证书，全年将产生 $`150 \times 12 = 1,800`$ 次五步变更单。即便单次人工操作失误率低至 $`p_{\text{err}} = 0.2\%`$，全年至少出一次生产事故的概率仍高达：
+在 47 天（1,128 h）上限下，按 2/3 寿命（第 31.3 天、752.0 h）触发续期，单证每年需完成 $`365 / (47 \times 2/3) \approx 11.65`$ 次、即约 12 次轮换；叠加 DCV 复用期缩至 10 天 [[3]](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)，每次续签都需重新执行实时域名挑战。若某中型生产网维护 $`M = 150`$ 张网关证书，全年将产生 $`150 \times 12 = 1,800`$ 次五步变更单。即便单次人工操作失误率低至 $`p_{\text{err}} = 0.2\%`$，全年至少出一次生产事故的概率仍高达：
 
 $$P_{\text{outage}} = 1 - (1 - p_{\text{err}})^{1800} = 1 - (1 - 0.002)^{1800} \approx 97.28\%$$
 
-`97.28%` 的年度故障率证明：继续保留人类介入的续签环节极易引发断流，唯一出路是把验证、签发、落盘与热加载全部收拢进协议控制环。
+97.28% 的年度故障率证明：继续保留人类介入的续签环节极易引发断流，唯一出路是把验证、签发、落盘与热加载全部收拢进协议控制环。
 
 ---
 
@@ -61,9 +61,9 @@ ACME 验证申请者确实控制目标域名的核心凭证叫做 Key Authorizat
 
 ![ACME 三种挑战按网络暴露面与通配符需求分工选型](assets/04-cert-rotation-outages/fig-02.svg)
 
-1. **HTTP-01 挑战（RFC 8555 §8.3）**：要求在目标域名明文 TCP `80` 端口 `/.well-known/acme-challenge/<token>` 路径返回 `keyAuthz` [[5]](https://datatracker.ietf.org/doc/html/rfc8555)。该方式无需触碰 DNS 权限，但不支持签发 `*.example.com` 通配符。在封禁 `80` 端口的高安全边界或独立部署的 Anycast 多活集群中，CA 多地域回源命中未同步节点会返回 `404`。
-2. **TLS-ALPN-01 挑战（RFC 8737）**：专为禁 `80` 端口、仅开 TCP `443` 端口的边缘网关设计 [[6]](https://datatracker.ietf.org/doc/html/rfc8737)。CA 握手时携带 `acme-tls/1` ALPN 标识，L7 代理在内存中动态返回含 `id-pe-acmeIdentifier`（`SHA-256(keyAuthz)`）扩展的自签验证证。同样不支持 `*.example.com` 通配符与无公网入站的私网服务。
-3. **DNS-01 挑战与 CNAME 最小权限委派（RFC 8555 §8.4）**：在 `_acme-challenge.<domain>` 写入 `base64url(SHA-256(keyAuthz))` 的 TXT 记录，经 UDP/TCP `53` 权威解析验证 [[5]](https://datatracker.ietf.org/doc/html/rfc8555)，同时支持 `*.example.com` 通配符与零公网暴露的隔离网集群。
+1. **HTTP-01 挑战（RFC 8555 §8.3）**：要求在目标域名明文 TCP 80 端口 `/.well-known/acme-challenge/<token>` 路径返回 `keyAuthz` [[5]](https://datatracker.ietf.org/doc/html/rfc8555)。该方式无需触碰 DNS 权限，但不支持签发 `*.example.com` 通配符。在封禁 80 端口的高安全边界或独立部署的 Anycast 多活集群中，CA 多地域回源命中未同步节点会返回 404。
+2. **TLS-ALPN-01 挑战（RFC 8737）**：专为禁 80 端口、仅开 TCP 443 端口的边缘网关设计 [[6]](https://datatracker.ietf.org/doc/html/rfc8737)。CA 握手时携带 `acme-tls/1` ALPN 标识，L7 代理在内存中动态返回含 `id-pe-acmeIdentifier`（`SHA-256(keyAuthz)`）扩展的自签验证证。同样不支持 `*.example.com` 通配符与无公网入站的私网服务。
+3. **DNS-01 挑战与 CNAME 最小权限委派（RFC 8555 §8.4）**：在 `_acme-challenge.<domain>` 写入 `base64url(SHA-256(keyAuthz))` 的 TXT 记录，经 UDP/TCP 53 权威解析验证 [[5]](https://datatracker.ietf.org/doc/html/rfc8555)，同时支持 `*.example.com` 通配符与零公网暴露的隔离网集群。
 
 裸用 DNS-01 最大的最小权限与隔离隐患，是把主域 `example.com` 的根 Zone 读写 Token 直接挂进业务集群。一旦集群失守，攻击者就能篡改根域 `A`/`MX`/`NS` 记录劫持全站流量。标准解法是 DNS-01 CNAME 挑战委派 [[8]](https://www.eff.org/deeplinks/2018/02/technical-deep-dive-securing-automation-acme-dns-challenge-validation)：在受控主域 Zone 中一次性静态配置只读 CNAME，将验证记录指向独立的低权限专用验证域：
 
@@ -76,7 +76,7 @@ _acme-challenge.api.example.com.  3600  IN  CNAME  api-cluster-01.acme-auth.exam
 
 ### 2.2 ARI（RFC 9773）动态续期协同与 `cert-manager` 状态机
 
-静态水线有两个固有短板：整点 `cron` 会让百万客户端同时把公信 CA 的签名 HSM 打出尖峰；CA 遭遇编码合规瑕疵需在 `24 h`–`120 h` 内紧急吊销重签时，也缺乏协议级唤醒通道。2025 年发布的 IETF RFC 9773（ACME Renewal Information，ARI）补齐了这一环 [[7]](https://datatracker.ietf.org/doc/html/rfc9773)。客户端将当前证书授权密钥标识符（AKI）与序列号拼为 `certID = base64url(AKI) || "." || base64url(Serial)`，定期轮询 `GET /ari/renewalInfo/<certID>` 获取服务端建议窗口：
+静态水线有两个固有短板：整点 `cron` 会让百万客户端同时把公信 CA 的签名 HSM 打出尖峰；CA 遭遇编码合规瑕疵需在 24 h–120 h 内紧急吊销重签时，也缺乏协议级唤醒通道。2025 年发布的 IETF RFC 9773（ACME Renewal Information，ARI）补齐了这一环 [[7]](https://datatracker.ietf.org/doc/html/rfc9773)。客户端将当前证书授权密钥标识符（AKI）与序列号拼为 `certID = base64url(AKI) || "." || base64url(Serial)`，定期轮询 `GET /ari/renewalInfo/<certID>` 获取服务端建议窗口：
 
 ```json
 {
@@ -92,17 +92,17 @@ _acme-challenge.api.example.com.  3600  IN  CNAME  api-cluster-01.acme-auth.exam
 
 ![cert-manager 联动 ARI 在三分之二寿命处自动续期](assets/04-cert-rotation-outages/fig-03.svg)
 
-在 Kubernetes 中，`cert-manager` 通过四级 CRD 驱动这套流程。到达 `2/3` 寿命水线或命中 ARI 窗口时，`issuing` 控制器先在内存生成新私钥并建 `CertificateRequest`，配合 `rotationPolicy: Always` 禁止跨周期复用旧私钥 [[10]](https://cert-manager.io/docs/usage/certificate/)。ACME 控制器随后拆出 `Order` 与 `Challenge`，写入委托域 `TXT`、通过多视角核验并提交 `finalize`。拿到回拨 `5 min` `notBefore` 的新证书链后，控制器才原子覆写业务挂载的目标 `Secret`（`tls.crt` / `tls.key`）并清理 TXT 记录。签发途中即便受阻数小时，目标 `Secret` 内旧证依旧完好承接流量。
+在 Kubernetes 中，`cert-manager` 通过四级 CRD 驱动这套流程。到达 2/3 寿命水线或命中 ARI 窗口时，`issuing` 控制器先在内存生成新私钥并建 `CertificateRequest`，配合 `rotationPolicy: Always` 禁止跨周期复用旧私钥 [[10]](https://cert-manager.io/docs/usage/certificate/)。ACME 控制器随后拆出 `Order` 与 `Challenge`，写入委托域 `TXT`、通过多视角核验并提交 `finalize`。拿到回拨 5 min `notBefore` 的新证书链后，控制器才原子覆写业务挂载的目标 `Secret`（`tls.crt` / `tls.key`）并清理 TXT 记录。签发途中即便受阻数小时，目标 `Secret` 内旧证依旧完好承接流量。
 
 ### 2.3 三分之二寿命续期算术与逃生窗口复算（`arith.py cert_window`）
 
-`renewBefore`（距离过期提前多久发起续期）的取值存在明显边界。设得太晚（例如 `90` 天证临到期前 `24 h` 才续），一旦赶上周末 DNS 服务商变更冻结或上游网络故障，重试几次就会跌穿 `notAfter`。设得太早（例如签出 `1` 天就续），则会放大 CA 签名负载并频繁触碰周度配额。
+`renewBefore`（距离过期提前多久发起续期）的取值存在明显边界。设得太晚（例如 90 天证临到期前 24 h 才续），一旦赶上周末 DNS 服务商变更冻结或上游网络故障，重试几次就会跌穿 `notAfter`。设得太早（例如签出 1 天就续），则会放大 CA 签名负载并频繁触碰周度配额。
 
-ACME 生态与 `cert-manager` 的通行准则是按总寿命的三分之二（`2/3`）触发续期，预留剩余三分之一（`1/3`）寿命作为故障自愈与人工兜底的逃生窗口 [[10]](https://cert-manager.io/docs/usage/certificate/)。设证书总有效期为 $`L`$（单位 `h`），触发续期时的剩余寿命占比为 $`f_{\text{left}} \in (0, 1)`$（标准取 `1/3`），两端最大容忍时钟偏置为 $`\Delta_{\text{skew}}`$（单位 `min`，典型取 `5 min`），续期失败后的指数退避稳态重试间隔为 $`I_{\text{retry}}`$（单位 `h`，如外部依赖故障或配额冷却时每 `6 h` 重试一轮）。由此可得首次发起续期的时刻 $`T_{\text{renew}}`$、扣除时钟偏置后的净逃生时间余量 $`M_{\text{outage}}`$，以及在证书失效前最多可完成的完整重试次数 $`N_{\text{retry}}`$：
+ACME 生态与 `cert-manager` 的通行准则是按总寿命的三分之二（2/3）触发续期，预留剩余三分之一（1/3）寿命作为故障自愈与人工备用保障的逃生窗口 [[10]](https://cert-manager.io/docs/usage/certificate/)。设证书总有效期为 $`L`$（单位 `h`），触发续期时的剩余寿命占比为 $`f_{\text{left}} \in (0, 1)`$（标准取 1/3），两端最大容忍时钟偏置为 $`\Delta_{\text{skew}}`$（单位 `min`，典型取 5 min），续期失败后的指数退避稳态重试间隔为 $`I_{\text{retry}}`$（单位 `h`，如外部依赖故障或配额冷却时每 6 h 重试一轮）。由此可得首次发起续期的时刻 $`T_{\text{renew}}`$、扣除时钟偏置后的净逃生时间余量 $`M_{\text{outage}}`$，以及在证书失效前最多可完成的完整重试次数 $`N_{\text{retry}}`$：
 
 $$T_{\text{renew}} = L \cdot (1 - f_{\text{left}}), \qquad M_{\text{outage}} = \max\!\left(0,\; L \cdot f_{\text{left}} - \frac{\Delta_{\text{skew}}}{60}\right), \qquad N_{\text{retry}} = \left\lfloor \frac{M_{\text{outage}}}{I_{\text{retry}}} \right\rfloor$$
 
-仓库内的复算脚本 `tools/arith.py cert_window` 实现了这组算式。将第 1 章的五档周期（`200` 天/`4,800 h`、`100` 天/`2,400 h`、`90` 天/`2,160 h`、`47` 天/`1,128 h` 与 `160 h` 短期证）按 $`f_{\text{left}} = 1/3`$（输入 `0.333333`）、$`I_{\text{retry}} = 6\text{ h}`$、$`\Delta_{\text{skew}} = 5\text{ min}`$ 代入复算：
+仓库内的复算脚本 `tools/arith.py cert_window` 实现了这组算式。将第 1 章的五档周期（200 天/4,800 h、100 天/2,400 h、90 天/2,160 h、47 天/1,128 h 与 160 h 短期证）按 $`f_{\text{left}} = 1/3`$（输入 0.333333）、$`I_{\text{retry}} = 6\text{ h}`$、$`\Delta_{\text{skew}} = 5\text{ min}`$ 代入复算：
 
 ```bash
 $ python3 tools/arith.py cert_window 4800 0.333333 6 5
@@ -125,36 +125,36 @@ renew at 106.7 h, margin 53.25 h, 8 retries before expiry
 
 ![按三分之二寿命续期时 6 小时重试次数随周期骤降](assets/04-cert-rotation-outages/fig-04.svg)
 
-| 证书档位（总寿命 $`L`$） | 发起续期时刻 $`T_{\text{renew}}`$ | 提前量（`renewBefore`） | 净逃生余量 $`M_{\text{outage}}`$ | `6 h` 间隔最大重试 $`N_{\text{retry}}`$ | 运维值班体感与SLO要求 |
+| 证书档位（总寿命 $`L`$） | 发起续期时刻 $`T_{\text{renew}}`$ | 提前量（`renewBefore`） | 净逃生余量 $`M_{\text{outage}}`$ | 6 h 间隔最大重试 $`N_{\text{retry}}`$ | 运维值班主观感受与SLO要求 |
 |---|---|---|---|---|---|
-| `200` 天证（`4,800 h`） | `3,200.0 h`（第 `133.3` 天） | `1,600 h` | `1,599.92 h` | `266` 次 | 逾两个月缓冲，从容跨过长假变更冻结 |
-| `100` 天证（`2,400 h`） | `1,600.0 h`（第 `66.7` 天） | `800 h` | `799.92 h` | `133` 次 | 约 `33` 天缓冲，常规周度巡检可兜底 |
-| `90` 天证（`2,160 h`） | `1,440.0 h`（第 `60.0` 天） | `720 h` | `719.92 h` | `119` 次 | 整整 `30` 天缓冲，ACME 经典稳态基线 |
-| `47` 天证（`1,128 h`） | `752.0 h`（第 `31.3` 天） | `376 h` | `375.92 h` | `62` 次 | 约 `15.7` 天缓冲，续期失败超 `48 h` 必须升 P1 |
-| `160` 小时短期证（`160 h`） | `106.7 h`（第 `4.4` 天） | `53.3 h` | `53.25 h` | `8` 次 | 仅约 `2.2` 天缓冲。周五晚断签周日即全站断流 |
+| 200 天证（4,800 h） | 3,200.0 h（第 133.3 天） | 1,600 h | 1,599.92 h | 266 次 | 逾两个月缓冲，从容跨过长假变更冻结 |
+| 100 天证（2,400 h） | 1,600.0 h（第 66.7 天） | 800 h | 799.92 h | 133 次 | 约 33 天缓冲，常规周度巡检可备用保障 |
+| 90 天证（2,160 h） | 1,440.0 h（第 60.0 天） | 720 h | 719.92 h | 119 次 | 整整 30 天缓冲，ACME 经典稳态基线 |
+| 47 天证（1,128 h） | 752.0 h（第 31.3 天） | 376 h | 375.92 h | 62 次 | 约 15.7 天缓冲，续期失败超 48 h 必须升 P1 |
+| 160 小时短期证（160 h） | 106.7 h（第 4.4 天） | 53.3 h | 53.25 h | 8 次 | 仅约 2.2 天缓冲。周五晚断签周日即全站断流 |
 
-看清最后两行的数字至关重要。在 `90` 天周期下，续期报错挂着不管也能撑一个月；一旦切入 `47` 天甚至 `160 h` 短期证，逃生窗口直接缩至 `375.92 h` 和 `53.25 h`（仅够 `8` 次 `6 h` 重试）。监控告警不能只盯距离过期还剩多少天，必须拆成两道独立防线：
+看清最后两行的数字至关重要。在 90 天周期下，续期报错挂着不管也能撑一个月；一旦切入 47 天甚至 160 h 短期证，逃生窗口直接缩至 375.92 h 和 53.25 h（仅够 8 次 6 h 重试）。监控告警不能只盯距离过期还剩多少天，必须拆成两道独立防线：
 
-1. **控制面续期滞后告警（Ticket / P2）**：当前时间越过 $`T_{\text{renew}} + 24\text{ h}`$（`160 h` 短期证收紧至 $`T_{\text{renew}} + 6\text{ h}`$），而 `cert-manager` 的 `Ready` 状态仍为 `False` 或最新 `Order` 处于 `invalid`/`errored` 时，立即派单排查 DNS 凭据或网络连通性，不等剩余寿命掉进危险区。
-2. **数据面端口到期硬红线告警（Page / P0）**：对 `90` 天与 `47` 天证书，实测端口剩余寿命跌破 `14` 天（`336 h`）发高级别预警，跌破 `7` 天（`168 h`）直接唤醒值班工程师。对 `160 h` 短期证，剩余寿命跌破 `36 h` 即刻唤醒值班并切往热备 CA 通道。
+1. **控制面续期滞后告警（Ticket / P2）**：当前时间越过 $`T_{\text{renew}} + 24\text{ h}`$（160 h 短期证收紧至 $`T_{\text{renew}} + 6\text{ h}`$），而 `cert-manager` 的 `Ready` 状态仍为 `False` 或最新 `Order` 处于 `invalid`/`errored` 时，立即派单排查 DNS 凭据或网络连通性，不等剩余寿命掉进危险区。
+2. **数据面端口到期硬红线告警（Page / P0）**：对 90 天与 47 天证书，实测端口剩余寿命跌破 14 天（336 h）发高级别预警，跌破 7 天（168 h）直接唤醒值班工程师。对 160 h 短期证，剩余寿命跌破 36 h 即刻唤醒值班并切往热备 CA 通道。
 
 ### 2.4 Crash-Loop 触发 Let's Encrypt 限流自锁（Rate-Limit Lockout）与防御配置
 
 自动续期最凶险的自锁故障，是崩溃循环耗尽公信 CA 配额。每次签发都要消耗硬件 HSM 算力并写入公开 CT 日志（见 [SEC-03](./03-pki-ca-revocation.md)），Let's Encrypt 生产环境因此执行严格限流 [[11]](https://letsencrypt.org/docs/rate-limits/)：
 
-- **重复证书限流（Duplicate Certificates）**：完全相同域名集，每 `168 h`（`7` 天）限签 `5` 张；
-- **注册主域总限流（Certificates per Registered Domain）**：同一 eTLD+1 主域每 `168 h`（`7` 天）限签 `50` 张；
-- **新建订单速率（New Orders）**：单账户每 `3 h` 限建 `300` 个订单；
-- **验证失败惩罚（Failed Validations）**：同账户同主机名每 `1 h` 限失败 `5` 次。
+- **重复证书限流（Duplicate Certificates）**：完全相同域名集，每 168 h（7 天）限签 5 张；
+- **注册主域总限流（Certificates per Registered Domain）**：同一 eTLD+1 主域每 168 h（7 天）限签 50 张；
+- **新建订单速率（New Orders）**：单账户每 3 h 限建 300 个订单；
+- **验证失败惩罚（Failed Validations）**：同账户同主机名每 1 h 限失败 5 次。
 
-常见事故路径如下：内置 ACME 客户端的网关 Pod 漏挂持久化卷或启动脚本误删 `Secret`，又因探针报错陷入 `CrashLoopBackOff`。前 `5` 次重启各自签出新证并随容器销毁丢失；第 `6` 次重启直接撞上 HTTP `429`（`too many certificates (5) already issued`），旧证已毁，而限额按每 `34 h` 恢复 `1` 张回填，最快也要等约 `34 h` 才能再签出新证。防自锁需守住四条红线：
+常见事故路径如下：内置 ACME 客户端的网关 Pod 漏挂持久化卷或启动脚本误删 `Secret`，又因探针报错陷入 `CrashLoopBackOff`。前 5 次重启各自签出新证并随容器销毁丢失；第 6 次重启直接撞上 HTTP 429（`too many certificates (5) already issued`），旧证已毁，而限额按每 34 h 恢复 1 张回填，最快也要等约 34 h 才能再签出新证。防自锁需守住四条红线：
 
-1. **测试与 CI 指向 Staging**：演练一律连 `acme-staging-v02`（重复配额 `30,000` 张/`168 h`），绿灯后再切生产 `ClusterIssuer`。
+1. **测试与 CI 指向 Staging**：演练一律连 `acme-staging-v02`（重复配额 30,000 张/168 h），绿灯后再切生产 `ClusterIssuer`。
 2. **避免删 `Secret` 触发重签**：手动重签统一敲 `cmctl renew <cert>`（保留现网 `Secret`），并用 RBAC 回收非控制器账号对 TLS `Secret` 的 `delete` 权限。
-3. **保留失败冷却退避**：维持 `cert-manager` 对终态失败的默认 `1`–`32 h` 指数退避，通过 `--certificate-request-minimum-backoff-duration` 与 `--certificate-request-maximum-backoff-duration` 控制，禁写外部脚本高频重建 `Order`。
-4. **预配跨 CA 热备 Issuer**：常备第二个独立公信 ACME CA（如 Google Trust Services 或商业 EAB 端点），主 CA 限流时修改 `issuerRef.name` 即可在 `2 min` 内切流恢复。
+3. **保留失败冷却退避**：维持 `cert-manager` 对终态失败的默认 1–32 h 指数退避，通过 `--certificate-request-minimum-backoff-duration` 与 `--certificate-request-maximum-backoff-duration` 控制，禁写外部脚本高频重建 `Order`。
+4. **预配跨 CA 热备 Issuer**：常备第二个独立公信 ACME CA（如 Google Trust Services 或商业 EAB 端点），主 CA 限流时修改 `issuerRef.name` 即可在 2 min 内切流恢复。
 
-下面给出生产级 `ClusterIssuer`（DNS-01 CNAME 委派）与 `Certificate`（`47` 天上限、`376 h` 续期、自动轮换 ECDSA 私钥）配置：
+下面给出生产级 `ClusterIssuer`（DNS-01 CNAME 委派）与 `Certificate`（47 天上限、376 h 续期、自动轮换 ECDSA 私钥）配置：
 
 ```yaml
 apiVersion: cert-manager.io/v1
@@ -205,17 +205,17 @@ $ kubectl get certificate api-edge-tls -n ingress-gateway -o jsonpath='{.status.
 2027-01-03T11:34:00Z
 ```
 
-如果 `READY` 长时间停留在 `False` 或距离 `RENEWAL TIME` 已过去超过 `24 h` 仍未推进，执行 `kubectl describe challenge -n ingress-gateway` 即可确认是 IAM 写 `TXT` 报 `AccessDenied`、权威 NS 传播未对齐，还是撞上了 HTTP `429` 配额拦截。不过即便 `Certificate` 显示 `READY = True`、`Secret` 里躺着新证书，端口流量也未必安全。
+如果 `READY` 长时间停留在 `False` 或距离 `RENEWAL TIME` 已过去超过 24 h 仍未推进，执行 `kubectl describe challenge -n ingress-gateway` 即可确认是 IAM 写 `TXT` 报 `AccessDenied`、权威 NS 传播未对齐，还是撞上了 HTTP 429 配额拦截。不过即便 `Certificate` 显示 `READY = True`、`Secret` 里躺着新证书，端口流量也未必安全。
 
 ---
 
 ## 第 3 章 · 盘新内存旧：为什么 Secret 更新后网关与微服务照样过期断流
 
-生产网最隐蔽的断流，发生时 `certmanager_certificate_ready_status` 全绿、`Secret` 里的新证距到期还有 `60` 天，唯独真实监听端口在同一秒报出 `CERT_HAS_EXPIRED`。这种「盘新内存旧」的静默背离，源自把 Kubernetes 卷落盘同步误当成了进程内存 `SSL_CTX` 热加载。
+生产网最隐蔽的断流，发生时 `certmanager_certificate_ready_status` 全绿、`Secret` 里的新证距到期还有 60 天，唯独真实监听端口在同一秒报出 `CERT_HAS_EXPIRED`。这种「盘新内存旧」的静默背离，源自把 Kubernetes 卷落盘同步误当成了进程内存 `SSL_CTX` 热加载。
 
 ### 3.1 kubelet `..data` 符号链接原子切换与三种内存锁死陷阱
 
-`Secret` 更新后，节点 `kubelet` 通过双缓冲符号链接完成目录级原子切换 [[13]](https://kubernetes.io/docs/concepts/configuration/secret/)：先建时间戳新目录写入新版 `tls.crt`/`tls.key`，再用 `rename` 将隐藏符号链接 `..data` 原子指向新目录。同步延迟最长可达 kubelet 同步周期（`syncFrequency` 默认 `1 min`）加 Watch 缓存传播延迟。但从磁盘切链到端口生效，横亘着三道陷阱：
+`Secret` 更新后，节点 `kubelet` 通过双缓冲符号链接完成目录级原子切换 [[13]](https://kubernetes.io/docs/concepts/configuration/secret/)：先建时间戳新目录写入新版 `tls.crt`/`tls.key`，再用 `rename` 将隐藏符号链接 `..data` 原子指向新目录。同步延迟最长可达 kubelet 同步周期（`syncFrequency` 默认 1 min）加 Watch 缓存传播延迟。但从磁盘切链到端口生效，横亘着三道陷阱：
 
 ![Secret 落盘更新后三类静态挂载让进程握着过期旧证](assets/04-cert-rotation-outages/fig-05.svg)
 
@@ -259,7 +259,7 @@ $ diff -u \
   <(echo | openssl s_client -servername api.example.com -connect 203.0.113.10:443 2>/dev/null | openssl x509 -noout -serial -enddate)
 ```
 
-续期完成逾 `30 min` 而 `diff` 非空即触发「盘新内存旧」告警，提前几十天消除隐患。
+续期完成逾 30 min 而 `diff` 非空即触发「盘新内存旧」告警，提前几十天消除隐患。
 
 ---
 
@@ -269,42 +269,42 @@ $ diff -u \
 
 ### 4.1 根与中间 CA 轮换的四阶段双根重叠（`Old Root + New Root`）
 
-在双向 mTLS 中，若同时切换 CA 签发密钥与验证端信任包，未同步完 `New Root` 的节点遇新叶证必报 `UNKNOWN_CA`，而提前删掉 `Old Root` 的节点遇存量旧叶证同样立即断连。参照 SPIRE 本地 CA 的 `prepare → activate → revoke` 流程 [[16]](https://spiffe.io/docs/latest/deploying/spire_server/)，新 CA 证书先注入信任包、激活后才用于签发，最后把旧 CA 从信任包移除。换锚需拆开「信任分发」与「签发切流」，走完四阶段双根重叠。以下以总跨度 `90` 天、存量叶证最长 TTL `30` 天为例（刻度 `0`、`15`、`30`、`45`、`60`、`75`、`90` 天）：
+在双向 mTLS 中，若同时切换 CA 签发密钥与验证端信任包，未同步完 `New Root` 的节点遇新叶证必报 `UNKNOWN_CA`，而提前删掉 `Old Root` 的节点遇存量旧叶证同样立即断连。参照 SPIRE 本地 CA 的 `prepare → activate → revoke` 流程 [[16]](https://spiffe.io/docs/latest/deploying/spire_server/)，新 CA 证书先注入信任包、激活后才用于签发，最后把旧 CA 从信任包移除。换锚需拆开「信任分发」与「签发切流」，走完四阶段双根重叠。以下以总跨度 90 天、存量叶证最长 TTL 30 天为例（刻度 0、15、30、45、60、75、90 天）：
 
 ![CA 轮换必须先推全量双根信任包再切换新签发流](assets/04-cert-rotation-outages/fig-06.svg)
 
-1. **阶段一（第 `0`–`15` 天，准备并注入新根）**：离线生成 `New Root`，维持 `Old CA` 签发；第 `15` 天经 `trust-manager` 向全网推送并存 `Old Root + New Root` 的双根包。
-2. **阶段二（第 `15`–`45` 天，双根覆盖 `100%` 对账）**：在 `30` 天窗口内不让 `New CA` 签发生产叶证，专心核验所有在线服务、批处理与 SDK 的双根热载覆盖率达 `100%`。
-3. **阶段三（第 `45`–`75` 天，切换签发与旧叶证排空）**：第 `45` 天切流至 `New CA` 签发；因存量旧叶证 TTL `<= 30` 天，经第 `60` 天半程巡检至第 `75` 天，旧叶证自然耗尽归零。
-4. **阶段四（第 `75`–`90` 天，摘除旧根）**：确认线上零 `Old CA` 证书链后，第 `75` 天摘除 `Old Root`，第 `90` 天完成单根收敛与旧根销毁。对无法更新根库的公网旧终端，则采用 `Legacy Root` 对新 CA 做交叉签名中间证平滑过渡。
+1. **阶段一（第 0–15 天，准备并注入新根）**：离线生成 `New Root`，维持 `Old CA` 签发；第 15 天经 `trust-manager` 向全网推送并存 `Old Root + New Root` 的双根包。
+2. **阶段二（第 15–45 天，双根覆盖 100% 对账）**：在 30 天窗口内不让 `New CA` 签发生产叶证，专心核验所有在线服务、批处理与 SDK 的双根热载覆盖率达 100%。
+3. **阶段三（第 45–75 天，切换签发与旧叶证排空）**：第 45 天切流至 `New CA` 签发；因存量旧叶证 TTL `<= 30` 天，经第 60 天半程巡检至第 75 天，旧叶证自然耗尽归零。
+4. **阶段四（第 75–90 天，摘除旧根）**：确认线上零 `Old CA` 证书链后，第 75 天摘除 `Old Root`，第 90 天完成单根收敛与旧根销毁。对无法更新根库的公网旧终端，则采用 `Legacy Root` 对新 CA 做交叉签名中间证平滑过渡。
 
-### 4.2 `notBefore` 左界陷阱：两端时钟偏置与 `-5 min` 回拨签发
+### 4.2 `notBefore` 左界陷阱：两端时钟偏置与 -5 min 回拨签发
 
-按 RFC 5280 §4.1.2.5 [[12]](https://datatracker.ietf.org/doc/html/rfc5280)，X.509 校验要求验证端本地时间满足 $`\text{notBefore} \le T_{\text{now}} \le \text{notAfter}`$。若私有 CA 在 `12:00:00` UTC 零回拨出证（`0 s` 缓冲），SDS 在 `+2 s`（`2 s` 内）热推至网关，而某客户端因 NTP 失步慢了 `-180 s`（本地 `11:57:02` UTC），就会因 `11:57:02 < 12:00:00` 当场报 `X509_V_ERR_CERT_NOT_YET_VALID`（验证码 `9`）拒连。
+按 RFC 5280 §4.1.2.5 [[12]](https://datatracker.ietf.org/doc/html/rfc5280)，X.509 校验要求验证端本地时间满足 $`\text{notBefore} \le T_{\text{now}} \le \text{notAfter}`$。若私有 CA 在 `12:00:00` UTC 零回拨出证（0 s 缓冲），SDS 在 +2 s（2 s 内）热推至网关，而某客户端因 NTP 失步慢了 -180 s（本地 `11:57:02` UTC），就会因 `11:57:02 < 12:00:00` 当场报 `X509_V_ERR_CERT_NOT_YET_VALID`（验证码 9）拒连。
 
 ![两端时钟偏置会让刚签发的新证书触发未生效拒连](assets/04-cert-rotation-outages/fig-07.svg)
 
-根治左界毛刺需双侧设防。签发侧统一配置 `notBefore` 回拨 `-5 min`（`-300 s`），例如 Vault 设 `not_before_duration = "5m"`、`step-ca` 设 `backdate: 5m`。主机侧按 RFC 5905 [[17]](https://datatracker.ietf.org/doc/html/rfc5905) 运行 `chronyd` 监控 `node_timex_offset_seconds`，将集群时钟偏置卡在 `< 50 ms`（超 `1 s` 告警隔离）。
+根治左界毛刺需双侧设防。签发侧统一配置 `notBefore` 回拨 -5 min（-300 s），例如 Vault 设 `not_before_duration = "5m"`、`step-ca` 设 `backdate: 5m`。主机侧按 RFC 5905 [[17]](https://datatracker.ietf.org/doc/html/rfc5905) 运行 `chronyd` 监控 `node_timex_offset_seconds`，将集群时钟偏置卡在 < 50 ms（超 1 s 告警隔离）。
 
 ---
 
 ## 第 5 章 · 五起证书过期故障复盘与五分钟止血分流
 
-复盘 `2017–2023` 年间五起典型证书过期事故，已公开的原因集中在三类：流量探针证书过期后静默放行（Equifax）、软件版本内带的证书到期（爱立信 SGSN-MME），以及服务证书过期未及时更换（Teams、Spotify、Starlink）。后三起没有公开复盘，漏续的具体原因不详。
+复盘 2017–2023 年间五起典型证书过期事故，已公开的原因集中在三类：流量探针证书过期后静默放行（Equifax）、软件版本内带的证书到期（爱立信 SGSN-MME），以及服务证书过期未及时更换（Teams、Spotify、Starlink）。后三起没有公开复盘，漏续的具体原因不详。
 
 ![五起公开证书事故均败在续期断链或内存未热重载](assets/04-cert-rotation-outages/fig-08.svg)
 
 ### 5.1 五起证书过期事故的断链解剖
 
-1. **【公开事故】Equifax 流量解密探针证书过期盲飞事故（`2017`）**：据美国众议院监督委员会调查报告 [[19]](https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf)，2017 年攻击者利用 Apache Struts 漏洞潜入后，在长达 `76 天`窗口内经加密通道窃走约 `1.48 亿`人敏感数据。期间网络流量检测设备（SSL Visibility）全程零告警，直接根因是内置解密审查证书自 `2016-01-31` 起已过期 `19 个月`，当时全公司积压逾 `300` 张过期证书。直到 2017 年 7 月 29 日手工换上新证，解密恢复当天即触发异常外连告警。教训：安全探针凭据失效时不应静默旁路，需触发探针失效告警（Dead-Man's Switch）。
-2. **【公开事故】Ericsson / 英国 O2 蜂窝核心网软件证书过期断网事故（`2018-12`）**：2018 年 12 月 6 日，英国 O2 突发全国 4G 断网，波及约 `3,200 万`移动用户并持续逾 `24 h`，日本 SoftBank 同日受影响。爱立信当天发布的声明 [[18]](https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers) 称：多国部分客户核心网中两个特定软件版本的 `SGSN-MME` 出现故障，初步根因指向这些软件版本中的一张证书过期，故障软件将下线，12 月 6 日当天大部分受影响客户已恢复服务。教训：不应在容器镜像、SDK 二进制或固件包内硬编码有限寿命证书。
-3. **【公开事故·媒体报道】Microsoft Teams 认证证书过期中断事故（`2020-02`）**：2020 年 2 月 3 日，Teams 中断近 `3 h`。微软在故障通知中确认原因是一张认证证书过期，美东时间 11:20 开始推送修复，12:00 前多数用户恢复，16:27 确认修复全部部署完成 [[20]](https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status)。微软没有发布公开复盘，这张证书为何漏续不详。
-4. **【公开事故·媒体报道】Spotify 疑似 TLS 证书过期中断事故（`2020-08`）**：2020 年 8 月 19 日，Spotify 全球服务中断约 `1 h`，Spotify 在 Twitter 上确认中断但未公布原因；ThousandEyes 从外部观测推测是 TLS 证书过期，并发现子域 `wg.spotify.com` 的证书当天换新 [[21]](https://web.archive.org/web/20210418021022/https://www.thousandeyes.com/blog/impacts-expired-tls-certificate)。面向专有客户端的内部接入域名需与主站域名同等纳入 ACME 自动续期与端口黑盒拨测。
-5. **【公开事故·媒体报道】SpaceX Starlink 地面站证书过期中断（`2023-04`）**：2023 年 4 月 7–8 日，Starlink 全球中断约 `40–60 min`，事后归因于地面站证书过期，信息仅见社交媒体与媒体转述，未见 SpaceX 正式复盘，证书为何未按时更换不详。
+1. **【公开事故】Equifax 流量解密探针证书过期盲飞事故（2017）**：据美国众议院监督委员会调查报告 [[19]](https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf)，2017 年攻击者利用 Apache Struts 漏洞潜入后，在长达 76 天窗口内经加密通道窃走约 1.48 亿人敏感数据。期间网络流量检测设备（SSL Visibility）全程零告警，直接根因是内置解密审查证书自 `2016-01-31` 起已过期 `19 个月`，当时全公司积压逾 300 张过期证书。直到 2017 年 7 月 29 日手工换上新证，解密恢复当天即触发异常外连告警。教训：安全探针凭据失效时不应静默旁路，需触发探针失效告警（Dead-Man's Switch）。
+2. **【公开事故】Ericsson / 英国 O2 蜂窝核心网软件证书过期断网事故（2018-12）**：2018 年 12 月 6 日，英国 O2 突发全国 4G 断网，波及约 3,200 万移动用户并持续逾 24 h，日本 SoftBank 同日受影响。爱立信当天发布的声明 [[18]](https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers) 称：多国部分客户核心网中两个特定软件版本的 `SGSN-MME` 出现故障，初步根因指向这些软件版本中的一张证书过期，故障软件将下线，12 月 6 日当天大部分受影响客户已恢复服务。教训：不应在容器镜像、SDK 二进制或固件包内硬编码有限寿命证书。
+3. **【公开事故·媒体报道】Microsoft Teams 认证证书过期中断事故（2020-02）**：2020 年 2 月 3 日，Teams 中断近 3 h。微软在故障通知中确认原因是一张认证证书过期，美东时间 11:20 开始推送修复，12:00 前多数用户恢复，16:27 确认修复全部部署完成 [[20]](https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status)。微软没有发布公开复盘，这张证书为何漏续不详。
+4. **【公开事故·媒体报道】Spotify 疑似 TLS 证书过期中断事故（2020-08）**：2020 年 8 月 19 日，Spotify 全球服务中断约 1 h，Spotify 在 Twitter 上确认中断但未公布原因；ThousandEyes 从外部观测推测是 TLS 证书过期，并发现子域 `wg.spotify.com` 的证书当天换新 [[21]](https://web.archive.org/web/20210418021022/https://www.thousandeyes.com/blog/impacts-expired-tls-certificate)。面向专有客户端的内部接入域名需与主站域名同等纳入 ACME 自动续期与端口黑盒拨测。
+5. **【公开事故·媒体报道】SpaceX Starlink 地面站证书过期中断（2023-04）**：2023 年 4 月 7–8 日，Starlink 全球中断约 40–60 min，事后归因于地面站证书过期，信息仅见社交媒体与媒体转述，未见 SpaceX 正式复盘，证书为何未按时更换不详。
 
 ### 5.2 证书握手故障五分钟止血分流树
 
-凌晨收到大面积 TLS 握手失败告警时，忌讳上来先敲 `kubectl delete secret` 或批量重启全集群网关。前者容易撞上 2.4 节所述的 CA `168 h` 重复证书配额，后者会打断全部存量长连接。正确做法是在 5 分钟内用 `openssl s_client` 抓出真实监听端口吐出的证书链与错误码，按三路分支止血：
+凌晨收到大面积 TLS 握手失败告警时，忌讳上来先敲 `kubectl delete secret` 或批量重启全集群网关。前者容易撞上 2.4 节所述的 CA 168 h 重复证书配额，后者会打断全部存量长连接。正确做法是在 5 分钟内用 `openssl s_client` 抓出真实监听端口吐出的证书链与错误码，按三路分支止血：
 
 ![证书握手故障按报错码五分钟分流至续期或热载止血](assets/04-cert-rotation-outages/fig-09.svg)
 
@@ -316,12 +316,12 @@ $ echo | openssl s_client -servername api.example.com -connect 203.0.113.10:443 
 
 1. **分支 A：报错 `CERT_HAS_EXPIRED`（`Verify return code: 10 (certificate has expired)`）**
    - 先用第 3.2 节的 `diff` 命令核对 `Secret` 与端口。若 `Secret` 已是新证、端口仍是旧证，说明续期水线完好，纯粹是热载断链。对 Nginx 执行平滑 `nginx -s reload`（`SIGHUP`），对静态挂载或 `subPath` 工作负载执行受控 `kubectl rollout restart deployment/<name>`，分钟级即可恢复，全程无需请求 CA 重签。
-   - 若 `Secret` 本身已过期，立刻执行 `kubectl describe order,challenge` 看失败根因。若主用公信 CA 报 `429 rateLimited` 或上游故障，立即把 `Certificate.spec.issuerRef.name` 切向预配好的第二公信热备 `ClusterIssuer`，绕开配额在 `2 min` 内签出新证止血。
+   - 若 `Secret` 本身已过期，立刻执行 `kubectl describe order,challenge` 看失败根因。若主用公信 CA 报 `429 rateLimited` 或上游故障，立即把 `Certificate.spec.issuerRef.name` 切向预配好的第二公信热备 `ClusterIssuer`，绕开配额在 2 min 内签出新证止血。
 2. **分支 B：报错 `CERT_NOT_YET_VALID`（`Verify return code: 9 (certificate is not yet valid)`）**
-   - 检查报错客户端或对端容器宿主机的时间状态 `chronyc tracking`。若 `System time` 偏移达数十秒甚至数分钟，立即修复上游 NTP 可达性并在维护保护下执行 `chronyc makestep` 纠偏。同时在内部 CA 配置中补上 `backdate: 5m`（`-5 min` 回拨签发）重签叶证兜底。
-3. **分支 C：报错 `UNKNOWN_CA`，或 `Verify return code` 为 `20`（`unable to get local issuer certificate`）/ `21`（`unable to verify the first certificate`）**
+   - 检查报错客户端或对端容器宿主机的时间状态 `chronyc tracking`。若 `System time` 偏移达数十秒甚至数分钟，立即修复上游 NTP 可达性并在维护保护下执行 `chronyc makestep` 纠偏。同时在内部 CA 配置中补上 `backdate: 5m`（-5 min 回拨签发）重签叶证备用保障。
+3. **分支 C：报错 `UNKNOWN_CA`，或 `Verify return code` 为 20（`unable to get local issuer certificate`）/ 21（`unable to verify the first certificate`）**
    - 若仅 `curl`、Go/Java 微服务、Android 等严格校验客户端报错，而桌面浏览器偶然正常，多半是网关把单张叶证书 `cert.pem` 配成了证书链。桌面浏览器会经 AIA（`Authority Information Access`）自动补拉缺失中间证，而服务端 SDK 不会，立即替换为含中间 CA 的完整 `fullchain.pem`。
-   - 若发生在内部 CA 换根期间，说明有验证端漏推了 `Old + New` 双根信任包而签发流已提前切至 `New CA`。立即将签发流回滚至 `Old CA` 重签受影响叶证止血，待补齐双根覆盖率 `100%` 后再重新推进第 4.1 节的第三阶段。
+   - 若发生在内部 CA 换根期间，说明有验证端漏推了 `Old + New` 双根信任包而签发流已提前切至 `New CA`。立即将签发流回滚至 `Old CA` 重签受影响叶证止血，待补齐双根覆盖率 100% 后再重新推进第 4.1 节的第三阶段。
 
 ---
 
@@ -329,18 +329,18 @@ $ echo | openssl s_client -servername api.example.com -connect 203.0.113.10:443 
 
 将以下 12 条量化检查项逐一固化到集群准入策略、Prometheus 告警规则与季度演练脚本中，可系统消除证书过期与轮换自锁隐患：
 
-- [ ] **清零手工长周期与镜像硬编码证书**：执行仓库与镜像扫描 `trivy fs --scanners secret .` 并盘点负载均衡器配置。判定阈值：任何代码仓、容器镜像或固件包内含 `.key` 私钥或硬编码业务 `.crt` 数为 `0`，全量生产 TLS 证书 `100%` 纳入 `cert-manager` / SPIRE / 云托管 ACM 自动化纳管。
-- [ ] **对齐三分之二寿命续期水线（`renewBefore`）**：执行 `kubectl get certificate -A -o json` 校验 `spec.renewBefore / spec.duration` 比值并用 `python3 tools/arith.py cert_window` 复算。判定阈值：`renewBefore` 严格大于等于总寿命的 `1/3`（`90` 天证 `>= 720h`、`47` 天证 `>= 376h`、`160h` 短期证 `>= 54h`），低于阈值立即修正清单。
+- [ ] **清零手工长周期与镜像硬编码证书**：执行仓库与镜像扫描 `trivy fs --scanners secret .` 并盘点负载均衡器配置。判定阈值：任何代码仓、容器镜像或固件包内含 `.key` 私钥或硬编码业务 `.crt` 数为 0，全量生产 TLS 证书 100% 纳入 `cert-manager` / SPIRE / 云托管 ACM 自动化纳管。
+- [ ] **对齐三分之二寿命续期水线（`renewBefore`）**：执行 `kubectl get certificate -A -o json` 校验 `spec.renewBefore / spec.duration` 比值并用 `python3 tools/arith.py cert_window` 复算。判定阈值：`renewBefore` 严格大于等于总寿命的 1/3（90 天证 `>= 720h`、47 天证 `>= 376h`、160h 短期证 `>= 54h`），低于阈值立即修正清单。
 - [ ] **每次续期自动轮换私钥**：检查 `kubectl get certificate -A -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.spec.privateKey.rotationPolicy}{"\n"}{end}'`。判定阈值：全部返回 `Always`，禁止 `Never` 跨周期复用旧私钥；不合规项立即补齐并触发一次滚动重签。
-- [ ] **开启 ACME ARI 动态续期窗口**：检查 `cert-manager` 控制器版本（`>= v1.21` 实验支持 RFC 9773 ARI，需开 `ACMEUseARI`）及日志中的 `renewalInfo` 轮询记录。判定阈值：公信 ACME 证书 `100%` 启用 ARI 调度并在续期订单中携带 `replaces` 字段，确保紧急合规重签自动豁免重复证书限流。
-- [ ] **隔离 DNS-01 挑战写权限（CNAME 委派）**：核查 `ClusterIssuer` 挂载的云 IAM 策略与生产主域 Zone 权限边界。判定阈值：业务集群持有的 DNS API Token 对生产根域 Zone 写权限为 `0`，全部 `_acme-challenge` 记录 `100%` 通过静态 `CNAME` 委派至独立低权限验证专用域。
-- [ ] **拦截 CI/Staging 误连生产 CA 与 `Secret` 误删**：用 Kyverno / CEL `ValidatingAdmissionPolicy` 审计非生产命名空间的 `issuerRef` 与 `Secret` `DELETE` 权限。判定阈值：测试环境 `100%` 指向 `acme-staging-v02`，生产集群除 `cert-manager` ServiceAccount 外对核心 TLS `Secret` 的直接 `delete` 权限数为 `0`。
-- [ ] **预配跨 CA 第二热备 `ClusterIssuer`**：在生产集群实测使用备用 ACME CA（如 Google Trust Services 或商业 EAB 端点）签发一张探活测试证书。判定阈值：备用 `ClusterIssuer` 状态保持 `Ready=True` 且端到端签发耗时 `< 120 s`，确保主 CA 限流或故障时 `2 min` 内可切流恢复。
-- [ ] **封堵 `subPath` 挂载 TLS `Secret`**：扫描全集群工作负载 `kubectl get deploy,ds,sts -A -o json | jq '.. | objects | select(.subPath != null)'`。判定阈值：对 `kubernetes.io/tls` 或 CA 信任包卷使用 `subPath` 单文件挂载的 Pod 数为 `0`，统一改为整目录挂载或 Envoy SDS 内存推送。
-- [ ] **双通道对账「控制面 `Secret` vs 端口实测证书」**：同时配置 `certmanager_certificate_ready_status{condition="True"} == 0` 持续 `> 6 h` 告警，以及 `blackbox_exporter` 实测 `probe_ssl_earliest_cert_expiry - time()` 阈值告警并比对端口序列号。判定阈值：`Secret` 更新后 `> 30 min` 端口序列号未同步即报「热加载失效」P2 告警，实测端口距到期 `< 14 d`（`160 h` 短期证 `< 36 h`）直接触发 P0 传呼。
+- [ ] **开启 ACME ARI 动态续期窗口**：检查 `cert-manager` 控制器版本（`>= v1.21` 实验支持 RFC 9773 ARI，需开 `ACMEUseARI`）及日志中的 `renewalInfo` 轮询记录。判定阈值：公信 ACME 证书 100% 启用 ARI 调度并在续期订单中携带 `replaces` 字段，确保紧急合规重签自动豁免重复证书限流。
+- [ ] **隔离 DNS-01 挑战写权限（CNAME 委派）**：核查 `ClusterIssuer` 挂载的云 IAM 策略与生产主域 Zone 权限边界。判定阈值：业务集群持有的 DNS API Token 对生产根域 Zone 写权限为 0，全部 `_acme-challenge` 记录 100% 通过静态 `CNAME` 委派至独立低权限验证专用域。
+- [ ] **拦截 CI/Staging 误连生产 CA 与 `Secret` 误删**：用 Kyverno / CEL `ValidatingAdmissionPolicy` 审计非生产命名空间的 `issuerRef` 与 `Secret` `DELETE` 权限。判定阈值：测试环境 100% 指向 `acme-staging-v02`，生产集群除 `cert-manager` ServiceAccount 外对核心 TLS `Secret` 的直接 `delete` 权限数为 0。
+- [ ] **预配跨 CA 第二热备 `ClusterIssuer`**：在生产集群实测使用备用 ACME CA（如 Google Trust Services 或商业 EAB 端点）签发一张探活测试证书。判定阈值：备用 `ClusterIssuer` 状态保持 `Ready=True` 且端到端签发耗时 < 120 s，确保主 CA 限流或故障时 2 min 内可切流恢复。
+- [ ] **封堵 `subPath` 挂载 TLS `Secret`**：扫描全集群工作负载 `kubectl get deploy,ds,sts -A -o json | jq '.. | objects | select(.subPath != null)'`。判定阈值：对 `kubernetes.io/tls` 或 CA 信任包卷使用 `subPath` 单文件挂载的 Pod 数为 0，统一改为整目录挂载或 Envoy SDS 内存推送。
+- [ ] **双通道对账「控制面 `Secret` vs 端口实测证书」**：同时配置 `certmanager_certificate_ready_status{condition="True"} == 0` 持续 > 6 h 告警，以及 `blackbox_exporter` 实测 `probe_ssl_earliest_cert_expiry - time()` 阈值告警并比对端口序列号。判定阈值：`Secret` 更新后 > 30 min 端口序列号未同步即报「热加载失效」P2 告警，实测端口距到期 `< 14 d`（160 h 短期证 < 36 h）直接触发 P0 传呼。
 - [ ] **校验公网端口完整证书链（防漏中间证）**：对所有公网入口执行无缓存链验证 `openssl s_client -servername <host> -connect <ip>:443 </dev/null`。判定阈值：`Verify return code` 为 `0 (ok)` 且证书链深度 `>= 2`（含叶证书与中间 CA），避免出现仅靠浏览器 AIA 补全才能通过的裸 `cert.pem` 配置。
-- [ ] **压制节点时钟偏置并开启 CA `-5 min` 回拨**：在全节点采集 `abs(node_timex_offset_seconds)` 并检查内部 CA（Vault / `step-ca`）签发模板。判定阈值：节点 NTP 时钟偏移 `p99 < 50 ms`（超过 `1 s` 立即告警摘流），且所有内部 CA 签发策略显式配置 `notBefore` 回拨 `>= 5 min`（`-300 s`）。
-- [ ] **遵守 CA 换根四阶段双根门禁**：任何根或中间 CA 轮换变更前核查双根覆盖率遥测。判定阈值：未达成验证端 `Old + New` 双根信任包 `100%` 加载生效前不切换新 CA 签发；存量旧叶证在线连接数未降至 `0` 前不摘除 `Old Root`。
+- [ ] **压制节点时钟偏置并开启 CA -5 min 回拨**：在全节点采集 `abs(node_timex_offset_seconds)` 并检查内部 CA（Vault / `step-ca`）签发模板。判定阈值：节点 NTP 时钟偏移 `p99 < 50 ms`（超过 1 s 立即告警摘流），且所有内部 CA 签发策略显式配置 `notBefore` 回拨 `>= 5 min`（-300 s）。
+- [ ] **遵守 CA 换根四阶段双根校验机制**：任何根或中间 CA 轮换变更前核查双根覆盖率遥测。判定阈值：未达成验证端 `Old + New` 双根信任包 100% 加载生效前不切换新 CA 签发；存量旧叶证在线连接数未降至 0 前不摘除 `Old Root`。
 
 ---
 
@@ -348,7 +348,7 @@ $ echo | openssl s_client -servername api.example.com -connect 203.0.113.10:443 
 
 - 想深入核算 TLS 1.3 握手时 ECDSA P-256 与 RSA-2048 的 CPU 核数预算，以及 Session Ticket 加密密钥（STEK）小时级轮换不慎退化全网会话的机制，回看 [SEC-02｜TLS 1.3 与双向 mTLS 工程](./02-tls-mtls-handshake.md)。
 - 想理解为什么传统 CRL 与在线 OCSP 吊销在流量洪峰下必然引发软硬失败两难，以及证书透明度（CT）如何实时监控域名的越权冒签，回看 [SEC-03｜内部 PKI 与吊销雪崩](./03-pki-ca-revocation.md)。
-- 如果要把东西向微服务的证书有效期进一步压到 `1 h` 甚至分钟级、消除文件挂载，请接着读 [SEC-07｜零信任网络与工作负载身份：SPIFFE/SPIRE 短周期签发与跨集群身份联邦](./07-spiffe-zero-trust.md)。
+- 如果要把东西向微服务的证书有效期进一步压到 1 h 甚至分钟级、消除文件挂载，请接着读 [SEC-07｜零信任网络与工作负载身份：SPIFFE/SPIRE 短周期签发与跨集群身份联邦](./07-spiffe-zero-trust.md)。
 - `cert-manager` 自身依赖 Kubernetes Admission Webhook 校验资源，若 Webhook 证书过期或配置 `failurePolicy: Fail` 导致集群 API Server 自锁，排障与防死锁设计详见 [SEC-15｜准入控制与防死锁设计](./15-admission-webhook-resilience.md)。
 - 本文的续期窗口公式与五起证书事故已统一收录进 [SEC-21｜安全与韧性 Runbook 总表与安全故障案例库](./21-security-runbook-index.md) 与 [SEC-22｜安全工程算术速查](./22-security-arithmetic.md)。
 

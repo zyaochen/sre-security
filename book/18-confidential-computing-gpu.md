@@ -8,8 +8,8 @@
 
 1. **只加密内存不防页表重映射等于虚设防线，机密虚机必须强制开启完整性保护（SEV-SNP RMP / TDX SEAM）**：初代 AMD SEV 仅加密内存却缺页归属校验，恶意 Hypervisor 篡改嵌套页表（NPT）即可诱使虚机解密敏感页并外发（SEVered 攻击）。生产机密虚机（CVM）必须选用 AMD SEV-SNP（全局反向映射表 RMP 强绑客体物理地址 GPA）或 Intel TDX，后者由 SEAM 仲裁模块独占 Secure EPT，结合 `AES-128-XTS` 与 `28-bit` 完整性 MAC。
 2. **无远程证明（Remote Attestation）绑定的机密虚机失去信任锚点，KMS 需凭硬件签名证据条件发钥**：攻击者可在普通虚机中伪装拉起业务镜像。生产须遵循 IETF RATS（RFC 9334）架构，由验证服务（如 CNCF Trustee）核验芯片熔丝签名的 `TD Quote` / `SNP Report`、微码安全版本（TCB SVN）与 `SHA-384` 度量启动链（`MRTD` / `RTMR` / `PCR0..PCR9`），验证通过并绑定瞬态公钥后 KMS 才释放解密密钥。
-3. **LLM 推理在 H100 TEE 上的开销多数低于 `7%`、大模型接近 `0`，但长 Prefill、多模态大图与多卡并行必须警惕 PCIe 弹跳墙**：Hopper H100 须经 CVM 内核 `SWIOTLB` 共享弹跳缓冲由 CPU 执行 `AES-256-GCM` 软加密拷贝。NVIDIA 白皮书称 CPU–GPU 带宽受 CPU 加密限制约 `4 GB/s`；按示意参数 `14 GB/s` 估算，传 `64 MiB` 耗时从原生 `1.198 ms` 涨至 `6.027 ms`（慢 `5.03x`，有效带宽 `11.13 GB/s`）。解码单步仅传 `4 KiB–64 KiB` Token ID，公开实测中 4-bit 量化 Llama-3.1-70B 在 H100 上 TEE 开销接近 `0`、8B 小模型约 `7%`。但多卡张量并行与高帧率视觉流须升级支持 PCIe IDE 硬件直通（`52.51 GB/s`）与 `1.8 TB/s` NVLink 线速加密的 Blackwell B200 TEE-I/O。
-4. **云原生机密容器（CoCo）须封死宿主机 `exec`/日志通道，并为微码升级与加密崩溃预置防自锁回路**：镜像拉取与解封须下沉至 CVM 加密内存，用 `kata-agent` Rego 策略阻断宿主机 `kubectl exec` 注入。宿主机升级微码前须在 Trustee 并行信任新旧双黄金基准值防止重启后集体 `403` 自锁，并用虚机内受证明公钥加密 `kdump` 替代失效的宿主内存转储。
+3. **LLM 推理在 H100 TEE 上的开销多数低于 7%、大模型接近 0，但长 Prefill、多模态大图与多卡并行必须警惕 PCIe 弹跳墙**：Hopper H100 须经 CVM 内核 `SWIOTLB` 共享弹跳缓冲由 CPU 执行 `AES-256-GCM` 软加密拷贝。NVIDIA 白皮书称 CPU–GPU 带宽受 CPU 加密限制约 4 GB/s；按示意参数 14 GB/s 估算，传 64 MiB 耗时从原生 1.198 ms 涨至 6.027 ms（慢 5.03x，有效带宽 11.13 GB/s）。解码单步仅传 `4 KiB–64 KiB` Token ID，公开实测中 4-bit 量化 Llama-3.1-70B 在 H100 上 TEE 开销接近 0、8B 小模型约 7%。但多卡张量并行与高帧率视觉流须升级支持 PCIe IDE 硬件直通（52.51 GB/s）与 `1.8 TB/s` NVLink 线速加密的 Blackwell B200 TEE-I/O。
+4. **云原生机密容器（CoCo）须封死宿主机 `exec`/日志通道，并为微码升级与加密崩溃预置防自锁回路**：镜像拉取与解封须下沉至 CVM 加密内存，用 `kata-agent` Rego 策略阻断宿主机 `kubectl exec` 注入。宿主机升级微码前须在 Trustee 并行信任新旧双黄金基准值防止重启后集体 403 自锁，并用虚机内受证明公钥加密 `kdump` 替代失效的宿主内存转储。
 
 ---
 
@@ -27,7 +27,7 @@
 
 1. **CPU/GPU 硅片硬件信任根（TCB 锚点）**：信任仅锚定在 CPU 封装内的 AMD ASP 安全协处理器或 Intel TDX Module（SEAM 模式），以及内存控制器全内存加密引擎（MKTME / SME）。每创建一台 CVM，芯片硬件随机数发生器在内部生成宿主机软件不可读的瞬态内存加密密钥（`AES-128/256-XTS`）；缓存行离开末级缓存（LLC）写入 DRAM 时线速加密，读回时自动解密。
 2. **不可信宿主层（TCB 之外）**：宿主机内核与 KVM/QEMU 仅负责页帧分配与密文 I/O 调度。宿主机 `root` 越权读私有页仅得 `AES-XTS` 密文；若篡改客体到宿主物理地址（`GPA → HPA`）映射，硬件访存即刻抛出 `#PF`（Page Fault）异常中止执行。
-3. **CVM 机密负载层（TCB 之内）**：Guest OS 与模型权重在私有加密页明文运行。仅在与不支持直通的网卡、磁盘交互时，Guest 内核才显式清除少量页加密位，划出 SWIOTLB 共享弹跳缓冲区（默认按虚机内存 `6%` 分配，`64 MiB`–`1 GiB`）[[8]](https://github.com/torvalds/linux/blob/master/arch/x86/mm/mem_encrypt.c)，将已做 TLS/AEAD 封装的密文拷出供宿主机 DMA。
+3. **CVM 机密负载层（TCB 之内）**：Guest OS 与模型权重在私有加密页明文运行。仅在与不支持直通的网卡、磁盘交互时，Guest 内核才显式清除少量页加密位，划出 SWIOTLB 共享弹跳缓冲区（默认按虚机内存 6% 分配，64 MiB–1 GiB）[[8]](https://github.com/torvalds/linux/blob/master/arch/x86/mm/mem_encrypt.c)，将已做 TLS/AEAD 封装的密文拷出供宿主机 DMA。
 
 ### 1.2 进程飞地（Intel SGX）与虚拟机级 TEE（CVM）的工程代际演进
 
@@ -35,7 +35,7 @@
 
 ![CVM 突破 SGX 容量墙并以反向映射防重排攻击](assets/18-confidential-computing-gpu/fig-02.svg)
 
-- **早期 EPC 容量墙与默克尔树访存放大**：初代 SGX 因片上内存加密引擎（MEE）维护防重放默克尔树的开销，飞地页缓存（EPC）仅 `128 MiB`，溢出换页损耗达 `5x–20x`；虽第三代至强 Scalable SGX 扩至 `512 GiB`，进程模型仍难直接协同大容量外部 GPU。
+- **早期 EPC 容量墙与默克尔树访存放大**：初代 SGX 因片上内存加密引擎（MEE）维护防重放默克尔树的开销，飞地页缓存（EPC）仅 128 MiB，溢出换页损耗达 `5x–20x`；虽第三代至强 Scalable SGX 扩至 512 GiB，进程模型仍难直接协同大容量外部 GPU。
 - **高昂拆分改造与 LibOS 开销**：飞地禁调宿主 `syscall`，要么手工拆 `ECALL` / `OCALL` 重写代码，要么套 Gramine 等 LibOS 模拟 POSIX 接口，排障成本极高。
 - **同核瞬态执行侧信道**：2018 年 Foreshadow（L1TF）漏洞 [[3]](https://www.usenix.org/conference/usenixsecurity18/presentation/bulck) 证实同核恶意进程可借乱序执行读穿 L1 缓存中的 SGX 明文与证明私钥，迫使生产关闭超线程（SMT）。
 
@@ -52,17 +52,17 @@ $$C = E_{K_1}(P \oplus \Delta) \oplus \Delta, \qquad \Delta = E_{K_2}(T) \otimes
 为根除页重映射、重放与别名攻击，AMD SEV-SNP 与 Intel TDX 分别在芯片层引入了两套正交的硬件强制完整性架构：
 
 1. **AMD SEV-SNP（Secure Nested Paging）与全局反向映射表（RMP）** [[4]](https://docs.amd.com/v/u/en-US/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more)：
-   - **页表级 C-bit 加密标志**：Guest 页表项（PTE）第 `51` 位（或 `47` 位，依芯片型号由 CPUID `0x8000001F` 指定）定义为加密位 `C-bit`。`C=1` 为私有加密页，`C=0` 为显式共享明文页。
-   - **全局 RMP（Reverse Map Table）一对一反查**：CPU 在物理内存中划出一块全局反向映射表，为每一个 `4 KiB` 宿主物理页（`HPA`）记录其唯一归属 `[Assigned, ASID（虚机密钥槽 ID）, Guest_PA, Validated]`。软件不能直接写该表，宿主机须经 `RMPUPDATE` 等专用指令分配或收回页面，且处于 Immutable 状态的页仅 AMD-SP 固件可改。每当虚机访存经不可信 NPT 把 `GPA` 译为 `HPA` 后，CPU 内存管理单元（MMU）会在硬件微码内查 RMP 校验：
+   - **页表级 C-bit 加密标志**：Guest 页表项（PTE）第 51 位（或 47 位，依芯片型号由 CPUID `0x8000001F` 指定）定义为加密位 `C-bit`。`C=1` 为私有加密页，`C=0` 为显式共享明文页。
+   - **全局 RMP（Reverse Map Table）一对一反查**：CPU 在物理内存中划出一块全局反向映射表，为每一个 4 KiB 宿主物理页（`HPA`）记录其唯一归属 `[Assigned, ASID（虚机密钥槽 ID）, Guest_PA, Validated]`。软件不能直接写该表，宿主机须经 `RMPUPDATE` 等专用指令分配或收回页面，且处于 Immutable 状态的页仅 AMD-SP 固件可改。每当虚机访存经不可信 NPT 把 `GPA` 译为 `HPA` 后，CPU 内存管理单元（MMU）会在硬件微码内查 RMP 校验：
 
      $$\text{RMP}[\text{HPA}].\text{ASID} == \text{Current\_ASID} \;\wedge\; \text{RMP}[\text{HPA}].\text{GPA} == \text{GPA} \;\wedge\; \text{RMP}[\text{HPA}].\text{Validated} == 1$$
 
-   - **拦截效果**：若恶意 Hypervisor 把两个 `GPA` 指到同一个 `HPA`（别名攻击），或把 `GPA` 改指向另一页 `HPA`（SEVered 重映射），RMP 检查失败即拒绝访问并抛异常。重映射时新页的 `Validated` 位为 `0`，Guest 收到 `#VC` 异常后可自行终止；新分配的私有页也必须由 Guest 显式执行 `PVALIDATE` 将 `Validated` 置 `1`，阻断宿主机重复注入未验证页面。
+   - **拦截效果**：若恶意 Hypervisor 把两个 `GPA` 指到同一个 `HPA`（别名攻击），或把 `GPA` 改指向另一页 `HPA`（SEVered 重映射），RMP 检查失败即拒绝访问并抛异常。重映射时新页的 `Validated` 位为 0，Guest 收到 `#VC` 异常后可自行终止；新分配的私有页也必须由 Guest 显式执行 `PVALIDATE` 将 `Validated` 置 1，阻断宿主机重复注入未验证页面。
 2. **Intel TDX（Trust Domain Extensions）与 SEAM 安全仲裁模块** [[6]](https://cdrdv2-public.intel.com/856790/Intel%20Trust%20Domain%20Extensions%20Overview%20-%20June%202025.pdf)：
-   - **CPU 新特权模式 SEAM（Secure Arbitration Mode）**：Intel 在 VMX 根模式之上开辟了一块宿主机 Ring `-1` Hypervisor 也无法读写的隔离内存区（SEAM Range），运行 Intel 签名（未加密）、由 SEAMLDR 验签加载的 TDX Module。所有宿主机对机密虚机（Trust Domain，TD）的调度、页分配与中断请求，都必须通过 `SEAMCALL` 陷入 TDX Module 审查。TD 退出时寄存器上下文由 TDX Module 存入 TD 专属状态区并擦除后再交还宿主机，防止状态泄露；CPUID 等枚举信息宿主机无法篡改，IN/OUT、HLT、RDMSR/WRMSR 等指令则向 TD 内核抛 `#VE` 由 Guest 安全模拟。
+   - **CPU 新特权模式 SEAM（Secure Arbitration Mode）**：Intel 在 VMX 根模式之上开辟了一块宿主机 Ring -1 Hypervisor 也无法读写的隔离内存区（SEAM Range），运行 Intel 签名（未加密）、由 SEAMLDR 验签加载的 TDX Module。所有宿主机对机密虚机（Trust Domain，TD）的调度、页分配与中断请求，都必须通过 `SEAMCALL` 陷入 TDX Module 审查。TD 退出时寄存器上下文由 TDX Module 存入 TD 专属状态区并擦除后再交还宿主机，防止状态泄露；CPUID 等枚举信息宿主机无法篡改，IN/OUT、HLT、RDMSR/WRMSR 等指令则向 TD 内核抛 `#VE` 由 Guest 安全模拟。
    - **双套 EPT 与 `28-bit` 密码学完整性 MAC**：TDX 完全剥夺了宿主机直接改写私有页映射的权力。私有页（`Shared bit = 0`）由 TDX Module 内部独占维护的 Secure EPT（S-EPT）翻译，不可信 Hypervisor 仅能管理 `Shared bit = 1` 的共享 I/O 页表。内存控制器 TME-MK 用每虚机独立的临时 `AES-XTS 128-bit` 密钥加密，并在默认密码学完整性模式下为每个缓存行附加 `28-bit` SHA-3 截断 MAC（也可配置为仅保留 TD 归属位的逻辑完整性模式）。软件篡改（如 Rowhammer）和部分硬件篡改会在 TD 读回时触发 MAC 校验失败并立即中止该 TD，其他 TD 和宿主不受影响；白皮书同时写明，当前一代 TDX 无法检测借物理访问发起的内存重放攻击。
 
-在 CVM 内部，SRE 可在 `5 s` 内用 `dmesg`、`cpuid` 与内核接口核实硬件内存加密与完整性保护是否真实生效（警惕云镜像退回普通明文 VM）：
+在 CVM 内部，SRE 可在 5 s 内用 `dmesg`、`cpuid` 与内核接口核实硬件内存加密与完整性保护是否真实生效（警惕云镜像退回普通明文 VM）：
 
 ```bash
 # 1. 在 Guest CVM 内核日志核验 Intel TDX 或 AMD SEV-SNP 激活状态与 SWIOTLB 共享缓冲大小
@@ -81,7 +81,7 @@ ls -l /dev/tdx_guest /dev/sev-guest 2>/dev/null
 
 ## 第 2 章 · 度量启动链与 RATS 远程证明：PCR/RTMR 哈希累积、硬件签名校验与条件密钥释放
 
-把虚机跑在 TDX 或 SEV-SNP 里只挡住了宿主机偷窥，远端 KMS 仍须确认：索要 `140 GB` 模型解密密钥的对端，究竟是运行正版镜像的真实硬件 TEE，还是攻击者在普通 QEMU 里拉起的仿冒虚机？ 这一环依靠度量启动（Measured Boot）与远程证明（Remote Attestation）严密咬合。
+把虚机跑在 TDX 或 SEV-SNP 里只挡住了宿主机偷窥，远端 KMS 仍须确认：索要 140 GB 模型解密密钥的对端，究竟是运行正版镜像的真实硬件 TEE，还是攻击者在普通 QEMU 里拉起的仿冒虚机？ 这一环依靠度量启动（Measured Boot）与远程证明（Remote Attestation）严密咬合。
 
 ### 2.1 从芯片硅片根到只读根文件系统：`SHA-384` 单向扩展与 PCR/RTMR 度量链
 
@@ -114,13 +114,13 @@ IETF RFC 9334（RATS） [[11]](https://datatracker.ietf.org/doc/html/rfc9334) �
    $$\text{ReportData}_{64\text{B}} = \text{SHA-512}\!\left(\text{Nonce} \;\|\; \text{JWK}(\text{pk}_{\text{eph}})\right)$$
 
 3. **芯片熔丝私钥签名**：AMD SEV-SNP 由片上 ASP 用芯片唯一熔丝与当前 TCB SVN 派生的 VCEK（ECDSA P-384）签发 `1,184 B` 证明报告 [[13]](https://www.amd.com/en/developer/sev.html)。Intel TDX 由本机 TD 引用飞地（TD Quoting Enclave）用自身认证密钥签发 `TD Quote`，该密钥再由与平台及 TCB 绑定的 PCK 经 PCE 认证，证书链回溯至 Intel CA（DCAP） [[12]](https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html)。
-4. **证书链与微码 SVN 强校验**：验证方核对芯片证书未吊销、调试位必为 `0`（`DEBUG == 0`）、微码安全版本号（`TCB SVN`）达标，且 `MRTD` / `RTMR` 精确命中黄金基准值。
+4. **证书链与微码 SVN 强校验**：验证方核对芯片证书未吊销、调试位必为 0（`DEBUG == 0`）、微码安全版本号（`TCB SVN`）达标，且 `MRTD` / `RTMR` 精确命中黄金基准值。
 5. **签发短周期证明令牌（EAR）**：验证通过后签发 EAR JWT 令牌（`TTL = 300 s`），内嵌验证结论与经硬件背书的临时公钥 $`\text{pk}_{\text{eph}}`$。
 6. **绑定瞬态公钥封装发钥**：KMS 验签 EAR 后直接用 $`\text{pk}_{\text{eph}}`$ 执行 `RSA-OAEP` / `HPKE` 封装主密钥回传；私钥 $`\text{sk}_{\text{eph}}`$ 锁在 CVM 加密内存中，宿主机抓包亦无法解密。
 
 ### 2.3 实战排障：采集校验硬件证明报告与防背书源（PCS/KDS）公网限流雪崩
 
-排查证明 `403` 拒签时，可在 CVM 内用 Linux `6.7+` 统一 `configfs-tsm` 接口或 `snpguest` 直接提取并核验硬件报告：
+排查证明 403 拒签时，可在 CVM 内用 Linux 6.7+ 统一 `configfs-tsm` 接口或 `snpguest` 直接提取并核验硬件报告：
 
 ```bash
 # 1. 经 Linux 6.7+ configfs-tsm 接口采集硬件 Quote（兼容 TDX 与 SEV-SNP）
@@ -134,29 +134,29 @@ snpguest report ./report.bin ./nonce.bin --random
 snpguest display report ./report.bin | grep -E "Policy|Debug|Measurement|Current TCB"
 ```
 
-切忌让验证器每次验签同步跨公网请求 Intel PCS 或 AMD KDS。当 `500` 台 GPU CVM 突发扩容时，同步外调会立刻触发公网 HTTP `429` 限流，导致全量 Pod 卡死在 `Init:Error`。必须在集群内部署高可用本地缓存池（如 Intel PCCS 或 Trustee 缓存层），每 `12 h` 异步预同步芯片证书链与 CRL，使线上实时证明走集群本地内存校验（延迟 `< 5 ms`，外部实时依赖为 `0`）。
+切忌让验证器每次验签同步跨公网请求 Intel PCS 或 AMD KDS。当 500 台 GPU CVM 突发扩容时，同步外调会立刻触发公网 HTTP 429 限流，导致全量 Pod 卡死在 `Init:Error`。必须在集群内部署高可用本地缓存池（如 Intel PCCS 或 Trustee 缓存层），每 12 h 异步预同步芯片证书链与 CRL，使线上实时证明走集群本地内存校验（延迟 < 5 ms，外部实时依赖为 0）。
 
 ---
 
 ## 第 3 章 · NVIDIA Hopper H100 与 Blackwell B200 GPU TEE：SPDM 会话、PCIe 弹跳缓冲开销与 `tee_io` 吞吐算术
 
-仅把 CPU 内存放进 TDX 或 SEV-SNP 保护不了大模型推理：`140 GB` 权重与用户 Prompt 一旦明文穿过 PCIe 总线发往普通 GPU，宿主机恶意驱动或 PCIe 探针即可原样截获。自 NVIDIA Hopper H100 引入硬件级 GPU TEE 后，Blackwell B200 进一步落地了消除软件拷贝墙的 TEE-I/O 与多卡 NVLink 线速加密。
+仅把 CPU 内存放进 TDX 或 SEV-SNP 保护不了大模型推理：140 GB 权重与用户 Prompt 一旦明文穿过 PCIe 总线发往普通 GPU，宿主机恶意驱动或 PCIe 探针即可原样截获。自 NVIDIA Hopper H100 引入硬件级 GPU TEE 后，Blackwell B200 进一步落地了消除软件拷贝墙的 TEE-I/O 与多卡 NVLink 线速加密。
 
 ### 3.1 GPU 怎么接入 CVM 信任域？DMTF SPDM 隧道、硬件防火墙与 H100/B200 架构代差
 
-开启机密模式（CC-On）后，GPU 片上安全微控制器（GSP / SEC2）校验签名固件并锁定计算保护寄存器（CPR），将 HBM3 / HBM3e 显存划入硬件防火墙隔离区，宿主机读取 PCIe BAR 直接返回全 `0` 或总线错误 [[14]](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)。随后 CVM 驱动与 GPU 遵循 DMTF SPDM（DSP0274 v1.2+）标准 [[15]](https://www.dmtf.org/standards/spdm) 穿过宿主机 VFIO 建立加密信道：
+开启机密模式（CC-On）后，GPU 片上安全微控制器（GSP / SEC2）校验签名固件并锁定计算保护寄存器（CPR），将 HBM3 / HBM3e 显存划入硬件防火墙隔离区，宿主机读取 PCIe BAR 直接返回全 0 或总线错误 [[14]](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)。随后 CVM 驱动与 GPU 遵循 DMTF SPDM（DSP0274 v1.2+）标准 [[15]](https://www.dmtf.org/standards/spdm) 穿过宿主机 VFIO 建立加密信道：
 
 1. **设备身份与复合远程证明**：CVM 内 `nvtrust` 客户端 [[18]](https://docs.nvidia.com/confidential-computing/index.html) 经 SPDM 采集 GPU 硬件证书链与固件 `SHA-384` 度量值，连同 CPU Quote 一并交由验证器复合核验，确认物理卡未被仿冒且 CC 模式已硬件锁死。
 2. **跨 PCIe 加密搬运代差（H100 弹跳缓冲对比 B200 TEE-I/O）**：
 
 ![H100 经明文弹跳缓冲加密搬运而 B200 实现线速直通](assets/18-confidential-computing-gpu/fig-05.svg)
 
-- **Hopper H100（软件弹跳缓冲 + Copy Engine 解密）**：因 PCIe 未开启链路层内联加密，GPU 无法直接 DMA 读 CVM 私有页。每次 H2D 传输须经三跳：第一，CVM 驱动由 CPU 执行 `AES-256-GCM` 软加密，把密文与 `16 B` 认证标签拷入非加密共享弹跳缓冲区。NVIDIA 白皮书称 CPU–GPU 带宽受 CPU 加密限制约 `4 GB/s`，下文 `tee_io` 算例取 `14 GB/s` 作示意。第二，宿主机 DMA 将密文经 PCIe 搬至显存暂存区；第三，GPU 硬件拷贝引擎（CE / SEC2）验签解密写入受保护 HBM3。H100 的 CC 模式按单卡直通 CVM，多卡需改用 Protected PCIe（PPCIe）模式；NVIDIA 威胁模型注明 PPCIe 加密不覆盖 NVLink 流量，2023 年白皮书所述多卡 NVLink 传输走 GPU 非保护显存的加密弹跳缓冲，不经 CPU。
+- **Hopper H100（软件弹跳缓冲 + Copy Engine 解密）**：因 PCIe 未开启链路层内联加密，GPU 无法直接 DMA 读 CVM 私有页。每次 H2D 传输须经三跳：第一，CVM 驱动由 CPU 执行 `AES-256-GCM` 软加密，把密文与 `16 B` 认证标签拷入非加密共享弹跳缓冲区。NVIDIA 白皮书称 CPU–GPU 带宽受 CPU 加密限制约 4 GB/s，下文 `tee_io` 算例取 14 GB/s 作示意。第二，宿主机 DMA 将密文经 PCIe 搬至显存暂存区；第三，GPU 硬件拷贝引擎（CE / SEC2）验签解密写入受保护 HBM3。H100 的 CC 模式按单卡直通 CVM，多卡需改用 Protected PCIe（PPCIe）模式；NVIDIA 威胁模型注明 PPCIe 加密不覆盖 NVLink 流量，2023 年白皮书所述多卡 NVLink 传输走 GPU 非保护显存的加密弹跳缓冲，不经 CPU。
 - **Blackwell B200（PCIe TDISP + IDE 线速直通 + NVLink 加密）** [[16]](https://pcisig.com/specifications) [[17]](https://www.nvidia.com/en-us/data-center/technologies/blackwell-architecture/)：NVIDIA 称 Blackwell 是首款支持 TEE-I/O 的 GPU。配合同样支持 PCI-SIG TDISP 与 IDE 链路层内联加解密的宿主 CPU，GPU 可经授权直访 CVM 私有内存，省掉 CPU 软加密与共享弹跳拷贝；若宿主 CPU 不支持 TEE-I/O，则仍回退弹跳缓冲。NVLink 5.0 每卡带宽达 `1.8 TB/s` 且具备内联保护，B200 支持单个 CVM 内多卡 CC 模式，NVIDIA 称其机密计算吞吐与非加密模式几乎持平。
 
-### 3.2 `tee_io` 带宽折损模型：定量复算 `64 KiB` 到 `256 MiB` 的延迟与吞吐鸿沟
+### 3.2 `tee_io` 带宽折损模型：定量复算 64 KiB 到 256 MiB 的延迟与吞吐鸿沟
 
-为什么同一台 H100 机密虚机跑某些 AI 任务几乎无感，换另一类任务吞吐却腰斩？下面建立简化的跨 PCIe 传输耗时模型（对应 `tools/arith.py` 中的 `tee_io` 算子）；该模型为本书估算，文献 [[19]](https://arxiv.org/abs/2409.03992) 的实测仅说明开销主要来自 CPU–GPU 经 PCIe 的数据传输。设单次跨 PCIe 搬运载荷为 $`M`$（`MiB`，字节数 $`N = M \times 1024^2`$），原生 PCIe 有效载荷带宽为 $`B_{\text{pcie}}`$（PCIe 5.0 x16 扣开销后估算约 `56 GB/s`）。再设 TEE 弹跳拷贝加 AEAD 加解密吞吐为 $`B_{\text{bounce}}`$，SPDM/DMA 描述符建立与同步中断固定开销为 $`t_{\text{setup}}`$（`μs`）。原生传输耗时 $`T_{\text{native}}`$ 与 TEE 传输总耗时 $`T_{\text{tee}}`$ 满足：
+为什么同一台 H100 机密虚机跑某些 AI 任务几乎无感，换另一类任务吞吐却腰斩？下面建立简化的跨 PCIe 传输耗时模型（对应 `tools/arith.py` 中的 `tee_io` 算子）；该模型为本书估算，文献 [[19]](https://arxiv.org/abs/2409.03992) 的实测仅说明开销主要来自 CPU–GPU 经 PCIe 的数据传输。设单次跨 PCIe 搬运载荷为 $`M`$（`MiB`，字节数 $`N = M \times 1024^2`$），原生 PCIe 有效载荷带宽为 $`B_{\text{pcie}}`$（PCIe 5.0 x16 扣开销后估算约 56 GB/s）。再设 TEE 弹跳拷贝加 AEAD 加解密吞吐为 $`B_{\text{bounce}}`$，SPDM/DMA 描述符建立与同步中断固定开销为 $`t_{\text{setup}}`$（`μs`）。原生传输耗时 $`T_{\text{native}}`$ 与 TEE 传输总耗时 $`T_{\text{tee}}`$ 满足：
 
 $$T_{\text{native}} = \frac{N}{B_{\text{pcie}}}, \qquad T_{\text{tee}} = t_{\text{setup}} + \frac{N}{B_{\text{bounce}}} + \frac{N}{B_{\text{pcie}}}$$
 
@@ -165,8 +165,8 @@ $$T_{\text{native}} = \frac{N}{B_{\text{pcie}}}, \qquad T_{\text{tee}} = t_{\tex
 $$B_{\text{eff}} = \frac{N}{t_{\text{setup}} + N \cdot \left(B_{\text{bounce}}^{-1} + B_{\text{pcie}}^{-1}\right)}$$
 
 代入两代硬件的典型工程参数，直接用 `tools/arith.py` 复算：
-- **Hopper H100 弹跳缓冲模式**（示意参数）：单流 CPU `AES-256-GCM` 软加密叠加共享页拷贝吞吐 $`B_{\text{bounce}} = 14\text{ GB/s}`$，软件锁与弹跳描述符开销 $`t_{\text{setup}} = 35\text{ }\mu\text{s}`$（代码块记 `35 us`）。NVIDIA H100 机密计算白皮书给的 CPU–GPU 带宽受 CPU 加密限制、约 `4 GB/s`；按 `4 GB/s` 代入，`64 MiB` 耗时约 `18.0 ms`（慢 `15.0x`，有效带宽 `3.73 GB/s`），因此下面按 `14 GB/s` 得出的结果偏乐观；
-- **Blackwell B200 TEE-I/O 硬件直通模式**（示意对比）：省去软件弹跳拷贝，芯片内联 IDE 引擎等效处理速率达 `900 GB/s`，硬件门铃固定开销压至 `5 us`（`5 μs`）。
+- **Hopper H100 弹跳缓冲模式**（示意参数）：单流 CPU `AES-256-GCM` 软加密叠加共享页拷贝吞吐 $`B_{\text{bounce}} = 14\text{ GB/s}`$，软件锁与弹跳描述符开销 $`t_{\text{setup}} = 35\text{ }\mu\text{s}`$（代码块记 35 us）。NVIDIA H100 机密计算白皮书给的 CPU–GPU 带宽受 CPU 加密限制、约 4 GB/s；按 4 GB/s 代入，64 MiB 耗时约 18.0 ms（慢 15.0x，有效带宽 3.73 GB/s），因此下面按 14 GB/s 得出的结果偏乐观；
+- **Blackwell B200 TEE-I/O 硬件直通模式**（示意对比）：省去软件弹跳拷贝，芯片内联 IDE 引擎等效处理速率达 900 GB/s，硬件门铃固定开销压至 5 us（5 μs）。
 
 ```bash
 # 1. 复算 H100 弹跳缓冲模式：传输 64 MiB 大载荷（如 Prefill 上下文或图像批）与 64 KiB (0.0625 MiB) 小载荷
@@ -181,24 +181,24 @@ $ python3 tools/arith.py tee_io 64 56 900 5
 native 1.198 ms vs TEE 1.278 ms (1.07x), effective 52.51 GB/s
 ```
 
-将单次传输载荷从 `64 KiB`、`1 MiB`、`4 MiB`、`16 MiB`、`64 MiB` 扫描至 `256 MiB`，可清晰看到两条截然不同的渐近天花板：
+将单次传输载荷从 64 KiB、1 MiB、4 MiB、16 MiB、64 MiB 扫描至 256 MiB，可清晰看到两条截然不同的渐近天花板：
 
 ![H100 弹跳加密把 64 MiB 传输有效带宽压至 11.13 GB/s](assets/18-confidential-computing-gpu/fig-06.svg)
 
-1. **大载荷受限于调和带宽天花板（`11.13 GB/s` 对比 `52.51 GB/s`）**：在 H100 上，单次载荷从 `1 MiB`（`8.15 GB/s`）、`4 MiB`（`10.24 GB/s`）增至 `16 MiB`（`10.94 GB/s`）。载荷继续升至 `64 MiB`（`11.13 GB/s`）与 `256 MiB`（`11.18 GB/s`）时，固定开销 $`35\text{ }\mu\text{s}`$ 被摊薄。但有效吞吐永远卡死在 $`(1/14 + 1/56)^{-1} = 11.20\text{ GB/s}`$ 的调和上限之下，搬运 `64 MiB` 从原生 `1.198 ms` 涨至 `6.027 ms`（慢 `5.03x`）。反观 B200 TEE-I/O，`1 MiB`、`4 MiB`、`16 MiB`、`64 MiB` 与 `256 MiB` 下有效带宽分别达 `42.13`、`49.60`（图注 `49.6`）、`51.90`（图注 `51.9`）、`52.51` 与 `52.67 GB/s`。对应 `64 MiB` 耗时仅 `1.278 ms`（慢 `1.07x`）。
-2. **微载荷受限于 `35 μs` 固定启动延迟（绝对耗时仅 `0.041 ms`）**：单次传输只有 `64 KiB`（`0.0625 MiB`）时，H100 有效带宽表面跌至 `1.60 GB/s`（图注 `1.6`，慢 `34.91x`，B200 为 `10.50 GB/s`）。但它的绝对耗时只有 `0.041 ms`（`41 μs`），正是这 `41 μs` 与大模型单步计算耗时的数量级反差，解释了 LLM 机密推理的核心性能规律。
+1. **大载荷受限于调和带宽天花板（11.13 GB/s 对比 52.51 GB/s）**：在 H100 上，单次载荷从 1 MiB（8.15 GB/s）、4 MiB（10.24 GB/s）增至 16 MiB（10.94 GB/s）。载荷继续升至 64 MiB（11.13 GB/s）与 256 MiB（11.18 GB/s）时，固定开销 $`35\text{ }\mu\text{s}`$ 被摊薄。但有效吞吐永远卡死在 $`(1/14 + 1/56)^{-1} = 11.20\text{ GB/s}`$ 的调和上限之下，搬运 64 MiB 从原生 1.198 ms 涨至 6.027 ms（慢 5.03x）。反观 B200 TEE-I/O，1 MiB、4 MiB、16 MiB、64 MiB 与 256 MiB 下有效带宽分别达 42.13、49.60（图注 49.6）、51.90（图注 51.9）、52.51 与 52.67 GB/s。对应 64 MiB 耗时仅 1.278 ms（慢 1.07x）。
+2. **微载荷受限于 35 μs 固定启动延迟（绝对耗时仅 0.041 ms）**：单次传输只有 64 KiB（0.0625 MiB）时，H100 有效带宽表面跌至 1.60 GB/s（图注 1.6，慢 34.91x，B200 为 10.50 GB/s）。但它的绝对耗时只有 0.041 ms（41 μs），正是这 41 μs 与大模型单步计算耗时的数量级反差，解释了 LLM 机密推理的核心性能规律。
 
-### 3.3 为什么 LLM 解码损耗 `<5%`，而多模态大图、长 Prefill 与多卡并行会撞墙？
+### 3.3 为什么 LLM 解码损耗 <5%，而多模态大图、长 Prefill 与多卡并行会撞墙？
 
 把上述算例代入真实 AI 生产工作负载，五类典型场景的吞吐保留率分野清晰。关于 GPU HBM 屋顶线与 KV Cache 调度，详见兄弟书稿 [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/) 与 [`从 0 开始 vLLM`](https://zyaochen.github.io/zero-to-vllm/)：
 
 ![LLM 解码因小载荷计算密集把 TEE 损耗压在 5% 内](assets/18-confidential-computing-gpu/fig-07.svg)
 
-1. **`70B` LLM 自回归解码（Decode）：公开实测 H100 开销接近 `0`**：文献 [[19]](https://arxiv.org/abs/2409.03992) 测得 4-bit 量化 Llama-3.1-70B 跑单卡 H100 NVL 时 TPS 开销为 `-0.13%`（8B 为 `6.85%`、14B 为 `4.58%`，B200 无公开实测）。权重常驻 HBM3 显存后，每步解码跨 PCIe 仅传 `4 KiB–64 KiB` Token ID（H100 弹跳耗时 `0.035 ms–0.041 ms`）。若以 FP16 部署 `140 GB` 权重，单张 `94 GB`、`3.9 TB/s` 的 H100 NVL [[19]](https://arxiv.org/abs/2409.03992) 放不下、至少需 `2` 卡分摊；按显存带宽估算遍历一步约 `18 ms`，`0.041 ms` 的弹跳耗时占比仅约 `0.2%`。
-2. **长上下文 Prefill 流（`16 MiB–64 MiB`）与跨级 KV Cache 卸载**：按示意估计（无公开实测），H100 保留率约 `72%–85%`，B200 约 `96%–98%`。当 CPU DRAM 二级 KV Cache 向显存回传 `64 MiB` 历史张量时，H100 的 `6.027 ms`（放大 `5.03x`）会推高首字延迟；B200 凭 `52.51 GB/s` 直通把损耗收窄至 `2%–4%`。
-3. **高帧率图像/视频推理（`64 MiB–256 MiB` 帧批）：H100 约 `45%–65%`，B200 约 `95%–97%`（示意估计，无公开实测）**：视觉算子仅几毫秒却每批灌入上百兆像素帧，高频大图直接触碰 H100 `11.13 GB/s` 软加密上限。
-4. **`8` 卡张量并行大模型（高频 AllReduce）**：H100 多卡机密推理走 PPCIe 模式，跨卡规约仍走 NVLink、不绕道 CPU 弹跳缓冲，但 NVIDIA 威胁模型写明 PPCIe 加密不覆盖 NVLink 流量。若要求跨卡流量同受保护，须选支持多卡 CC 模式与 NVLink 内联保护（`1.8 TB/s`）的 B200。两代在这类负载上的吞吐保留率没有公开实测。
-5. **`140 GB` 权重冷加载：H100 约 `12.6 s`（`11.13 GB/s`），B200 约 `2.7 s`（`52.51 GB/s`）**：将 `140 GB` 密文分块流灌入显存时，H100 卡在单流 CPU AES-GCM 解密拷贝（`12.58 s`），B200 缩短至 `2.67 s`（模型防泄漏见 `SEC-19`）。
+1. **`70B` LLM 自回归解码（Decode）：公开实测 H100 开销接近 0**：文献 [[19]](https://arxiv.org/abs/2409.03992) 测得 4-bit 量化 Llama-3.1-70B 跑单卡 H100 NVL 时 TPS 开销为 -0.13%（8B 为 6.85%、14B 为 4.58%，B200 无公开实测）。权重常驻 HBM3 显存后，每步解码跨 PCIe 仅传 `4 KiB–64 KiB` Token ID（H100 弹跳耗时 `0.035 ms–0.041 ms`）。若以 FP16 部署 140 GB 权重，单张 94 GB、`3.9 TB/s` 的 H100 NVL [[19]](https://arxiv.org/abs/2409.03992) 放不下、至少需 2 卡分摊；按显存带宽估算遍历一步约 18 ms，0.041 ms 的弹跳耗时占比仅约 0.2%。
+2. **长上下文 Prefill 流（`16 MiB–64 MiB`）与跨级 KV Cache 卸载**：按示意估计（无公开实测），H100 保留率约 `72%–85%`，B200 约 `96%–98%`。当 CPU DRAM 二级 KV Cache 向显存回传 64 MiB 历史张量时，H100 的 6.027 ms（放大 5.03x）会推高首字延迟；B200 凭 52.51 GB/s 直通把损耗收窄至 `2%–4%`。
+3. **高帧率图像/视频推理（`64 MiB–256 MiB` 帧批）：H100 约 `45%–65%`，B200 约 `95%–97%`（示意估计，无公开实测）**：视觉算子仅几毫秒却每批灌入上百兆像素帧，高频大图直接触碰 H100 11.13 GB/s 软加密上限。
+4. **8 卡张量并行大模型（高频 AllReduce）**：H100 多卡机密推理走 PPCIe 模式，跨卡规约仍走 NVLink、不绕道 CPU 弹跳缓冲，但 NVIDIA 威胁模型写明 PPCIe 加密不覆盖 NVLink 流量。若要求跨卡流量同受保护，须选支持多卡 CC 模式与 NVLink 内联保护（`1.8 TB/s`）的 B200。两代在这类负载上的吞吐保留率没有公开实测。
+5. **140 GB 权重冷加载：H100 约 12.6 s（11.13 GB/s），B200 约 2.7 s（52.51 GB/s）**：将 140 GB 密文分块流灌入显存时，H100 卡在单流 CPU AES-GCM 解密拷贝（12.58 s），B200 缩短至 2.67 s（模型防泄漏见 `SEC-19`）。
 
 线上值班可通过 `nvidia-smi conf-compute` 秒级核验 GPU 机密计算状态：
 
@@ -226,7 +226,7 @@ nvidia-smi conf-compute -grs
 
 1. **按 Pod 创设独立 CVM**：Pod 声明 `runtimeClassName: kata-qemu-tdx` 后，宿主机 `containerd-shim-kata-v2` 仅引导签名只读 Guest 内核与 `initramfs`。虚机内部预置 `kata-agent`、`attestation-agent` 与 `confidential-data-hub`。
 2. **Guest 硬件证明与 KBS 换钥**：CVM 内 `attestation-agent` 生成硬件 Quote 呈交独立安全域的 Trustee KBS，验证通过后将镜像解密私钥拉回 CVM 加密内存；宿主机 `etcd` 仅见 `kbs:///default/model-key/v1` 占位引用。
-3. **虚机内拉取与流式解密**：CVM 内 `image-rs` 直接拉取 `ocicrypt` 加密镜像层，在 `AES-256-XTS` 加密内存中完成流式解封与验签（联动 `SEC-16`），宿主机全程 `0` 明文可见。
+3. **虚机内拉取与流式解密**：CVM 内 `image-rs` 直接拉取 `ocicrypt` 加密镜像层，在 `AES-256-XTS` 加密内存中完成流式解封与验签（联动 `SEC-16`），宿主机全程 0 明文可见。
 
 ### 4.2 封死 `kubectl exec` 与日志侧信道：`kata-agent` Rego 策略硬化
 
@@ -262,30 +262,30 @@ CreateContainerRequest if {
 2. **离线公钥信封加密转储**：捕集内核中的 `makedumpfile -d 31` 先剥离零页、缓存页与用户态进程页，严防模型权重与用户 Prompt 混入转储。随后立即用只读签名 `initramfs` 中托管的安全团队离线 RSA/HPKE 公钥，在内存内生成一次性对称密钥加密 `vmcore`，仅把密文写入远端对象存储，宿主机全程零明文落盘。
 3. **清零早期串口日志**：生产 UKI 内核参数全部移除 `console=ttyS0` 与 `earlyprintk`，业务遥测仅经由 CVM 内部建立双向 mTLS 的 OpenTelemetry 通道向外推送脱敏计数指标，禁止打印输入 Prompt 文本。
 
-### 5.2 `SWIOTLB buffer is full` 弹跳池耗尽与微码升级集体 `403` 防自锁
+### 5.2 `SWIOTLB buffer is full` 弹跳池耗尽与微码升级集体 403 防自锁
 
 线上运行 GPU 机密推理最常遭遇两类可用性暗礁，收到告警时按以下分级决策树在分钟级定位处置：
 
 ![证明拒签、带宽骤降与加密崩溃的分级排障决策树](assets/18-confidential-computing-gpu/fig-09.svg)
 
-1. **高并发 I/O 耗尽默认 `64 MiB` SWIOTLB 引发吞吐骤降**：当 H100 CVM 并发执行网卡收包、NVMe 读取与 GPU 弹跳搬运时，弹跳池可能耗尽并抛出 `swiotlb buffer is full`。TDX / SEV 虚机内核默认已按虚机内存 `6%` 调整弹跳池，下限 `64 MiB`（`32,768` 个 `2 KiB` 槽位）、上限 `1 GiB`。启动参数一旦显式写了 `swiotlb=`，自动调整就会失效，内存超 `8.3 GiB` 的虚机写 `swiotlb=262144`（`512 MiB`）反而比默认值小。扩容前应先用 `dmesg | grep -i swiotlb` 查看实际大小，确需改动再写入 UKI 启动参数并同步纳入黄金度量基准值签名发布。
-2. **宿主机微码升级触发全集群证明 `403` 自锁风暴**：滚动升级宿主机 CPU 微码或 OVMF 固件会改变芯片签发的 `TCB SVN` 或 `MRTD`。若 Trustee 写死单一旧值，重启拉起的 Pod 会 `100%` 遭遇 `403` 拒发密钥断流；若切回明文跳过校验则防线失效。防自锁准则：变更前先在 Trustee 并行配置 `[旧基线, 新基线]` 双黄金白名单，金丝雀验证 `1%` 节点通过率 `100%` 后全量滚动，稳定 `72 h` 后再淘汰旧漏洞 `TCB SVN` 下限。
+1. **高并发 I/O 耗尽默认 64 MiB SWIOTLB 引发吞吐骤降**：当 H100 CVM 并发执行网卡收包、NVMe 读取与 GPU 弹跳搬运时，弹跳池可能耗尽并抛出 `swiotlb buffer is full`。TDX / SEV 虚机内核默认已按虚机内存 6% 调整弹跳池，下限 64 MiB（32,768 个 2 KiB 槽位）、上限 1 GiB。启动参数一旦显式写了 `swiotlb=`，自动调整就会失效，内存超 8.3 GiB 的虚机写 `swiotlb=262144`（512 MiB）反而比默认值小。扩容前应先用 `dmesg | grep -i swiotlb` 查看实际大小，确需改动再写入 UKI 启动参数并同步纳入黄金度量基准值签名发布。
+2. **宿主机微码升级触发全集群证明 403 自锁风暴**：滚动升级宿主机 CPU 微码或 OVMF 固件会改变芯片签发的 `TCB SVN` 或 `MRTD`。若 Trustee 写死单一旧值，重启拉起的 Pod 会 100% 遭遇 403 拒发密钥断流；若切回明文跳过校验则防线失效。防自锁准则：变更前先在 Trustee 并行配置 `[旧基线, 新基线]` 双黄金白名单，金丝雀验证 1% 节点通过率 100% 后全量滚动，稳定 72 h 后再淘汰旧漏洞 `TCB SVN` 下限。
 
 ---
 
 ## 第 6 章 · Runbook：机密虚拟机、GPU TEE 与 CoCo 生产加固清单
 
-- [ ] **CPU 硬件完整性模式强校验**：确认生产 CVM `100%` 运行于 Intel TDX 或 AMD SEV-SNP（禁用无完整性保护的初代 SEV）；Guest `dmesg` 与 `/dev/tdx_guest`（或 `/dev/sev-guest`）设备就绪率 `100%`。
-- [ ] **调试开关与 SMT 侧信道锁死**：验证服务硬性拦截 `DEBUG != 0` 的一切硬件 Quote（通过率必为 `0%`）；对高敏多租户飞地或未打齐微码的节点按芯片安全公告禁用超线程或开启 Core Scheduling。
+- [ ] **CPU 硬件完整性模式强校验**：确认生产 CVM 100% 运行于 Intel TDX 或 AMD SEV-SNP（禁用无完整性保护的初代 SEV）；Guest `dmesg` 与 `/dev/tdx_guest`（或 `/dev/sev-guest`）设备就绪率 100%。
+- [ ] **调试开关与 SMT 侧信道锁死**：验证服务硬性拦截 `DEBUG != 0` 的一切硬件 Quote（通过率必为 0%）；对高敏多租户飞地或未打齐微码的节点按芯片安全公告禁用超线程或开启 Core Scheduling。
 - [ ] **UKI 统一签名镜像与 `dm-verity` 根保护**：确认虚拟固件、内核、`cmdline`（全部剔除 `console=ttyS0` 与 `init=`）及 `initramfs` 打包为单一签名 UKI 镜像，根分区开启 `dm-verity`，篡改 `1 bit` 即阻断密钥释放。
-- [ ] **RATS 挑战随机数与瞬态公钥信道绑定**：确认远程证明 `Nonce` 长度 `>= 64 B` 且有效期 `<= 60 s`，EAR 结果令牌 `TTL <= 300 s`；KMS 密钥释放 `100%` 强绑 `ReportData` 内嵌的瞬态内存公钥封装。
-- [ ] **本地背书缓存池（PCCS / KDS Cache）防限流**：确认集群内部署高可用证书与 TCB 缓存服务，每 `12 h` 后台同步 Intel PCS、AMD KDS 与 NVIDIA NRAS，实时证明请求对公网接口同步依赖为 `0`，p99 验签耗时 `< 50 ms`。
-- [ ] **微码与固件升级双基准值灰度门禁**：宿主机 BIOS、CPU 微码或 OVMF 升级前，必须先在 Trustee 注册新旧双黄金哈希并完成 `1%` 节点金丝雀验真，严禁在未同步参考值前批量重启节点引发 `403` 自锁。
-- [ ] **GPU CC-On 硬件状态与复合证明门禁**：执行 `nvidia-smi conf-compute -f` 确认 `CC status: ON`（严禁 `DEVTOOLS`）且 `-grs` 为 `ready`；KMS 放行模型密钥前必须同时校验 CPU Quote + GPU SPDM 证明报告双通过。
-- [ ] **SWIOTLB 弹跳缓冲容量预置**：针对搭载 H100 或高速网卡的 CVM，用 `dmesg | grep -i swiotlb` 确认实际弹跳池大小（默认按内存 `6%` 分配，`64 MiB`–`1 GiB`），避免误写显式 `swiotlb=` 禁用自动调整。监控 `dmesg` 中 `swiotlb buffer is full` 告警计数为 `0`。
-- [ ] **GPU 工作负载与硬件代际匹配核算**：上线前用 `python3 tools/arith.py tee_io` 核算跨 PCIe 载荷开销。多卡张量并行（`8` 卡 AllReduce）或单批 `>= 64 MiB` 高帧率视觉流优先调度至 Blackwell B200（TEE-I/O + `1.8 TB/s` NVLink 加密）节点池。
-- [ ] **CoCo 虚机内拉取镜像与宿主机零明文检查**：确认机密 Pod 启用 `image_guest_pull` 在 CVM 加密内存内解封 `ocicrypt` 镜像层；抽检宿主机 `/var/lib/containerd` 确认业务解密层文件残留数为 `0`。
-- [ ] **`kata-agent` Rego 策略封死 `exec` 与标准输出**：确认所有生产 CoCo Pod 注入 `agent-policy.rego`，其摘要已随 Init-Data 写入 TDX `MR_CONFIG_ID` 或 SNP `HOSTDATA`。实测 `kubectl exec`、`kubectl cp` 与未脱敏 `kubectl logs` `100%` 被 `kata-agent` 拒绝。
+- [ ] **RATS 挑战随机数与瞬态公钥信道绑定**：确认远程证明 `Nonce` 长度 `>= 64 B` 且有效期 `<= 60 s`，EAR 结果令牌 `TTL <= 300 s`；KMS 密钥释放 100% 强绑 `ReportData` 内嵌的瞬态内存公钥封装。
+- [ ] **本地背书缓存池（PCCS / KDS Cache）防限流**：确认集群内部署高可用证书与 TCB 缓存服务，每 12 h 后台同步 Intel PCS、AMD KDS 与 NVIDIA NRAS，实时证明请求对公网接口同步依赖为 0，p99 验签耗时 < 50 ms。
+- [ ] **微码与固件升级双基准值灰度校验**：宿主机 BIOS、CPU 微码或 OVMF 升级前，必须先在 Trustee 注册新旧双黄金哈希并完成 1% 节点金丝雀验真，严禁在未同步参考值前批量重启节点引发 403 自锁。
+- [ ] **GPU CC-On 硬件状态与复合证明校验机制**：执行 `nvidia-smi conf-compute -f` 确认 `CC status: ON`（严禁 `DEVTOOLS`）且 `-grs` 为 `ready`；KMS 放行模型密钥前必须同时校验 CPU Quote + GPU SPDM 证明报告双通过。
+- [ ] **SWIOTLB 弹跳缓冲容量预置**：针对搭载 H100 或高速网卡的 CVM，用 `dmesg | grep -i swiotlb` 确认实际弹跳池大小（默认按内存 6% 分配，64 MiB–1 GiB），避免误写显式 `swiotlb=` 禁用自动调整。监控 `dmesg` 中 `swiotlb buffer is full` 告警计数为 0。
+- [ ] **GPU 工作负载与硬件代际匹配核算**：上线前用 `python3 tools/arith.py tee_io` 核算跨 PCIe 载荷开销。多卡张量并行（8 卡 AllReduce）或单批 `>= 64 MiB` 高帧率视觉流优先调度至 Blackwell B200（TEE-I/O + `1.8 TB/s` NVLink 加密）节点池。
+- [ ] **CoCo 虚机内拉取镜像与宿主机零明文检查**：确认机密 Pod 启用 `image_guest_pull` 在 CVM 加密内存内解封 `ocicrypt` 镜像层；抽检宿主机 `/var/lib/containerd` 确认业务解密层文件残留数为 0。
+- [ ] **`kata-agent` Rego 策略封死 `exec` 与标准输出**：确认所有生产 CoCo Pod 注入 `agent-policy.rego`，其摘要已随 Init-Data 写入 TDX `MR_CONFIG_ID` 或 SNP `HOSTDATA`。实测 `kubectl exec`、`kubectl cp` 与未脱敏 `kubectl logs` 100% 被 `kata-agent` 拒绝。
 - [ ] **加密 `kdump` 替代宿主机内存转储**：禁用宿主机侧明文崩溃抓包预期；需要内核排障的 CVM 在内部配置 `makedumpfile -d 31` 剥离用户页并用离线托管公钥加密 `vmcore`，确保崩溃文件零明文泄露。
 
 ---
