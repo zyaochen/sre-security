@@ -1,7 +1,7 @@
 {
   "type": "compare",
   "title": "关系图谱模型同时消除角色爆炸与反向权限审计盲区",
-  "subtitle": "对比三代访问控制模型在多租户细粒度场景下的工程代价；✓ 为大规模共享协作系统推荐底座",
+  "subtitle": "对比三代访问控制模型在多租户细粒度场景下的工程代价；✓ 为大规模共享协作系统推荐基础设施",
   "source": "来源：NIST INCITS 359、NIST SP 800-162 与 Google Zanzibar (USENIX ATC 2019)",
   "cards": [
     {
@@ -79,7 +79,7 @@
       "icon": "✓",
       "primary": true,
       "tone": "main",
-      "verdict": "推荐细粒度底座",
+      "verdict": "推荐细粒度基础设施",
       "rows": [
         [
           "策略规模",

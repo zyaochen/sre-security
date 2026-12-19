@@ -4,7 +4,7 @@
   "subtitle": "单配 runAsNonRoot 防不住 SUID 回跳，单配 drop ALL 防不住 root 改写文件，四项缺一不可",
   "source": "来源：Kubernetes Pod Security Standards（Restricted 级别）基线整理",
   "root": {
-    "label": "最小特权 Pod 契约",
+    "label": "最小特权 Pod 约定",
     "sub": "PSS Restricted + 只读根盘",
     "tone": "main",
     "children": [

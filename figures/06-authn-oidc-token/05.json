@@ -1,6 +1,6 @@
 {
   "type": "graph",
-  "title": "单飞合并与未知 kid 冷却把 IdP 峰值锁在 3.33 QPS",
+  "title": "请求合并与未知 kid 冷却把 IdP 峰值锁在 3.33 QPS",
   "subtitle": "200 个验签节点遭遇 5,000 QPS 随机伪造 kid 洪泛时的三级防击穿保护环",
   "source": "来源：本文第 3 章 JWKS 缓存防击穿算例",
   "stages": [
@@ -40,7 +40,7 @@
       ]
     },
     {
-      "name": "合并与容灾兜底",
+      "name": "合并与容灾备用保障",
       "nodes": [
         {
           "id": "sf",

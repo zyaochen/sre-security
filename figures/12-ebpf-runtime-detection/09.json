@@ -1,7 +1,7 @@
 {
   "type": "cycle",
   "title": "进程树基线收敛与四阶段灰度防止阻断策略误杀业务",
-  "subtitle": "TracingPolicy 从纯观测建树到内联 SIGKILL 强制执行的生产防自锁闭环",
+  "subtitle": "TracingPolicy 从纯观测建树到内联 SIGKILL 强制执行的生产防自锁完整链路",
   "source": "来源：Cilium Tetragon 生产部署指南与本文第 5 章灰度规程",
   "center": "零误杀内联阻断",
   "steps": [

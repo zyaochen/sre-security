@@ -1,7 +1,7 @@
 {
   "type": "cycle",
   "title": "先发公钥再切签名并保留双倍周期实现零断流轮换",
-  "subtitle": "JWKS 非对称签名密钥的五步无损轮换闭环；切忌同秒生成并立刻切流",
+  "subtitle": "JWKS 非对称签名密钥的五步无损轮换完整链路；切忌同秒生成并立刻切流",
   "source": "来源：RFC 7517（JWK）与 OpenID Connect 密钥轮换规范",
   "center": "零验签误杀轮换",
   "steps": [

@@ -76,6 +76,6 @@
 <polyline points="766,796.5 846,796.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <rect x="846" y="767" width="233.6" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
 <text x="962.8" y="791.9" font-size="14" fill="#1F2329" text-anchor="middle">提示词注入与配额耗尽</text>
-<text x="962.8" y="811.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-20 微虚机护栏</text>
+<text x="962.8" y="811.7" font-size="12" fill="#646A73" text-anchor="middle">SEC-20 微虚机保护机制</text>
 <text x="40" y="866" font-size="12" fill="#646A73" data-role="source">来源：SRE-Security 阅读路径与 SEC-21 清单总表</text>
 </svg>

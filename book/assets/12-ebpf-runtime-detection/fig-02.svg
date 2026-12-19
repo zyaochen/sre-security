@@ -15,7 +15,7 @@
 <polygon points="594,231 600,241 606,231" fill="#8F959E"/>
 <rect x="40" y="244" width="1120" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="284.8" font-size="18" fill="#245BDB" font-weight="bold">静态校验器</text>
-<text x="60" y="306.2" font-size="12" fill="#646A73">加载期硬门禁</text>
+<text x="60" y="306.2" font-size="12" fill="#646A73">加载期强制校验</text>
 <rect x="217.6" y="260" width="300.8" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
 <text x="368" y="283" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">控制流与复杂度上限</text>
 <text x="368" y="303" font-size="12" fill="#646A73" text-anchor="middle">有界循环且验证步数 ≤ 1,000,000</text>

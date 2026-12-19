@@ -59,6 +59,6 @@
 <text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">仅见网关预取 IP</text>
 <line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="393" font-size="14" fill="#646A73">源站抖动</text>
-<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">提前刷新宽限兜底</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">提前刷新宽限备用保障</text>
 <text x="40" y="463" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 5280、RFC 6960 与 RFC 6066 §8</text>
 </svg>

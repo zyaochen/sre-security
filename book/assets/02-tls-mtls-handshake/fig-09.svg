@@ -14,45 +14,42 @@
 <line x1="41" y1="234" x2="1159" y2="234" stroke="#8EE085" stroke-width="1"/>
 <rect x="40" y="128" width="1120" height="292" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">治理层级</text>
-<text x="174" y="155" font-size="14" fill="#1F2329" font-weight="bold">代表密码套件名称</text>
-<text x="502.6" y="155" font-size="14" fill="#1F2329" font-weight="bold">密钥交换与前向安全</text>
-<text x="756.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">单核加密与签名成本</text>
-<text x="956.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">生产网关策略</text>
-<text x="58" y="196.9" font-size="14" fill="#2EA121" font-weight="bold">L1 首选</text>
-<text x="58" y="218.9" font-size="14" fill="#2EA121" font-weight="bold">主力</text>
-<text x="174" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">TLS_AES_128_GCM_SHA256</text>
-<text x="502.6" y="196.9" font-size="14" fill="#2EA121" font-weight="bold">X25519 / ECDHE（强制</text>
-<text x="502.6" y="218.9" font-size="14" fill="#2EA121" font-weight="bold">PFS）</text>
-<text x="756.7" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">AES-NI 1.2 cpb</text>
-<text x="956.5" y="196.9" font-size="14" fill="#2EA121" font-weight="bold">南北向与东西向默认</text>
-<text x="956.5" y="218.9" font-size="14" fill="#2EA121" font-weight="bold">开启</text>
-<text x="58" y="258.9" font-size="14" fill="#245BDB" font-weight="bold">L1 移动</text>
-<text x="58" y="280.9" font-size="14" fill="#245BDB" font-weight="bold">并行</text>
-<text x="174" y="258.9" font-size="14" fill="#1F2329">TLS_CHACHA20_POLY1305_SH</text>
-<text x="174" y="280.9" font-size="14" fill="#1F2329">A256</text>
-<text x="502.6" y="258.9" font-size="14" fill="#1F2329">X25519 / ECDHE（强制</text>
-<text x="502.6" y="280.9" font-size="14" fill="#1F2329">PFS）</text>
-<text x="756.7" y="269.9" font-size="14" fill="#1F2329">纯软 SIMD 2.5 cpb</text>
-<text x="956.5" y="258.9" font-size="14" fill="#1F2329">客户端无 AES 指令时</text>
-<text x="956.5" y="280.9" font-size="14" fill="#1F2329">优选</text>
-<text x="58" y="320.9" font-size="14" fill="#D46B08" font-weight="bold">L2 兼容</text>
-<text x="58" y="342.9" font-size="14" fill="#D46B08" font-weight="bold">兜底</text>
-<text x="174" y="320.9" font-size="14" fill="#1F2329">ECDHE-ECDSA-AES128-GCM-S</text>
-<text x="174" y="342.9" font-size="14" fill="#1F2329">HA256</text>
-<text x="502.6" y="320.9" font-size="14" fill="#1F2329">TLS 1.2 ECDHE（具备</text>
-<text x="502.6" y="342.9" font-size="14" fill="#1F2329">PFS）</text>
-<text x="756.7" y="320.9" font-size="14" fill="#1F2329">签名 35 μs + 1.2</text>
-<text x="756.7" y="342.9" font-size="14" fill="#1F2329">cpb</text>
-<text x="956.5" y="320.9" font-size="14" fill="#1F2329">仅保留给存量 TLS 1.2</text>
-<text x="956.5" y="342.9" font-size="14" fill="#1F2329">终端</text>
-<text x="58" y="382.9" font-size="14" fill="#D83931" font-weight="bold">L4 红线</text>
-<text x="58" y="404.9" font-size="14" fill="#D83931" font-weight="bold">禁令</text>
-<text x="174" y="382.9" font-size="14" fill="#1F2329">TLS_RSA_WITH_AES_128_CBC</text>
-<text x="174" y="404.9" font-size="14" fill="#1F2329">_SHA</text>
-<text x="502.6" y="393.9" font-size="14" fill="#1F2329">静态 RSA（零前向安全）</text>
-<text x="756.7" y="382.9" font-size="14" fill="#1F2329">解密 450 μs + CBC</text>
-<text x="756.7" y="404.9" font-size="14" fill="#1F2329">填充</text>
-<text x="956.5" y="382.9" font-size="14" fill="#1F2329">全网清零（防历史抓包</text>
-<text x="956.5" y="404.9" font-size="14" fill="#1F2329">破译）</text>
+<text x="199.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">代表密码套件名称</text>
+<text x="519.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">密钥交换与前向安全</text>
+<text x="767.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">单核加密与签名成本</text>
+<text x="962" y="155" font-size="14" fill="#1F2329" font-weight="bold">生产网关策略</text>
+<text x="58" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">L1 首选主力</text>
+<text x="199.2" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">TLS_AES_128_GCM_SHA256</text>
+<text x="519.5" y="196.9" font-size="14" fill="#2EA121" font-weight="bold">X25519 / ECDHE（强制</text>
+<text x="519.5" y="218.9" font-size="14" fill="#2EA121" font-weight="bold">PFS）</text>
+<text x="767.2" y="207.9" font-size="14" fill="#2EA121" font-weight="bold">AES-NI 1.2 cpb</text>
+<text x="962" y="196.9" font-size="14" fill="#2EA121" font-weight="bold">南北向与东西向默认</text>
+<text x="962" y="218.9" font-size="14" fill="#2EA121" font-weight="bold">开启</text>
+<text x="58" y="269.9" font-size="14" fill="#245BDB" font-weight="bold">L1 移动并行</text>
+<text x="199.2" y="258.9" font-size="14" fill="#1F2329">TLS_CHACHA20_POLY1305_SH</text>
+<text x="199.2" y="280.9" font-size="14" fill="#1F2329">A256</text>
+<text x="519.5" y="258.9" font-size="14" fill="#1F2329">X25519 / ECDHE（强制</text>
+<text x="519.5" y="280.9" font-size="14" fill="#1F2329">PFS）</text>
+<text x="767.2" y="269.9" font-size="14" fill="#1F2329">纯软 SIMD 2.5 cpb</text>
+<text x="962" y="258.9" font-size="14" fill="#1F2329">客户端无 AES 指令时</text>
+<text x="962" y="280.9" font-size="14" fill="#1F2329">优选</text>
+<text x="58" y="320.9" font-size="14" fill="#D46B08" font-weight="bold">L2 兼容备用</text>
+<text x="58" y="342.9" font-size="14" fill="#D46B08" font-weight="bold">保障</text>
+<text x="199.2" y="320.9" font-size="14" fill="#1F2329">ECDHE-ECDSA-AES128-GCM-</text>
+<text x="199.2" y="342.9" font-size="14" fill="#1F2329">SHA256</text>
+<text x="519.5" y="320.9" font-size="14" fill="#1F2329">TLS 1.2 ECDHE（具备</text>
+<text x="519.5" y="342.9" font-size="14" fill="#1F2329">PFS）</text>
+<text x="767.2" y="320.9" font-size="14" fill="#1F2329">签名 35 μs + 1.2</text>
+<text x="767.2" y="342.9" font-size="14" fill="#1F2329">cpb</text>
+<text x="962" y="320.9" font-size="14" fill="#1F2329">仅保留给存量 TLS</text>
+<text x="962" y="342.9" font-size="14" fill="#1F2329">1.2 终端</text>
+<text x="58" y="393.9" font-size="14" fill="#D83931" font-weight="bold">L4 红线禁令</text>
+<text x="199.2" y="382.9" font-size="14" fill="#1F2329">TLS_RSA_WITH_AES_128_CBC</text>
+<text x="199.2" y="404.9" font-size="14" fill="#1F2329">_SHA</text>
+<text x="519.5" y="393.9" font-size="14" fill="#1F2329">静态 RSA（零前向安全）</text>
+<text x="767.2" y="382.9" font-size="14" fill="#1F2329">解密 450 μs +</text>
+<text x="767.2" y="404.9" font-size="14" fill="#1F2329">CBC 填充</text>
+<text x="962" y="382.9" font-size="14" fill="#1F2329">全网清零（防历史抓包</text>
+<text x="962" y="404.9" font-size="14" fill="#1F2329">破译）</text>
 <text x="40" y="460" font-size="12" fill="#646A73" data-role="source">来源：IETF RFC 8446、RFC 8996、RFC 9325 与 Mozilla TLS Guidelines v5.7</text>
 </svg>

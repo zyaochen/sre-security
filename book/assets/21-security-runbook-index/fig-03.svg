@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 1088" width="1200" height="1088">
 <rect x="0" y="0" width="1200" height="1088" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">全书 264 项安全检查按五层底座收敛至四个韧性维度</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">全书 264 项安全检查按五层基础设施收敛至四个韧性维度</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">前 20 篇专章 240 项叠本卷与算术卷 24 项，右侧贯通四维防御主线</text>
 <rect x="40" y="128" width="641.7" height="156" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="202.8" font-size="18" fill="#245BDB" font-weight="bold">AI 安全韧性</text>
@@ -12,7 +12,7 @@
 <text x="556.7" y="167" font-size="14" fill="#1F2329" text-anchor="middle">SEC-19 模型供应链</text>
 <text x="556.7" y="187" font-size="12" fill="#646A73" text-anchor="middle">safetensors · 禁 Pickle</text>
 <rect x="217.6" y="212" width="448.1" height="56" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="layer-chip"/>
-<text x="441.6" y="235" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SEC-20 Agent 护栏</text>
+<text x="441.6" y="235" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">SEC-20 Agent 保护机制</text>
 <text x="441.6" y="255" font-size="12" fill="#646A73" text-anchor="middle">最小权限 · 微虚机出口</text>
 <rect x="40" y="296" width="641.7" height="156" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="370.8" font-size="18" fill="#646A73" font-weight="bold">云原生供应链</text>

@@ -1,6 +1,6 @@
 {
   "type": "table",
-  "title": "准入新规四阶段灰度门禁将线上变更误杀率压至零",
+  "title": "准入新规四阶段灰度校验将线上变更误杀率压至零",
   "subtitle": "禁止新策略直接以 Enforce/Fail 上线，必须穿过离线回放、7 d 静默审计、7 d 终端告警与金丝雀",
   "source": "来源：本文第 4.3 节准入策略安全变更工程规范",
   "columns": [
@@ -34,10 +34,22 @@
     ],
     [
       "④ 金丝雀转强拦",
-      { "text": "Enforce / Deny", "tone": "good", "bold": true },
-      { "text": "24 h 金丝雀后全量", "tone": "good", "bold": true },
+      {
+        "text": "Enforce / Deny",
+        "tone": "good",
+        "bold": true
+      },
+      {
+        "text": "24 h 金丝雀后全量",
+        "tone": "good",
+        "bold": true
+      },
       "单业务空间烘烤无异常后推全集群",
-      { "text": "p99 < 50 ms 且误杀率 0%", "tone": "good", "bold": true }
+      {
+        "text": "p99 < 50 ms 且误杀率 0%",
+        "tone": "good",
+        "bold": true
+      }
     ]
   ],
   "highlight_row": 3,

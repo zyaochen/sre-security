@@ -1,6 +1,6 @@
 {
   "type": "bars",
-  "title": "长思维链请求让纯请求数限流打穿集群槽位上限",
+  "title": "长思维链请求让纯请求数限流压垮集群槽位上限",
   "subtitle": "对数坐标（256 并发槽位、64 tok/s 解码算例）；10 RPS 长输出单租户即需 5,148.0 槽",
   "source": "来源：tools/arith.py llm_quota 在四组配额策略下的复算结果",
   "log": true,

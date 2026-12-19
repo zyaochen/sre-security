@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 444" width="1200" height="444">
 <rect x="0" y="0" width="1200" height="444" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">把安全规则当生产代码历经五道门禁灰度放行与秒级熔断</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">把安全规则当生产代码历经五道校验机制灰度放行与秒级熔断</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">废除控制台直改全网秒推：编译拦截回溯语法后，依次经流量回放、影子观察、1% 灰度与误杀预算熔断</text>
 <rect x="40" y="128" width="179.2" height="252" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
 <circle cx="195.2" cy="154" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
 <text x="195.2" y="158.5" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
-<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">PR 静态</text>
-<text x="60" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">门禁</text>
+<text x="60" y="168.3" font-size="18" fill="#1F2329" font-weight="bold">PR 静态校</text>
+<text x="60" y="196.3" font-size="18" fill="#1F2329" font-weight="bold">验机制</text>
 <text x="60" y="233.1" font-size="26" fill="#245BDB" font-weight="bold">0 回溯</text>
 <text x="60" y="265.9" font-size="14" fill="#646A73">拒编译回溯型正则</text>
 <text x="60" y="287.9" font-size="14" fill="#646A73">语法</text>

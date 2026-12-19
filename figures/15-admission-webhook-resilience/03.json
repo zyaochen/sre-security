@@ -1,6 +1,6 @@
 {
   "type": "cycle",
-  "title": "全命名空间 Fail 钩子在 Pod 重建时触发死锁闭环",
+  "title": "全命名空间 Fail 钩子在 Pod 重建时触发死锁完整链路",
   "subtitle": "failurePolicy: Fail 叠加空 namespaceSelector 拦截自身命名空间，节点重启即陷入永久互锁",
   "source": "来源：Kubernetes Extensible Admission Controllers 自锁机理分析",
   "center": "控制面冷启动自锁",

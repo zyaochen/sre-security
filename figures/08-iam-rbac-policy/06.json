@@ -6,12 +6,18 @@
   "arrows": true,
   "layers": [
     {
-      "name": "组织硬护栏",
+      "name": "组织硬性保护",
       "note": "SCP · 0 例外上限",
       "tone": "main",
       "items": [
-        { "label": "封禁根账号凭证", "sub": "拦截停用 CloudTrail 与 KMS 删除" },
-        { "label": "锁定合规 Region", "sub": "阻断未授权区域拉起算力资源" }
+        {
+          "label": "封禁根账号凭证",
+          "sub": "拦截停用 CloudTrail 与 KMS 删除"
+        },
+        {
+          "label": "锁定合规 Region",
+          "sub": "阻断未授权区域拉起算力资源"
+        }
       ]
     },
     {
@@ -19,8 +25,14 @@
       "note": "Permissions Boundary",
       "tone": "base",
       "items": [
-        { "label": "限定自建角色上限", "sub": "Effective = Boundary ∩ Identity" },
-        { "label": "防可变标签自提权", "sub": "Deny 擅改 env 与 owner 标签" }
+        {
+          "label": "限定自建角色上限",
+          "sub": "Effective = Boundary ∩ Identity"
+        },
+        {
+          "label": "防可变标签自提权",
+          "sub": "Deny 擅改 env 与 owner 标签"
+        }
       ]
     },
     {
@@ -28,8 +40,14 @@
       "note": "90 d 闲置观测窗",
       "tone": "good",
       "items": [
-        { "label": "320 项压至 14 项", "sub": "削减 95.6% 冗余通配动作" },
-        { "label": "LastAccessed 对齐", "sub": "覆盖季度演练与月度批处理周期" }
+        {
+          "label": "320 项压至 14 项",
+          "sub": "削减 95.6% 冗余通配动作"
+        },
+        {
+          "label": "LastAccessed 对齐",
+          "sub": "覆盖季度演练与月度批处理周期"
+        }
       ]
     },
     {
@@ -37,8 +55,14 @@
       "note": "JIT · TTL ≤ 1 h",
       "tone": "contrast",
       "items": [
-        { "label": "日常零生产写权限", "sub": "工单审批绑定操作票自动签发" },
-        { "label": "到期秒级自动回收", "sub": "杜绝排障临时绑定长期滞留" }
+        {
+          "label": "日常零生产写权限",
+          "sub": "工单审批绑定操作票自动签发"
+        },
+        {
+          "label": "到期秒级自动回收",
+          "sub": "杜绝排障临时绑定长期滞留"
+        }
       ]
     }
   ]

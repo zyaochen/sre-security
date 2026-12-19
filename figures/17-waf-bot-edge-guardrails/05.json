@@ -1,7 +1,7 @@
 {
   "type": "sequence",
   "title": "HTTP/2 Rapid Reset 秒发流取消帧绕开百流并发上限",
-  "subtitle": "CVE-2023-44487 攻击与熔断时序：利用网关释放活跃流槽位与后端异步执行的时间差打穿并发门禁",
+  "subtitle": "CVE-2023-44487 攻击与熔断时序：利用网关释放活跃流槽位与后端异步执行的时间差压垮并发校验机制",
   "source": "来源：IETF RFC 9113 与 Cloudflare / Google Cloud CVE-2023-44487 技术报告（2023）",
   "actors": [
     "攻击客户端",

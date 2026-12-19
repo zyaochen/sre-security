@@ -3,7 +3,7 @@
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">生产工作负载零特权收敛必须同时锁死四道独立开关</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">单配 runAsNonRoot 防不住 SUID 回跳，单配 drop ALL 防不住 root 改写文件，四项缺一不可</text>
 <rect x="138.1" y="358.8" width="200" height="59" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
-<text x="238.1" y="383.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">最小特权 Pod 契约</text>
+<text x="238.1" y="383.6" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">最小特权 Pod 约定</text>
 <text x="238.1" y="403.4" font-size="12" fill="#646A73" text-anchor="middle">PSS Restricted + 只读根盘</text>
 <polyline points="338.1,388.2 418.1,388.2" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
 <polyline points="418.1,193 418.1,583.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>

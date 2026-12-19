@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 456" width="1200" height="456">
 <rect x="0" y="0" width="1200" height="456" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SPO 录制灰度闭环将业务白名单收敛至 65 个调用</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">SPO 录制灰度完整链路将业务白名单收敛至 65 个调用</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">基于 Kubernetes Security Profiles Operator 的零手写策略生命周期，经 7 d 审计灰度实现 0 误杀上线</text>
 <polyline points="536,176 654,176" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="654,170 664,176 654,182" fill="#8F959E"/>
@@ -31,6 +31,6 @@
 <text x="510" y="322.5" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">4</text>
 <text x="306" y="337.9" font-size="14" fill="#1F2329" font-weight="bold">节点同步强拦截</text>
 <text x="306" y="360.6" font-size="13" fill="#646A73">落盘 kubelet 目录达成 0 误杀</text>
-<text x="600" y="266.3" font-size="18" fill="#1F2329" font-weight="bold" text-anchor="middle">业务专属 Seccomp 闭环</text>
+<text x="600" y="266.3" font-size="18" fill="#1F2329" font-weight="bold" text-anchor="middle">业务专属 Seccomp 完整链路</text>
 <text x="40" y="432" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes SIG-Security Security Profiles Operator (SPO) 工程架构</text>
 </svg>

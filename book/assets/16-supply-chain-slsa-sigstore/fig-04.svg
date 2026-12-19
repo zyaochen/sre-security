@@ -32,7 +32,7 @@
 <polygon points="594,347 600,357 606,347" fill="#8F959E"/>
 <rect x="40" y="360" width="1120" height="88" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="400.8" font-size="18" fill="#2EA121" font-weight="bold">制品与验证层</text>
-<text x="60" y="422.2" font-size="12" fill="#646A73">OCI 仓库与上线门禁</text>
+<text x="60" y="422.2" font-size="12" fill="#646A73">OCI 仓库与上线校验</text>
 <rect x="217.6" y="376" width="457.2" height="56" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="layer-chip"/>
 <text x="446.2" y="399" font-size="14" fill="#1F2329" text-anchor="middle">OCI 镜像与溯源附件</text>
 <text x="446.2" y="419" font-size="12" fill="#646A73" text-anchor="middle">subject 摘要强绑二进制产物</text>

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 487" width="1200" height="487">
 <rect x="0" y="0" width="1200" height="487" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">淘汰回溯型 PCRE 改用线性自动机根绝正则打满 CPU</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">三类主流 WAF 正则引擎的最坏时间复杂度、语法边界与多模并行吞吐对比；✓ 为边缘网关推荐底座</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">三类主流 WAF 正则引擎的最坏时间复杂度、语法边界与多模并行吞吐对比；✓ 为边缘网关推荐基础设施</text>
 <rect x="40" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
 <text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
@@ -40,7 +40,7 @@
 <text x="758.7" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0.240 us 零栈溢出</text>
 <line x1="441.3" y1="369" x2="758.7" y2="369" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="393" font-size="14" fill="#646A73">适用定位</text>
-<text x="758.7" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">边缘 WAF 默认底座</text>
+<text x="758.7" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">边缘 WAF 默认基础设施</text>
 <rect x="802.7" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
 <text x="833.7" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">③</text>

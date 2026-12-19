@@ -1,7 +1,7 @@
 {
   "type": "table",
   "title": "三类令牌在受众声明与生命周期上严禁跨职责混用",
-  "subtitle": "对比 OIDC ID Token、JWT Access Token 与有状态 Refresh Token 的安全契约；绿色行为 API 鉴权标准件",
+  "subtitle": "对比 OIDC ID Token、JWT Access Token 与有状态 Refresh Token 的安全约定；绿色行为 API 鉴权标准件",
   "source": "来源：OIDC Core 1.0、RFC 6749 与 RFC 9068",
   "columns": [
     "令牌类型",

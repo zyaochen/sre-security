@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 487" width="1200" height="487">
 <rect x="0" y="0" width="1200" height="487" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">关系图谱模型同时消除角色爆炸与反向权限审计盲区</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比三代访问控制模型在多租户细粒度场景下的工程代价；✓ 为大规模共享协作系统推荐底座</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对比三代访问控制模型在多租户细粒度场景下的工程代价；✓ 为大规模共享协作系统推荐基础设施</text>
 <rect x="40" y="128" width="357.3" height="295" rx="12" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="card-id"/>
 <text x="71" y="162" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">①</text>
@@ -51,8 +51,8 @@
 <circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="card-id"/>
 <text x="833.7" y="162" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">③</text>
 <text x="852.7" y="168.5" font-size="20" fill="#245BDB" font-weight="bold" data-role="card-title">✓ ReBAC 关系模型</text>
-<rect x="852.7" y="181" width="111" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
-<text x="908.2" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">推荐细粒度底座</text>
+<rect x="852.7" y="181" width="136.5" height="24" rx="12" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1" data-role="pill"/>
+<text x="920.9" y="197.2" font-size="12" fill="#245BDB" text-anchor="middle" data-role="pill">推荐细粒度基础设施</text>
 <text x="852.7" y="223.6" font-size="13" fill="#646A73">Google Zanzibar · 元组图谱</text>
 <line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="279" font-size="14" fill="#646A73">策略规模</text>

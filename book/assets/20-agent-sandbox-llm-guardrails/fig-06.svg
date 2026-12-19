@@ -10,7 +10,7 @@
 <text x="350" y="187" font-size="12" fill="#646A73" text-anchor="middle">硬阻断 fork 进程炸弹</text>
 <rect x="516" y="144" width="308" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="670" y="167" font-size="14" fill="#1F2329" text-anchor="middle">memory.max = 512 MiB</text>
-<text x="670" y="187" font-size="12" fill="#646A73" text-anchor="middle">关 Swap 独立 OOM 兜底</text>
+<text x="670" y="187" font-size="12" fill="#646A73" text-anchor="middle">关 Swap 独立 OOM 备用保障</text>
 <rect x="836" y="144" width="308" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="990" y="167" font-size="14" fill="#1F2329" text-anchor="middle">64 MiB 临时写配额</text>
 <text x="990" y="187" font-size="12" fill="#646A73" text-anchor="middle">只读根防写爆宿主磁盘</text>

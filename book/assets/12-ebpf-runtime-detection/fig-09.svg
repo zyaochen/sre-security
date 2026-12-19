@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 456" width="1200" height="456">
 <rect x="0" y="0" width="1200" height="456" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
 <text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">进程树基线收敛与四阶段灰度防止阻断策略误杀业务</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">TracingPolicy 从纯观测建树到内联 SIGKILL 强制执行的生产防自锁闭环</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">TracingPolicy 从纯观测建树到内联 SIGKILL 强制执行的生产防自锁完整链路</text>
 <polyline points="346,176 464,176" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="464,170 474,176 464,182" fill="#8F959E"/>
 <polyline points="726,176 844,176" fill="none" stroke="#8F959E" stroke-width="2"/>

@@ -1,7 +1,7 @@
 {
   "type": "flow",
-  "title": "影子双跑与分歧率门禁阻断错误策略引发全网 403 自锁",
-  "subtitle": "严禁将未演练的 Rego/Cedar 策略全量直推生产；四阶段门禁确保误拒率 < 0.01% 且 < 15 s 回滚",
+  "title": "影子双跑与分歧率校验机制阻断错误策略引发全网 403 自锁",
+  "subtitle": "严禁将未演练的 Rego/Cedar 策略全量直推生产；四阶段校验机制确保误拒率 < 0.01% 且 < 15 s 回滚",
   "source": "来源：Open Policy Agent Decision Logs 规范与生产策略灰度工程实践",
   "numbered": true,
   "steps": [

@@ -17,7 +17,7 @@
 <text x="277.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">下发载荷类型</text>
 <text x="431" y="155" font-size="14" fill="#1F2329" font-weight="bold">全网扩散与底层崩溃机制</text>
 <text x="748.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">影响时长与爆炸半径</text>
-<text x="967.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">缺失的核心护栏</text>
+<text x="967.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">缺失的核心保护机制</text>
 <text x="58" y="196.9" font-size="14" fill="#1F2329">Cloudflare</text>
 <text x="58" y="218.9" font-size="14" fill="#1F2329">2019-07-02</text>
 <text x="277.9" y="196.9" font-size="14" fill="#1F2329">WAF 托管正</text>
