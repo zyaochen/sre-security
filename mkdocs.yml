@@ -2,7 +2,7 @@
 # Local preview: pip install -r docs-site/requirements.txt && mkdocs serve
 site_name: SRE-Security
 site_url: https://zyaochen.github.io/sre-security/
-site_description: SRE 的安全与韧性工程体系：从工程密码学与全网 PKI/TLS、零信任工作负载身份与动态机密、Linux 内核权限与 eBPF 入侵检测、Kubernetes 准入防死锁与软件供应链签名、勒索不可变保险库与洁净室恢复，讲到 GPU 机密计算、模型权重防泄漏与 AI Agent 安全沙箱。23 篇，附安全排障清单与复算脚本。
+site_description: SRE 的安全与韧性工程体系：从工程密码学与全网 PKI/TLS、零信任工作负载身份与动态机密、Linux 内核权限与 eBPF 入侵检测、Kubernetes 准入防死锁与软件供应链签名、勒索不可变保险库与洁净室恢复，讲到 GPU 机密计算、模型权重防泄漏、AI Agent 安全沙箱与多 Agent 零信任证据链防欺骗。24 篇，附安全排障清单与复算脚本。
 repo_url: https://github.com/zyaochen/sre-security
 repo_name: zyaochen/sre-security
 edit_uri: blob/main/book/
@@ -80,7 +80,7 @@ extra:
     身份与机密: 身份与机密层 · OIDC/FIDO2、SPIFFE 零信任身份、IAM/OPA 鉴权与动态机密
     主机与内核: 主机与内核层 · Linux 最小特权、LSM/Seccomp 沙箱、eBPF 检测与跳板机审计
     云原生与供应链: 云原生与供应链层 · K8s 控制面加固、准入防死锁、SLSA/Sigstore、边缘 WAF 与勒索洁净室韧性
-    AI 安全与韧性: AI 安全与韧性层 · GPU 机密计算 TEE、模型供应链防毒与 Agent 执行护栏
+    AI 安全与韧性: AI 安全与韧性层 · GPU 机密计算 TEE、模型供应链防毒、Agent 执行保护与多 Agent 零信任防欺骗
     索引: 索引 · 安全与韧性 Runbook 总表、安全故障案例库与安全工程算术速查
   social:
     - icon: fontawesome/brands/github

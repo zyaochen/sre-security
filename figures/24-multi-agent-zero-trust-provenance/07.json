@@ -1,0 +1,15 @@
+{
+  "type": "table",
+  "title": "高危写操作须三域全票并强绑带外锚点防双域坍塌",
+  "subtitle": "比较应用层(A)、内核 eBPF/网卡(B)与独立计费/状态不变量层(C)在单域失陷（A）与双域失陷（A+B）下的残余误放率",
+  "source": "来源：calc/24.py model4 核算（含 IEC 61508 Beta 共因失效项）",
+  "columns": ["交叉印证策略", "单域失陷 A 误放率", "双域失陷 A+B 误放率", "安全边界结论"],
+  "rows": [
+    ["单域信任（仅应用日志/指标 A）", {"text": "90.00%", "tone": "risk", "bold": true}, {"text": "90.00%", "tone": "risk", "bold": true}, "单域造假即全面致盲"],
+    ["同宿主双域（应用 A + 内核 B）", "4.10%", {"text": "76.50%", "tone": "risk", "bold": true}, "宿主机提权后双域同陷"],
+    ["多数派 2-of-3（A/B/C 任二通过）", "6.50%", {"text": "77.16%", "tone": "risk", "bold": true}, "A+B 共宿主即凑齐多数派"],
+    ["三域全票 + 带外锚点（A+B+C）", {"text": "0.20%", "tone": "good", "bold": true}, {"text": "2.50%", "tone": "good", "bold": true}, "高危写操作推荐强制基线"]
+  ],
+  "highlight_row": 3,
+  "tone": "good"
+}

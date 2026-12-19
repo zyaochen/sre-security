@@ -1,6 +1,6 @@
 # SEC-22｜索引｜安全工程算术速查：七组公式、适用条件与复算脚本
 
-> 许多安全引发的线上故障源于未核算容量与边界：把 `64-bit` 随机 IV 当 `96-bit` 用、忽略 4000 实例冷启动在 2 s 内超出假设的 1500 QPS KMS 配额预算，或让 4 个串联 `Fail` 准入超时 10 s 积压 500 请求锁死 API Server。在 `1e-6` 基率下，运维团队还会被日均 10,000.0 条误报淹没。本篇将 `SEC-01`–`SEC-20` 的 20 条核心公式与 `SEC-23` 增补的 2 条勒索韧性公式（`worm_dwell`、`cleanroom_rto`，共 22 个子命令）固化为可复算脚本 `tools/arith.py`，并配齐 21 篇正文的逐章独立算例脚本 `calc/01.py`–`calc/20.py` 与 `calc/23.py`，用于评审前十分钟核算安全容量与防自锁底线。
+> 许多安全引发的线上故障源于未核算容量与边界：把 `64-bit` 随机 IV 当 `96-bit` 用、忽略 4000 实例冷启动在 2 s 内超出假设的 1500 QPS KMS 配额预算，或让 4 个串联 `Fail` 准入超时 10 s 积压 500 请求锁死 API Server。在 `1e-6` 基率下，运维团队还会被日均 10,000.0 条误报淹没。本篇将 `SEC-01`–`SEC-20` 的 20 条核心公式与 `SEC-23` 增补的 2 条勒索韧性公式（`worm_dwell`、`cleanroom_rto`，共 22 个子命令）固化为可复算脚本 `tools/arith.py`，并配齐 22 篇正文的逐章独立算例脚本 `calc/01.py`–`calc/20.py`、`calc/23.py` 与 `calc/24.py`，用于评审前十分钟核算安全容量与防自锁底线。
 
 ## 核心结论
 
@@ -9,7 +9,7 @@
 - **密钥强度按 `bit` 指数计，内存用二进制 `KiB/MiB/GiB`（$`2^{10}`$），链路与归档用十进制 `Mbps/GB/TB`（$`10^9`$）**。`50,000 ev/s`、`600 B` 审计流 5x 压缩留存 180 天为 93.31 TB（二进制 84.87 TiB）。64 MiB 张量经 56 GB/s 裸传需 1.198 ms，按示意参数 14 GB/s 叠 GPU TEE 弹跳升至 6.027 ms（慢 5.03x），按 NVIDIA 白皮书 H100 加密受限带宽约 4 GB/s 估算则约 18.0 ms。
 - **安全控制面串联越多、超时越长，自锁风险呈乘积放大**。4 个 99.9% 的 `Fail` Webhook 串联后可用性跌至 99.6006%；挂死 10 s 在 50 QPS 下积压 500 请求，按未启用 APF 时的旧式 200 写并发上限估算达 250.0%，在 APF 默认开启时则会占满所属优先级的并发席位。
 
-仓库内置 `tools/arith.py` 仅依赖标准库，22 个子命令（含 `SEC-23` 勒索与洁净室韧性扩展 2 条）及 21 份逐章独立算例脚本（`calc/01..20.py`、`calc/23.py`）路由如下：
+仓库内置 `tools/arith.py` 仅依赖标准库，22 个子命令（含 `SEC-23` 勒索与洁净室韧性扩展 2 条）及 22 份逐章独立算例脚本（`calc/01..20.py`、`calc/23.py`、`calc/24.py`）路由如下：
 
 | 组 | 子命令与参数签名 | 核心输出 | 失效与警戒拐点 | 主篇章 |
 |---|---|---|---|---|
@@ -37,6 +37,7 @@
 | 扩展 | `cleanroom_rto <n> [m] [sgb] [sb] [rtb] [rb] [b] [w]` | 探测轮次、检索/还原/观察总 RTO（`h/d`） | 未缓存复核或线性扫 85 d 致 RTO 崩至 11.2 d | [SEC-23](./23-cyber-resilience-clean-room-compliance.md) |
 | 逐章 | `python3 calc/01..20.py --selftest`（`--json`） | `SEC-01`–`SEC-20` 逐章四模型全量定量复算 | 覆盖正文表、图与公式，逐项严格对账 | [SEC-01](./01-crypto-primitives-pitfalls.md)–[SEC-20](./20-agent-sandbox-llm-guardrails.md) |
 | 专项 | `python3 calc/23.py --selftest`（`--json`） | `SEC-23` 全部五个韧性、加密擦除与主权模型 | 含 KMS 7–30 d、Tier-0、DEK 表与抑制列表 | [SEC-23](./23-cyber-resilience-clean-room-compliance.md) |
+| 专项 | `python3 calc/24.py --selftest`（`--json`） | `SEC-24` 全部五个多 Agent 零信任证据链与抗欺骗模型 | 含蠕虫 $`R_0`$、TAP 50k/min、5 跳 IFC、三域印证与反射 SPRT | [SEC-24](./24-multi-agent-zero-trust-provenance.md) |
 
 ---
 
@@ -504,21 +505,22 @@ $ python3 tools/arith.py cleanroom_rto 90 0.5 3600 0.5 36 2 48 2
 5 rounds (search 12.5 h) + restore 5.0 h + bake 48.0 h = 65.5 h (2.73 d)
 ```
 
-### 8.3 全书 21 篇正文逐章独立算例脚本（`calc/01..20.py` 与 `calc/23.py`）
+### 8.3 全书 22 篇正文逐章独立算例脚本（`calc/01..20.py`、`calc/23.py` 与 `calc/24.py`）
 
-除 `tools/arith.py` 的 22 个跨章公式子命令外，仓库在 `calc/` 目录下为全书 21 篇正文均配备了零外部依赖的逐章独立算例脚本（均支持无参报告、`--selftest` 严格断言与 `--json` 结构化输出），覆盖正文中未纳入单条通用公式的场景模型与端到端对账：
+除 `tools/arith.py` 的 22 个跨章公式子命令外，仓库在 `calc/` 目录下为全书 22 篇正文均配备了零外部依赖的逐章独立算例脚本（均支持无参报告、`--selftest` 严格断言与 `--json` 结构化输出），覆盖正文中未纳入单条通用公式的场景模型与端到端对账：
 
 - **第一、二层（`calc/01.py`–`calc/09.py`）**：覆盖 `SEC-01`–`SEC-09` 各 4 个定量模型，含 ECDSA Nonce 复用私钥还原、STEK 轮换与 0-RTT 布隆过滤器、CRLite 级联压缩、手动续期年事故率与双根时钟回拨、Shamir `3-of-5` 有限域恢复、PKCE/AiTM 窗口、Ambient `ztunnel` 内存对比、RBAC 笛卡尔积与 Zanzibar Zookie 竞态，以及 Vault Raft 多数派与香农熵扫描。
 - **第三、四层（`calc/10.py`–`calc/17.py`）**：覆盖 `SEC-10`–`SEC-17` 各 4 个定量模型，含 Linux Capabilities 位掩码与 `execve` 钳制、SELinux MCS 组合与 `seLinuxMount`、eBPF 异步 `SIGKILL` 逃逸窗与 RingBuf 吸收时长、前向安全哈希链与 S3 PUT 爆炸、KMS v2 冷启动与 IMDSv2 `TTL=1` 丢包、准入 Lease 死锁与四阶灰度、VEX 裁剪与 HPA 摘要缓存，以及 HTTP/2 Rapid Reset 熔断与特征文件断路器。
 - **第五层（`calc/18.py`–`calc/20.py`）**：覆盖 `SEC-18`–`SEC-20` 各 4 个定量模型，含 H100/B200 `tee_io` 曲线与 `SHA-384` 度量启动链、`safetensors` 五项不变量与 64 MiB 显存流式解密，以及 LLM 槽位配额、前缀缓存 HMAC 隔离与危险三要素判据。
 - **破坏性攻击与合规韧性专项（`calc/23.py`）**：覆盖 [SEC-23](./23-cyber-resilience-clean-room-compliance.md) 全部 5 个定量模型，含 `model1_worm_retention_dwell_survival`（7–180 d 留存与潜伏覆盖）、`model2_kms_deletion_and_tier0_rebuild`（KMS 7–30 d 等待期与 Tier-0 关键路径 `16.5/23.0/69.0 h`）、`model3_clean_room_binary_search_rto`（二分 70.5 h 与三分 65.5 h）、`model4_crypto_shredding_keytable_overhead`（五档 DEK 表与 99.8% 密钥代理），以及 `model5_suppression_list_and_residency_overhead`（11.52–2,336.00 MB 抑制表与三区主权 +12.0% 净增）。
+- **多 Agent 零信任证据链专项（`calc/24.py`）**：覆盖 [SEC-24](./24-multi-agent-zero-trust-provenance.md) 全部 5 个定量模型，含提示词蠕虫有限种群 $`R_0`$（3.366 → 0.054）、遥测签名代理 50k 次/分 CPU 与 p99 时延预算（0.42% 均值 / 1.27% 3x 峰值、0.323 ms）、5 跳 IFC 污点与洁净室穿透率（94.97% → 1.00%）、三域物理交叉印证（单域 0.20% / 双域 2.50%），以及反射 SPRT 精确带状马尔可夫链（5.34 次隔离拜占庭、诚实 ARL 94,763.06 次）。
 
 ```bash
-# 全量 21 篇正文逐章脚本断言与 JSON 输出回归
+# 全量 22 篇正文逐章脚本断言与 JSON 输出回归
 $ for f in calc/[0-9][0-9].py; do python3 "$f" --selftest && python3 "$f" --json | python3 -m json.tool > /dev/null; done
 SELFTEST PASS: all 4 SEC-01 models verified.
 ...
-SELFTEST PASS: all 5 SEC-23 models verified.
+SELFTEST PASS: all 5 SEC-24 models verified.
 ```
 
 ---
@@ -573,9 +575,10 @@ SELFTEST PASS: all 5 SEC-23 models verified.
 
 ## 延伸阅读
 
-- 📎 [SEC-00｜索引｜SRE-Security：地图、篇目与阅读路径](./README.md)：按五层架构与症状检索全书 21 篇专题。
+- 📎 [SEC-00｜索引｜SRE-Security：地图、篇目与阅读路径](./README.md)：按五层架构与症状检索全书 22 篇专题。
 - 📎 [SEC-21｜索引｜安全与韧性 Runbook 总表与安全故障案例库](./21-security-runbook-index.md)：五分钟入侵止血、控制面解锁与 22 起故障案例复盘。
 - 📎 [SEC-23｜云原生与供应链｜破坏性攻击与合规韧性](./23-cyber-resilience-clean-room-compliance.md)：不可变保险库五层隔离、KMS 30 天保护机制、洁净室二分恢复与数据主权治理。
+- 📎 [SEC-24｜AI 安全与韧性｜多 Agent 零信任证据链与抗欺骗](./24-multi-agent-zero-trust-provenance.md)：遥测签名代理、跨 Agent 强类型污点隔离、三域物理交叉印证与反射 SPRT 拜占庭降权。
 - 📎 [`SRE-System` · SYS-22](https://zyaochen.github.io/sre-system/22-system-arithmetic/)：CPU USL 扩展律、M/M/1 排队、CFS 节流与 NVMe 写放大算术。
 - 📎 [`SRE-Network`](https://zyaochen.github.io/sre-network/)：跨机 BDP、Anycast 清洗与 SYN Proxy 算术。
 

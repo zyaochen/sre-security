@@ -452,4 +452,4 @@ python3 calc/23.py --json | jq '{
 
 ---
 
-上一篇：[SEC-20｜AI 安全与韧性｜AI 推理网关与 Agent 执行保护机制：间接提示词注入、工具最小权限、微虚机出口白名单与多租户防刷爆](./20-agent-sandbox-llm-guardrails.md) · [目录](./README.md) · 下一篇：[SEC-21｜索引｜安全与韧性 Runbook 总表与安全故障案例库](./21-security-runbook-index.md)
+上一篇：[SEC-20｜AI 安全与韧性｜AI 推理网关与 Agent 执行保护机制：间接提示词注入、工具最小权限、微虚机出口白名单与多租户防刷爆](./20-agent-sandbox-llm-guardrails.md) · [目录](./README.md) · 下一篇：[SEC-24｜AI 安全与韧性｜多 Agent 零信任证据链与抗欺骗：遥测签名凭证、跨 Agent 污点传播隔离与拜占庭降权](./24-multi-agent-zero-trust-provenance.md)

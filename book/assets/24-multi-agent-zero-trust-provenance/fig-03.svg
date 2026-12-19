@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 801" width="1200" height="801">
+<rect x="0" y="0" width="1200" height="801" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">遥测签名代理用 Ed25519 与时间窗绑定阻断四类造假</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">所有只读观测数据先经 TAP 执行 RFC 8785 规范化与 Ed25519 签发凭证，执行网关拒绝无凭证自由文本声称</text>
+<line x1="180" y1="186" x2="180" y2="737" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">遥测后端</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">Prom / ClickHouse</text>
+<line x1="460" y1="186" x2="460" y2="737" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">遥测签名代理 TAP</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">Ed25519 + JCS</text>
+<line x1="740" y1="186" x2="740" y2="737" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">诊断 Agent</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">不可信推理面</text>
+<line x1="1020" y1="186" x2="1020" y2="737" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">洁净室校验网关</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">验签 + 窗口核验</text>
+<rect x="40" y="204" width="301.8" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="190.9" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段一：签发带时间窗与查询哈希的不可伪造凭证</text>
+<line x1="349.8" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="730" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">提交受控查询（PromQL / 只读 SQL +</text>
+<text x="730" y="274.6" font-size="13" fill="#1F2329" text-anchor="end">窗口参数）</text>
+<polyline points="740,283 472,283" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="472,277 462,283 472,289" fill="#8F959E"/>
+<text x="450" y="315.6" font-size="13" fill="#1F2329" text-anchor="end">代查并锁定单调时钟</text>
+<text x="450" y="335.6" font-size="13" fill="#1F2329" text-anchor="end">window_start/end_ns</text>
+<polyline points="460,344 192,344" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,338 182,344 192,350" fill="#8F959E"/>
+<text x="190" y="376.6" font-size="13" fill="#1F2329">返回原始指标/状态响应（16 KiB</text>
+<text x="190" y="396.6" font-size="13" fill="#1F2329">JSON）</text>
+<polyline points="180,405 448,405" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="448,399 458,405 448,411" fill="#8F959E"/>
+<rect x="40" y="421" width="264.2" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="172.1" y="437.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段二：Agent 仅传结构化判断与凭证索引</text>
+<line x1="312.2" y1="433" x2="1160" y2="433" stroke="#EFF0F1" stroke-width="1"/>
+<text x="470" y="471.6" font-size="13" fill="#1F2329">JCS 规范化 + Ed25519 签发 Evidence</text>
+<text x="470" y="491.6" font-size="13" fill="#1F2329">Receipt（105 μs）</text>
+<polyline points="460,500 728,500" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="728,494 738,500 728,506" fill="#8F959E"/>
+<text x="750" y="532.5" font-size="13" fill="#1F2329">提交结构化动作提案 + receipt_id 引用</text>
+<polyline points="740,541 1008,541" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,535 1018,541 1008,547" fill="#8F959E"/>
+<rect x="40" y="557" width="251" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="165.5" y="573.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">阶段三：执行前确定性验签与防重放核验</text>
+<line x1="299" y1="569" x2="1160" y2="569" stroke="#EFF0F1" stroke-width="1"/>
+<text x="1010" y="607.5" font-size="13" fill="#1F2329" text-anchor="end">核验 Ed25519、query_hash、nonce 与</text>
+<text x="1010" y="627.5" font-size="13" fill="#1F2329" text-anchor="end">policy_epoch（110 μs）</text>
+<polyline points="1020,636 994,636 994,654 1006,654" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1006,648 1016,654 1006,660" fill="#8F959E"/>
+<text x="1010" y="694.5" font-size="13" fill="#1F2329" text-anchor="end">验签通过放行（新增 p99 ＜= 0.323</text>
+<text x="1010" y="714.5" font-size="13" fill="#1F2329" text-anchor="end">ms）；伪造即刻入 L0</text>
+<polyline points="1020,723 752,723" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="752,717 742,723 752,729" fill="#8F959E"/>
+<text x="40" y="777" font-size="12" fill="#646A73" data-role="source">来源：RFC 8032、RFC 8785、in-toto/DSSE 规范与 calc/24.py model2</text>
+</svg>

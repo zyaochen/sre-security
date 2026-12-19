@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 530" width="1200" height="530">
+<rect x="0" y="0" width="1200" height="530" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">每分钟五万次查询下签名代理仅增 0.323 ms 与 0.81 核</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">64 核主机承载 16 KiB JSON 遥测签发（105 μs）与双次验签（2×110 μs），同轴对比稳态与 3x 突发 CPU 核数（p99 标于行侧）</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#34C724"/>
+<text x="60" y="155.9" font-size="14" fill="#2EA121" font-weight="bold">性能预算结语：</text>
+<text x="181.6" y="155.9" font-size="14" fill="#1F2329">50,000 次/分稳态仅占 64 核主机 0.42% CPU，3x 突发峰值（2,500 QPS）占 1.27%，新增 p99 时延 0.323 ms 低于 0.35 ms 红线</text>
+<rect x="359.3" y="200" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="377.3" y="211" font-size="13" fill="#646A73">稳态均值 CPU 消耗（核）</text>
+<rect x="565.6" y="200" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="583.6" y="211" font-size="13" fill="#646A73">3x 突发峰值 CPU 消耗（核）</text>
+<text x="345.3" y="256.9" font-size="14" fill="#1F2329" text-anchor="end">5,000 次/分（83.3 QPS · p99 +0.297 ms）</text>
+<rect x="359.3" y="230" width="800.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="359.3" y="230" width="24.5" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="391.7" y="244.5" font-size="13" fill="#646A73">0.027</text>
+<rect x="359.3" y="254" width="800.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="359.3" y="254" width="73.4" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="440.7" y="268.5" font-size="13" fill="#646A73">0.081</text>
+<text x="345.3" y="320.9" font-size="14" fill="#1F2329" text-anchor="end">15,000 次/分（250 QPS · p99 +0.302 ms）</text>
+<rect x="359.3" y="294" width="800.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="359.3" y="294" width="73.4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="440.7" y="308.5" font-size="13" fill="#646A73">0.081</text>
+<rect x="359.3" y="318" width="800.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="359.3" y="318" width="221.1" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="588.4" y="332.5" font-size="13" fill="#646A73">0.244</text>
+<text x="345.3" y="384.9" font-size="14" fill="#1F2329" text-anchor="end">30,000 次/分（500 QPS · p99 +0.310 ms）</text>
+<rect x="359.3" y="358" width="800.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="359.3" y="358" width="147.7" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="515" y="372.5" font-size="13" fill="#646A73">0.163</text>
+<rect x="359.3" y="382" width="800.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="359.3" y="382" width="441.3" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="808.6" y="396.5" font-size="13" fill="#646A73">0.487</text>
+<text x="345.3" y="448.9" font-size="14" fill="#1F2329" text-anchor="end">50,000 次/分（833 QPS · p99 +0.323 ms）</text>
+<rect x="359.3" y="422" width="800.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="359.3" y="422" width="245.6" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="612.8" y="436.5" font-size="13" fill="#646A73">0.271</text>
+<rect x="359.3" y="446" width="800.7" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="359.3" y="446" width="735.8" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="1103.1" y="460.5" font-size="13" fill="#646A73">0.812</text>
+<text x="40" y="506" font-size="12" fill="#646A73" data-role="source">来源：calc/24.py model2 核算（RFC 8032 / RFC 8785 CPU 基准）</text>
+</svg>

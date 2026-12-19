@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五跳调用链中确定性污点与洁净室将穿透风险降 95 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">随多 Agent 编排跳数从 1 跳增至 5 跳，无污点与纯提示词净化均迅速失守，IFC + 洁净室保持 ＜= 1.00% 残余风险</text>
+<text x="40" y="140" font-size="12" fill="#646A73">不可信载荷触达写执行器概率（%）</text>
+<line x1="79.6" y1="452" x2="809.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="809.4" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="809.4" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="809.4" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="809.4" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="809.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1 跳</text>
+<text x="262" y="474" font-size="12" fill="#646A73" text-anchor="middle">2 跳</text>
+<text x="444.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">3 跳</text>
+<text x="626.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">4 跳</text>
+<text x="809.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">5 跳</text>
+<text x="444.5" y="498" font-size="12" fill="#646A73" text-anchor="middle">多 Agent 调用链深度（日志采集 → 归因 → 关联 → 规划 → 执行）</text>
+<polyline points="79.6,317 262,242.8 444.5,201.9 626.9,179.4 809.4,167.1" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="317" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="337" font-size="12" fill="#D83931" font-weight="bold">45%</text>
+<circle cx="262" cy="242.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="270" y="262.8" font-size="12" fill="#D83931" font-weight="bold">69.75%</text>
+<circle cx="444.5" cy="201.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="444.5" y="189.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">83.36%</text>
+<circle cx="626.9" cy="179.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="626.9" y="167.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">90.85%</text>
+<circle cx="809.4" cy="167.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,398 262,353.7 444.5,317.4 626.9,287.6 809.4,263.2" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="398" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="418" font-size="12" fill="#D46B08" font-weight="bold">18%</text>
+<circle cx="262" cy="353.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="262" y="375.7" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">32.76%</text>
+<circle cx="444.5" cy="317.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="444.5" y="305.4" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">44.86%</text>
+<circle cx="626.9" cy="287.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="626.9" y="275.6" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">54.79%</text>
+<circle cx="809.4" cy="263.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,451.4 262,450.8 444.5,450.2 626.9,449.6 809.4,449" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="451.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="441.4" font-size="12" fill="#2EA121" font-weight="bold">0.2%</text>
+<circle cx="262" cy="450.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="262" y="438.8" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">0.4%</text>
+<circle cx="444.5" cy="450.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="444.5" y="438.2" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">0.6%</text>
+<circle cx="626.9" cy="449.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="626.9" y="437.6" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">0.8%</text>
+<circle cx="809.4" cy="449" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="821.4" y="168.1" font-size="13" fill="#D83931" font-weight="bold">无污点追踪（自由摘要透传）</text>
+<text x="821.4" y="184.1" font-size="12" fill="#D83931">94.97%</text>
+<text x="821.4" y="264.2" font-size="13" fill="#D46B08" font-weight="bold">仅提示词净化 / LLM 审查器</text>
+<text x="821.4" y="280.2" font-size="12" fill="#D46B08">62.93%</text>
+<text x="821.4" y="450" font-size="13" fill="#2EA121" font-weight="bold">确定性 IFC 污点 + 洁净室（5 跳降险 95.3x）</text>
+<text x="821.4" y="466" font-size="12" fill="#2EA121">1%</text>
+<text x="452.5" y="221.9" font-size="13" fill="#D83931" font-weight="bold">3 跳 83.36% → 5 跳 94.97%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：calc/24.py model3 核算（单跳失守率：无污点 45%、提示词净化 18%、IFC 洁净室 0.2%）</text>
+</svg>
