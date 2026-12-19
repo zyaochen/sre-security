@@ -85,7 +85,7 @@
 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) | SEC-14–16 聚焦密钥加密、准入 Webhook 与制品验签 | IaC 状态与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps 与区域级冷启动 |
 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) | SEC-04、SEC-12 讲证书信任根与内核隔离基础设施 | 全球 Anycast/多 CDN 调度、边缘 WAF/线速抗 DDoS、Cache Key 防毒化与端侧长尾安全韧性 |
 | [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/)、[从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/) | SEC-18 至 SEC-20 专讲 GPU TEE 硬件边界、权重防毒防泄、提示词注入与多租户防刷爆 | CUDA 核函数、Tensor Core、NCCL 通信原语与 vLLM PagedAttention 调度器实现 |
-| [SRE 编外体系四卷](https://zyaochen.github.io/#sre-ext) | 本书聚焦密码信任根、零信任身份、供应链与安全控制面防自锁的线上 Runbook | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/) |
+| [SRE 编外体系五卷](https://zyaochen.github.io/#sre-ext) | 本书聚焦密码信任根、零信任身份、供应链与安全控制面防自锁的线上 Runbook | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
 
 ## 限制
 
