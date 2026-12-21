@@ -55,7 +55,7 @@ $$
 
 ![AES-GCM 96 位随机 Nonce 满 2^32 次触碰碰撞红线](assets/22-security-arithmetic/fig-01.svg)
 
-- **③ 适用与失效边界**：仅限 CSPRNG 独立均匀抽取。快照回滚或早期熵枯竭会导致首包 100% 碰撞；TLS 1.3 采用 `64-bit` 单调包序号异或静态 IV [[5]](https://datatracker.ietf.org/doc/html/rfc8446)，无生日碰撞；多实例共享静态 DEK 随机写须按全集群总次数 $`\sum q_i \le 2^{32}`$ 轮换。
+- **③ 适用与失效边界**：仅限 CSPRNG 独立均匀抽取。快照回滚或早期熵枯竭会导致首包 100% 碰撞；TLS 1.3 采用 `64-bit` 单调包序号异或静态 IV [[2]](https://datatracker.ietf.org/doc/html/rfc8446)，无生日碰撞；多实例共享静态 DEK 随机写须按全集群总次数 $`\sum q_i \le 2^{32}`$ 轮换。
 - **④ 复算与输出**（见 [SEC-01](./01-crypto-primitives-pitfalls.md)、[SEC-05](./05-kms-hsm-envelope.md)）：
 
 ```bash
@@ -68,7 +68,7 @@ collision prob 3.935e-01 (2^-1.35), safe limit q_max=92,681
 
 ### 1.2 密钥空间信息熵与离线暴力穷举期望时间（`entropy`）
 
-- **① 数学表达式**：长度 $`L`$、字符集大小 $`A`$ 的均匀随机凭据，面对离线穷举速率 $`R_{\text{guess}}`$（次/秒）时，香农熵 $`H`$（`bits`）与遍历半数空间的期望破解耗时 $`T_{\text{mean}}`$（`s`）为 [[2]](https://pages.nist.gov/800-63-3/sp800-63b.html)：
+- **① 数学表达式**：长度 $`L`$、字符集大小 $`A`$ 的均匀随机凭据，面对离线穷举速率 $`R_{\text{guess}}`$（次/秒）时，香农熵 $`H`$（`bits`）与遍历半数空间的期望破解耗时 $`T_{\text{mean}}`$（`s`）为 [[3]](https://pages.nist.gov/800-63-3/sp800-63b.html)：
 
 $$
 H = L \log_2 A, \qquad T_{\text{mean}} = \frac{2^{H - 1}}{R_{\text{guess}}}
@@ -88,7 +88,7 @@ entropy 47.63 bits, mean crack 1.092e+02 s (0.00 years)
 
 ### 1.3 后量子混合握手报文膨胀与 TCP 初始拥塞窗口（`pqc_size`）
 
-- **① 数学表达式**：传统握手 $`B_{\text{base}}`$ 叠后量子增量 $`B_{\text{pqc}}`$，在 $`\text{MSS} = 1460\text{ B}`$、$`\text{IW} = 10`$ 下，总体积、段数与额外往返为 [[3]](https://doi.org/10.6028/NIST.FIPS.203) [[4]](https://datatracker.ietf.org/doc/html/rfc9954)：
+- **① 数学表达式**：传统握手 $`B_{\text{base}}`$ 叠后量子增量 $`B_{\text{pqc}}`$，在 $`\text{MSS} = 1460\text{ B}`$、$`\text{IW} = 10`$ 下，总体积、段数与额外往返为 [[4]](https://doi.org/10.6028/NIST.FIPS.203) [[5]](https://datatracker.ietf.org/doc/html/rfc9954)：
 
 $$
 B_{\text{tot}} = B_{\text{base}} + B_{\text{pqc}}, \qquad S_{\text{seg}} = \left\lceil \frac{B_{\text{tot}}}{\text{MSS}} \right\rceil, \qquad \Delta \text{RTT} = \max\!\left(0,\; \left\lceil \frac{S_{\text{seg}}}{\text{IW}} \right\rceil - 1\right)
@@ -112,7 +112,7 @@ total 15400 B (7.00x), 11 TCP segments, +1 extra IW10 RTT
 
 ### 2.1 TLS 终端非对称握手与对称记录层 CPU 核数预算（`tls_cpu`）
 
-- **① 数学表达式**：设每秒新建连接 $`\lambda_{\text{conn}}`$、单次私钥签名耗时 $`t_{\text{sign}}`$（`μs`）与密文吞吐 $`B_{\text{gbps}}`$（`Gbps`）。结合 AEAD 每字节周期 $`c_{\text{aead}}`$（`cpb`）与主频 $`f_{\text{ghz}}`$（`GHz`），核数拆解为 [[5]](https://datatracker.ietf.org/doc/html/rfc8446)：
+- **① 数学表达式**：设每秒新建连接 $`\lambda_{\text{conn}}`$、单次私钥签名耗时 $`t_{\text{sign}}`$（`μs`）与密文吞吐 $`B_{\text{gbps}}`$（`Gbps`）。结合 AEAD 每字节周期 $`c_{\text{aead}}`$（`cpb`）与主频 $`f_{\text{ghz}}`$（`GHz`），核数拆解为 [[2]](https://datatracker.ietf.org/doc/html/rfc8446)：
 
 $$
 C_{\text{hs}} = \lambda_{\text{conn}} \times \frac{t_{\text{sign}}}{10^6}, \qquad C_{\text{rec}} = \frac{(B_{\text{gbps}} \times 10^9 / 8) \times c_{\text{aead}}}{f_{\text{ghz}} \times 10^9}, \qquad C_{\text{tot}} = C_{\text{hs}} + C_{\text{rec}}
@@ -586,13 +586,13 @@ SELFTEST PASS: all 5 SEC-24 models verified.
 
 [1] Morris Dworkin. NIST SP 800-38D: Galois/Counter Mode (GCM) and GMAC (2007) [https://doi.org/10.6028/NIST.SP.800-38D](https://doi.org/10.6028/NIST.SP.800-38D)
 
-[2] Paul A. Grassi et al. NIST SP 800-63B: Digital Identity Guidelines (2017) [https://pages.nist.gov/800-63-3/sp800-63b.html](https://pages.nist.gov/800-63-3/sp800-63b.html)
+[2] Eric Rescorla. RFC 8446: TLS Protocol Version 1.3 (2018) [https://datatracker.ietf.org/doc/html/rfc8446](https://datatracker.ietf.org/doc/html/rfc8446)
 
-[3] NIST. FIPS 203: Module-Lattice-Based KEM Standard (ML-KEM) (2024) [https://doi.org/10.6028/NIST.FIPS.203](https://doi.org/10.6028/NIST.FIPS.203)
+[3] Paul A. Grassi et al. NIST SP 800-63B: Digital Identity Guidelines (2017) [https://pages.nist.gov/800-63-3/sp800-63b.html](https://pages.nist.gov/800-63-3/sp800-63b.html)
 
-[4] Douglas Stebila, Scott Fluhrer, & Shay Gueron. RFC 9954: Hybrid Key Exchange in TLS 1.3 (2026) [https://datatracker.ietf.org/doc/html/rfc9954](https://datatracker.ietf.org/doc/html/rfc9954)
+[4] NIST. FIPS 203: Module-Lattice-Based KEM Standard (ML-KEM) (2024) [https://doi.org/10.6028/NIST.FIPS.203](https://doi.org/10.6028/NIST.FIPS.203)
 
-[5] Eric Rescorla. RFC 8446: TLS Protocol Version 1.3 (2018) [https://datatracker.ietf.org/doc/html/rfc8446](https://datatracker.ietf.org/doc/html/rfc8446)
+[5] Douglas Stebila, Scott Fluhrer, & Shay Gueron. RFC 9954: Hybrid Key Exchange in TLS 1.3 (2026) [https://datatracker.ietf.org/doc/html/rfc9954](https://datatracker.ietf.org/doc/html/rfc9954)
 
 [6] Richard Barnes et al. RFC 8555: Automatic Certificate Management Environment (ACME) (2019) [https://datatracker.ietf.org/doc/html/rfc8555](https://datatracker.ietf.org/doc/html/rfc8555)
 

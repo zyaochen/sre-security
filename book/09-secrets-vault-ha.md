@@ -108,13 +108,13 @@ OIDC 联邦最高危的漏洞是云 IAM Role 信任策略只验 `iss` 却漏锁 
 
 1. **数据加密密钥环（Keyring）**：加密 `KV v2`、租约元数据与令牌索引的 `256-bit` 对称密钥集合，仅驻留受保护进程内存。使用集成 Raft 存储时官方建议关闭 `mlock`，因为它与 BoltDB 的内存映射文件冲突，改为宿主机禁用 Swap（或仅用加密 Swap）并剥离 `CAP_SYS_PTRACE`。轮换时追加 `Term N+1` 加密新写，旧密钥留环供历史密文惰性解密。
 2. **根密钥（Root Key）**：不直接加密业务数据，专以 `AES-256-GCM` 包装序列化后的 `Keyring`（密文落盘于 `core/keyring`）。
-3. **解封密钥（Unseal / KMS Wrapper Key）**：专用于保护 `Root Key`。进程冷启动时内存尚无解封密钥，处于封存态（Sealed），除健康检查与解封外一切读写请求均返回 HTTP `503 Service Unavailable` [[14]](https://developer.hashicorp.com/vault/docs/concepts/seal)。
+3. **解封密钥（Unseal / KMS Wrapper Key）**：专用于保护 `Root Key`。进程冷启动时内存尚无解封密钥，处于封存态（Sealed），除健康检查与解封外一切读写请求均返回 HTTP `503 Service Unavailable` [[13]](https://developer.hashicorp.com/vault/docs/concepts/seal)。
 
 穿过屏障外发的审计日志（Audit Device）默认以受 Keyring 保护的盐值对全部敏感字段做 `HMAC-SHA256` 单向散列脱敏，既支持拿疑似泄露串做确定性哈希溯源，又防止日志平台沦为明文密码库。
 
 ### 2.2 Shamir `3-of-5` 门限分片 vs. 云 KMS 自动解封（Auto-Unseal）
 
-传统默认模式采用 Shamir 秘密共享（SSS） [[13]](https://dl.acm.org/doi/10.1145/359168.359176)，在有限域 $`\text{GF}(2^8)`$ 上对 `32 B` 根密钥逐字节构造 $`k - 1`$ 阶随机多项式（常取 $`n = 5, k = 3`$ 即 `3-of-5` 门限）：
+传统默认模式采用 Shamir 秘密共享（SSS） [[14]](https://dl.acm.org/doi/10.1145/359168.359176)，在有限域 $`\text{GF}(2^8)`$ 上对 `32 B` 根密钥逐字节构造 $`k - 1`$ 阶随机多项式（常取 $`n = 5, k = 3`$ 即 `3-of-5` 门限）：
 
 $$f(x) = a_0 + a_1 x + a_2 x^2 + \dots + a_{k-1} x^{k-1} \quad (\text{在 } \text{GF}(2^8) \text{ 中运算})$$
 
@@ -298,7 +298,7 @@ vault lease revoke -prefix database/creds/runaway-canary-role
 
 安全基础设施设计有一条核心准则：若跨区光纤中断 10 min、KMS 限流触发节点处于 HTTP 503 封存态或升级失误，就让在线业务 Pod 无法启动甚至崩溃，安全控制面反而会拉低全站 SLO。
 
-在 Kubernetes 中，将外部 Vault / 云 Secret Manager 机密投射进业务容器有三种主流架构：Vault Agent Sidecar 注入、Secrets Store CSI Driver 直挂 [[21]](https://secrets-store-csi-driver.sigs.k8s.io/) 与 External Secrets Operator（ESO）异步同步 [[20]](https://external-secrets.io/latest/)。当上游 Vault 突遭故障返回 `HTTP 503` 持续 30 min，且早高峰 HPA 紧急扩容 200 个新副本时，三套架构的可用性表现截然不同：
+在 Kubernetes 中，将外部 Vault / 云 Secret Manager 机密投射进业务容器有三种主流架构：Vault Agent Sidecar 注入、Secrets Store CSI Driver 直挂 [[20]](https://secrets-store-csi-driver.sigs.k8s.io/) 与 External Secrets Operator（ESO）异步同步 [[21]](https://external-secrets.io/latest/)。当上游 Vault 突遭故障返回 `HTTP 503` 持续 30 min，且早高峰 HPA 紧急扩容 200 个新副本时，三套架构的可用性表现截然不同：
 
 ![ESO 缓存副本在 Vault 封存期保住扩容自愈](assets/09-secrets-vault-ha/fig-07.svg)
 
@@ -399,8 +399,8 @@ psql -h pg-prod.internal -U admin -d orders_prod -c \
 ![四起公开机密泄露事故中三起放大在长效静态凭据](assets/09-secrets-vault-ha/fig-09.svg)
 
 1. **【公开事故】Uber 私有仓硬编码 AWS 密钥案（2016）** [[22]](https://web.archive.org/web/20221031153527/https://www.ftc.gov/system/files/documents/cases/152_3054_c-4662_uber_technologies_revised_complaint.pdf)：据美国 FTC 修订后的起诉书，工程师将 AWS 访问密钥明文写入 GitHub 私有库代码。攻击者自称用其他泄露案中的口令登录 Uber 的 GitHub 后发现该密钥，于 2016-10-13 至 11-15 从 S3 下载 16 个文件。其中未加密的数据库备份含美国乘客与司机约 2,560 万个姓名与邮箱、2,210 万个姓名与手机号、60.7 万个姓名与驾照号。
-2. **【公开事故】Toyota T-Connect 源码误公开潜伏 5 年 案（2017–2022）** [[24]](https://global.toyota/jp/newsroom/corporate/38095972.html)：网站开发外包商于 2017 年 12 月将含数据服务器访问密钥的部分源码误以公开设置上传至 GitHub，直到 2022-09-15 才被发现，9-17 更换该密钥。同一把静态密钥近 5 年 未轮换，296,019 名车主的邮箱与客户管理编号可能外泄，访问记录中未确认第三方访问。
-3. **【公开事故】Uber 承包商账户 MFA 推送误批失陷案（2022-09）** [[23]](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)：据 Uber 通报，攻击者很可能在暗网买到外部承包商的公司口令（其个人设备此前感染恶意软件），反复登录触发双因素批准请求，承包商最终接受其中一次。攻击者随后经其他员工账户拿到 G-Suite、Slack 等工具的提升权限；通报未披露脚本里的硬编码金库密码，PAM 细节仅见于攻击者自述与媒体转述。访问金库的引导凭据（Secret Zero）同样不应明文落脚本，宜绑定 K8s Bound Token、IMDSv2 或 `SEC-07` SPIFFE SVID 签发 `Batch Token`。
+2. **【公开事故】Toyota T-Connect 源码误公开潜伏 5 年 案（2017–2022）** [[23]](https://global.toyota/jp/newsroom/corporate/38095972.html)：网站开发外包商于 2017 年 12 月将含数据服务器访问密钥的部分源码误以公开设置上传至 GitHub，直到 2022-09-15 才被发现，9-17 更换该密钥。同一把静态密钥近 5 年 未轮换，296,019 名车主的邮箱与客户管理编号可能外泄，访问记录中未确认第三方访问。
+3. **【公开事故】Uber 承包商账户 MFA 推送误批失陷案（2022-09）** [[24]](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)：据 Uber 通报，攻击者很可能在暗网买到外部承包商的公司口令（其个人设备此前感染恶意软件），反复登录触发双因素批准请求，承包商最终接受其中一次。攻击者随后经其他员工账户拿到 G-Suite、Slack 等工具的提升权限；通报未披露脚本里的硬编码金库密码，PAM 细节仅见于攻击者自述与媒体转述。访问金库的引导凭据（Secret Zero）同样不应明文落脚本，宜绑定 K8s Bound Token、IMDSv2 或 `SEC-07` SPIFFE SVID 签发 `Batch Token`。
 4. **【公开事故】CircleCI 生产加密密钥失守事件（2023-01）** [[25]](https://circleci.com/blog/jan-4-2023-incident-report/)：2023 年 1 月 4 日 CircleCI 通知客户轮换全部机密，1 月 12 日事故报告披露：2022-12-16 一名工程师笔记本感染恶意软件，已过 2FA 的 SSO 会话被盗。攻击者 12-22 导出客户环境变量、令牌与密钥，并从运行进程中提取加密密钥，托管长效静态 `AK/SK` 与库密码的团队只能逐一手工换钥。报告建议尽量改用 OIDC 令牌（CircleCI 签发的 OIDC 令牌 1 h 过期），避免在 CI 中存放长效凭据。
 
 ---
@@ -435,32 +435,55 @@ psql -h pg-prod.internal -U admin -d orders_prod -c \
 ## 参考文献
 
 [1] NIST. *SP 800-57 Part 1 Rev. 5: Recommendation for Key Management: Part 1 – General* (2020) [https://doi.org/10.6028/NIST.SP.800-57pt1r5](https://doi.org/10.6028/NIST.SP.800-57pt1r5)
+
 [2] GitGuardian. *The State of Secrets Sprawl Report 2024* (2024) [https://www.gitguardian.com/state-of-secrets-sprawl-report-2024](https://www.gitguardian.com/state-of-secrets-sprawl-report-2024)
+
 [3] GitHub Docs. *Secret scanning* (2024) [https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning](https://docs.github.com/en/code-security/concepts/secret-security/secret-scanning)
+
 [4] Gitleaks Organization. *Gitleaks: Detect and prevent hardcoded secrets like passwords, API keys, and tokens in git repos* (2024) [https://github.com/gitleaks/gitleaks](https://github.com/gitleaks/gitleaks)
+
 [5] Truffle Security. *TruffleHog: Find, verify, and analyze leaked credentials* (2024) [https://github.com/trufflesecurity/trufflehog](https://github.com/trufflesecurity/trufflehog)
+
 [6] OpenID Foundation. *OpenID Connect Core 1.0 Incorporating Errata Set 2* (2023) [https://openid.net/specs/openid-connect-core-1_0.html](https://openid.net/specs/openid-connect-core-1_0.html)
+
 [7] GitHub Docs. *OpenID Connect in GitHub Actions* (2024) [https://docs.github.com/en/actions/concepts/security/openid-connect](https://docs.github.com/en/actions/concepts/security/openid-connect)
+
 [8] AWS Identity and Access Management. *Create an OpenID Connect (OIDC) identity provider in IAM* (2024) [https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_create_oidc.html)
+
 [9] Google Cloud. *Workload Identity Federation Documentation* (2024) [https://docs.cloud.google.com/iam/docs/workload-identity-federation](https://docs.cloud.google.com/iam/docs/workload-identity-federation)
+
 [10] Kubernetes Documentation. *Managing Service Accounts* (2024) [https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/)
+
 [11] HashiCorp Developer. *Security model* (2024) [https://developer.hashicorp.com/vault/docs/internals/security](https://developer.hashicorp.com/vault/docs/internals/security)
+
 [12] OpenBao Community (Linux Foundation). *Architecture* (2024) [https://openbao.org/docs/internals/architecture/](https://openbao.org/docs/internals/architecture/)
-[13] Shamir, A. *How to share a secret* (Communications of the ACM, 1979) [https://dl.acm.org/doi/10.1145/359168.359176](https://dl.acm.org/doi/10.1145/359168.359176)
-[14] HashiCorp Developer. *Seal/Unseal* (2024) [https://developer.hashicorp.com/vault/docs/concepts/seal](https://developer.hashicorp.com/vault/docs/concepts/seal)
+
+[13] HashiCorp Developer. *Seal/Unseal* (2024) [https://developer.hashicorp.com/vault/docs/concepts/seal](https://developer.hashicorp.com/vault/docs/concepts/seal)
+
+[14] Shamir, A. *How to share a secret* (Communications of the ACM, 1979) [https://dl.acm.org/doi/10.1145/359168.359176](https://dl.acm.org/doi/10.1145/359168.359176)
+
 [15] Ongaro, D., & Ousterhout, J. *In Search of an Understandable Consensus Algorithm (Extended Version)* (2014，USENIX ATC 2014 论文的扩展版) [https://raft.github.io/raft.pdf](https://raft.github.io/raft.pdf)
+
 [16] HashiCorp Developer. *Integrated Raft storage* (2024) [https://developer.hashicorp.com/vault/docs/internals/integrated-storage](https://developer.hashicorp.com/vault/docs/internals/integrated-storage)
+
 [17] HashiCorp Developer. *Database Secrets Engine Documentation* (2024) [https://developer.hashicorp.com/vault/docs/secrets/databases](https://developer.hashicorp.com/vault/docs/secrets/databases)
+
 [18] PostgreSQL Global Development Group. *PostgreSQL 16 Documentation: 53.8. pg_authid System Catalog* (2024) [https://www.postgresql.org/docs/16/catalog-pg-authid.html](https://www.postgresql.org/docs/16/catalog-pg-authid.html)
+
 [19] HashiCorp Developer. *Tokens* (2024) [https://developer.hashicorp.com/vault/docs/concepts/tokens](https://developer.hashicorp.com/vault/docs/concepts/tokens)
-[20] CNCF External Secrets Operator. *External Secrets Operator Documentation* (2024) [https://external-secrets.io/latest/](https://external-secrets.io/latest/)
-[21] Kubernetes SIG-Auth. *Secrets Store CSI Driver Documentation* (2024) [https://secrets-store-csi-driver.sigs.k8s.io/](https://secrets-store-csi-driver.sigs.k8s.io/)
+
+[20] Kubernetes SIG-Auth. *Secrets Store CSI Driver Documentation* (2024) [https://secrets-store-csi-driver.sigs.k8s.io/](https://secrets-store-csi-driver.sigs.k8s.io/)
+
+[21] CNCF External Secrets Operator. *External Secrets Operator Documentation* (2024) [https://external-secrets.io/latest/](https://external-secrets.io/latest/)
+
 [22] U.S. Federal Trade Commission (FTC). *In the Matter of Uber Technologies, Inc. (Docket No. C-4662 Revised Complaint)* (2018) [https://web.archive.org/web/20221031153527/https://www.ftc.gov/system/files/documents/cases/152_3054_c-4662_uber_technologies_revised_complaint.pdf](https://web.archive.org/web/20221031153527/https://www.ftc.gov/system/files/documents/cases/152_3054_c-4662_uber_technologies_revised_complaint.pdf)
-[23] Uber Team. *Security update* (2022-09-16，09-19 更新) [https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)
-[24] トヨタ自動車. *お客様のメールアドレス等の漏洩可能性に関するお詫びとお知らせについて* (2022-10-07) [https://global.toyota/jp/newsroom/corporate/38095972.html](https://global.toyota/jp/newsroom/corporate/38095972.html)
+
+[23] トヨタ自動車. *お客様のメールアドレス等の漏洩可能性に関するお詫びとお知らせについて* (2022-10-07) [https://global.toyota/jp/newsroom/corporate/38095972.html](https://global.toyota/jp/newsroom/corporate/38095972.html)
+
+[24] Uber Team. *Security update* (2022-09-16，09-19 更新) [https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)
+
 [25] Rob Zuber (CircleCI). *CircleCI Jan 4, 2023 security incident report* (2023-01-12) [https://circleci.com/blog/jan-4-2023-incident-report/](https://circleci.com/blog/jan-4-2023-incident-report/)
 
 ---
 
 上一篇：[SEC-08｜身份与机密｜细粒度授权与策略引擎：RBAC/ABAC/Zanzibar 关系模型、云 IAM 提权路径收敛与 OPA 评估延迟治理](./08-iam-rbac-policy.md) · [目录](./README.md) · 下一篇：[SEC-10｜主机与内核｜Linux 权限模型与最小特权：User Namespace 映射、SUID 提权面、Capabilities 拆解与 no_new_privs](./10-linux-dac-capabilities.md)
-

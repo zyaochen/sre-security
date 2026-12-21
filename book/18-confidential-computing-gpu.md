@@ -27,38 +27,38 @@
 
 1. **CPU/GPU 硅片硬件信任根（TCB 锚点）**：信任仅锚定在 CPU 封装内的 AMD ASP 安全协处理器或 Intel TDX Module（SEAM 模式），以及内存控制器全内存加密引擎（MKTME / SME）。每创建一台 CVM，芯片硬件随机数发生器在内部生成宿主机软件不可读的瞬态内存加密密钥（`AES-128/256-XTS`）；缓存行离开末级缓存（LLC）写入 DRAM 时线速加密，读回时自动解密。
 2. **不可信宿主层（TCB 之外）**：宿主机内核与 KVM/QEMU 仅负责页帧分配与密文 I/O 调度。宿主机 `root` 越权读私有页仅得 `AES-XTS` 密文；若篡改客体到宿主物理地址（`GPA → HPA`）映射，硬件访存即刻抛出 `#PF`（Page Fault）异常中止执行。
-3. **CVM 机密负载层（TCB 之内）**：Guest OS 与模型权重在私有加密页明文运行。仅在与不支持直通的网卡、磁盘交互时，Guest 内核才显式清除少量页加密位，划出 SWIOTLB 共享弹跳缓冲区（默认按虚机内存 6% 分配，64 MiB–1 GiB）[[8]](https://github.com/torvalds/linux/blob/master/arch/x86/mm/mem_encrypt.c)，将已做 TLS/AEAD 封装的密文拷出供宿主机 DMA。
+3. **CVM 机密负载层（TCB 之内）**：Guest OS 与模型权重在私有加密页明文运行。仅在与不支持直通的网卡、磁盘交互时，Guest 内核才显式清除少量页加密位，划出 SWIOTLB 共享弹跳缓冲区（默认按虚机内存 6% 分配，64 MiB–1 GiB）[[2]](https://github.com/torvalds/linux/blob/master/arch/x86/mm/mem_encrypt.c)，将已做 TLS/AEAD 封装的密文拷出供宿主机 DMA。
 
 ### 1.2 进程飞地（Intel SGX）与虚拟机级 TEE（CVM）的工程代际演进
 
-第一代商用 TEE 以 Intel SGX 进程级飞地（Enclave）为代表 [[2]](https://eprint.iacr.org/2016/086.pdf)，连 Guest OS 都踢出 TCB，仅在用户态 `Ring 3` 圈出加密飞地。但在承载 PyTorch 与百亿大模型时，进程飞地受制于三道工程瓶颈：
+第一代商用 TEE 以 Intel SGX 进程级飞地（Enclave）为代表 [[3]](https://eprint.iacr.org/2016/086.pdf)，连 Guest OS 都踢出 TCB，仅在用户态 `Ring 3` 圈出加密飞地。但在承载 PyTorch 与百亿大模型时，进程飞地受制于三道工程瓶颈：
 
 ![CVM 突破 SGX 容量墙并以反向映射防重排攻击](assets/18-confidential-computing-gpu/fig-02.svg)
 
 - **早期 EPC 容量墙与默克尔树访存放大**：初代 SGX 因片上内存加密引擎（MEE）维护防重放默克尔树的开销，飞地页缓存（EPC）仅 128 MiB，溢出换页损耗达 `5x–20x`；虽第三代至强 Scalable SGX 扩至 512 GiB，进程模型仍难直接协同大容量外部 GPU。
 - **高昂拆分改造与 LibOS 开销**：飞地禁调宿主 `syscall`，要么手工拆 `ECALL` / `OCALL` 重写代码，要么套 Gramine 等 LibOS 模拟 POSIX 接口，排障成本极高。
-- **同核瞬态执行侧信道**：2018 年 Foreshadow（L1TF）漏洞 [[3]](https://www.usenix.org/conference/usenixsecurity18/presentation/bulck) 证实同核恶意进程可借乱序执行读穿 L1 缓存中的 SGX 明文与证明私钥，迫使生产关闭超线程（SMT）。
+- **同核瞬态执行侧信道**：2018 年 Foreshadow（L1TF）漏洞 [[4]](https://www.usenix.org/conference/usenixsecurity18/presentation/bulck) 证实同核恶意进程可借乱序执行读穿 L1 缓存中的 SGX 明文与证明私钥，迫使生产关闭超线程（SMT）。
 
 因此，AI 算力基础设施全面转向 AMD SEV-SNP 与 Intel TDX 机密虚拟机（CVM）：隔离边界扩至整台 VM，CUDA 与容器镜像零源码改造运行，由硬件接管寄存器擦除与中断防护。
 
 ### 1.3 为什么“只加密内存”防不住恶意宿主机？SEV-SNP RMP 与 Intel TDX SEAM 机制深潜
 
-理解 CVM 安全机制的关键，在于看清没有完整性校验的内存加密如何被宿主机轻易绕过。内存控制器普遍采用符合 NIST SP 800-38E 标准的 `AES-128-XTS` 或 `AES-256-XTS` 可调分组加密模式 [[7]](https://doi.org/10.6028/NIST.SP.800-38E)：为支持按 `64 B` 缓存行（Cache Line）随机读写且不产生额外密文膨胀，XTS 将物理地址（或调优值 Tweak $`T`$）混入块加密：
+理解 CVM 安全机制的关键，在于看清没有完整性校验的内存加密如何被宿主机轻易绕过。内存控制器普遍采用符合 NIST SP 800-38E 标准的 `AES-128-XTS` 或 `AES-256-XTS` 可调分组加密模式 [[5]](https://doi.org/10.6028/NIST.SP.800-38E)：为支持按 `64 B` 缓存行（Cache Line）随机读写且不产生额外密文膨胀，XTS 将物理地址（或调优值 Tweak $`T`$）混入块加密：
 
 $$C = E_{K_1}(P \oplus \Delta) \oplus \Delta, \qquad \Delta = E_{K_2}(T) \otimes \alpha^j$$
 
-其中 $`K_1, K_2`$ 为硬件瞬态密钥，$`j`$ 为数据块序号。`AES-XTS` 仅提供机密性，本身不具备消息认证码（MAC）完整性保护。在 2018 年公开的 SEVered 攻击中，研究者展示了针对初代 AMD SEV（无 SNP）的严重绕过 [[5]](https://dl.acm.org/doi/10.1145/3193111.3193112)：负责将 $`\text{GPA}`$ 译为 $`\text{HPA}`$ 的嵌套页表（NPT）完全由不可信的宿主机 Hypervisor 掌控。攻击者只需定位虚机内存中的敏感页 $`\text{GPA}_{\text{secret}}`$ 与网卡发送缓冲区 $`\text{GPA}_{\text{nic}}`$，在宿主机 NPT 中互换两者的 $`\text{HPA}`$ 指向并向虚机发普通 HTTP 或 Ping 请求。不知情的虚机内核就会用硬件密钥解密 $`\text{GPA}_{\text{secret}}`$ 里的明文并当作响应包发出。此外，2021 年披露的 Cipherleaks（`CVE-2020-12966`）[[23]](https://www.usenix.org/conference/usenixsecurity21/presentation/li-mengyuan) 与 AMD SEV 电压毛刺故障注入研究 [[9]](https://dl.acm.org/doi/10.1145/3460120.3484779) 也先后证明了两类风险。前者在 SEV、SEV-ES 乃至 SEV-SNP 上能让宿主机借密文跳变反推恒定时间 OpenSSL 的 RSA / ECDSA 私钥（AMD 于 2021 年 8 月为 SEV-SNP 提供硬件补丁）；后者借物理故障注入绕过安全协处理器验签。
+其中 $`K_1, K_2`$ 为硬件瞬态密钥，$`j`$ 为数据块序号。`AES-XTS` 仅提供机密性，本身不具备消息认证码（MAC）完整性保护。在 2018 年公开的 SEVered 攻击中，研究者展示了针对初代 AMD SEV（无 SNP）的严重绕过 [[6]](https://dl.acm.org/doi/10.1145/3193111.3193112)：负责将 $`\text{GPA}`$ 译为 $`\text{HPA}`$ 的嵌套页表（NPT）完全由不可信的宿主机 Hypervisor 掌控。攻击者只需定位虚机内存中的敏感页 $`\text{GPA}_{\text{secret}}`$ 与网卡发送缓冲区 $`\text{GPA}_{\text{nic}}`$，在宿主机 NPT 中互换两者的 $`\text{HPA}`$ 指向并向虚机发普通 HTTP 或 Ping 请求。不知情的虚机内核就会用硬件密钥解密 $`\text{GPA}_{\text{secret}}`$ 里的明文并当作响应包发出。此外，2021 年披露的 Cipherleaks（`CVE-2020-12966`）[[7]](https://www.usenix.org/conference/usenixsecurity21/presentation/li-mengyuan) 与 AMD SEV 电压毛刺故障注入研究 [[8]](https://dl.acm.org/doi/10.1145/3460120.3484779) 也先后证明了两类风险。前者在 SEV、SEV-ES 乃至 SEV-SNP 上能让宿主机借密文跳变反推恒定时间 OpenSSL 的 RSA / ECDSA 私钥（AMD 于 2021 年 8 月为 SEV-SNP 提供硬件补丁）；后者借物理故障注入绕过安全协处理器验签。
 
 为根除页重映射、重放与别名攻击，AMD SEV-SNP 与 Intel TDX 分别在芯片层引入了两套正交的硬件强制完整性架构：
 
-1. **AMD SEV-SNP（Secure Nested Paging）与全局反向映射表（RMP）** [[4]](https://docs.amd.com/v/u/en-US/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more)：
+1. **AMD SEV-SNP（Secure Nested Paging）与全局反向映射表（RMP）** [[9]](https://docs.amd.com/v/u/en-US/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more)：
    - **页表级 C-bit 加密标志**：Guest 页表项（PTE）第 51 位（或 47 位，依芯片型号由 CPUID `0x8000001F` 指定）定义为加密位 `C-bit`。`C=1` 为私有加密页，`C=0` 为显式共享明文页。
    - **全局 RMP（Reverse Map Table）一对一反查**：CPU 在物理内存中划出一块全局反向映射表，为每一个 4 KiB 宿主物理页（`HPA`）记录其唯一归属 `[Assigned, ASID（虚机密钥槽 ID）, Guest_PA, Validated]`。软件不能直接写该表，宿主机须经 `RMPUPDATE` 等专用指令分配或收回页面，且处于 Immutable 状态的页仅 AMD-SP 固件可改。每当虚机访存经不可信 NPT 把 `GPA` 译为 `HPA` 后，CPU 内存管理单元（MMU）会在硬件微码内查 RMP 校验：
 
      $$\text{RMP}[\text{HPA}].\text{ASID} == \text{Current\_ASID} \;\wedge\; \text{RMP}[\text{HPA}].\text{GPA} == \text{GPA} \;\wedge\; \text{RMP}[\text{HPA}].\text{Validated} == 1$$
 
    - **拦截效果**：若恶意 Hypervisor 把两个 `GPA` 指到同一个 `HPA`（别名攻击），或把 `GPA` 改指向另一页 `HPA`（SEVered 重映射），RMP 检查失败即拒绝访问并抛异常。重映射时新页的 `Validated` 位为 0，Guest 收到 `#VC` 异常后可自行终止；新分配的私有页也必须由 Guest 显式执行 `PVALIDATE` 将 `Validated` 置 1，阻断宿主机重复注入未验证页面。
-2. **Intel TDX（Trust Domain Extensions）与 SEAM 安全仲裁模块** [[6]](https://cdrdv2-public.intel.com/856790/Intel%20Trust%20Domain%20Extensions%20Overview%20-%20June%202025.pdf)：
+2. **Intel TDX（Trust Domain Extensions）与 SEAM 安全仲裁模块** [[10]](https://cdrdv2-public.intel.com/856790/Intel%20Trust%20Domain%20Extensions%20Overview%20-%20June%202025.pdf)：
    - **CPU 新特权模式 SEAM（Secure Arbitration Mode）**：Intel 在 VMX 根模式之上开辟了一块宿主机 Ring -1 Hypervisor 也无法读写的隔离内存区（SEAM Range），运行 Intel 签名（未加密）、由 SEAMLDR 验签加载的 TDX Module。所有宿主机对机密虚机（Trust Domain，TD）的调度、页分配与中断请求，都必须通过 `SEAMCALL` 陷入 TDX Module 审查。TD 退出时寄存器上下文由 TDX Module 存入 TD 专属状态区并擦除后再交还宿主机，防止状态泄露；CPUID 等枚举信息宿主机无法篡改，IN/OUT、HLT、RDMSR/WRMSR 等指令则向 TD 内核抛 `#VE` 由 Guest 安全模拟。
    - **双套 EPT 与 `28-bit` 密码学完整性 MAC**：TDX 完全剥夺了宿主机直接改写私有页映射的权力。私有页（`Shared bit = 0`）由 TDX Module 内部独占维护的 Secure EPT（S-EPT）翻译，不可信 Hypervisor 仅能管理 `Shared bit = 1` 的共享 I/O 页表。内存控制器 TME-MK 用每虚机独立的临时 `AES-XTS 128-bit` 密钥加密，并在默认密码学完整性模式下为每个缓存行附加 `28-bit` SHA-3 截断 MAC（也可配置为仅保留 TD 归属位的逻辑完整性模式）。软件篡改（如 Rowhammer）和部分硬件篡改会在 TD 读回时触发 MAC 校验失败并立即中止该 TD，其他 TD 和宿主不受影响；白皮书同时写明，当前一代 TDX 无法检测借物理访问发起的内存重放攻击。
 
@@ -85,7 +85,7 @@ ls -l /dev/tdx_guest /dev/sev-guest 2>/dev/null
 
 ### 2.1 从芯片硅片根到只读根文件系统：`SHA-384` 单向扩展与 PCR/RTMR 度量链
 
-度量启动遵循“先算哈希记入硬件防篡改寄存器，再移交控制权”原则 [[10]](https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification)。无论是 TPM/vTPM 平台配置寄存器（PCR）、Intel TDX 启动/运行时度量寄存器（MRTD / RTMR[0..3]），还是 AMD SEV-SNP 启动摘要（Launch Measurement），底层均只开放单向哈希扩展（Extend）原语：
+度量启动遵循“先算哈希记入硬件防篡改寄存器，再移交控制权”原则 [[11]](https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification)。无论是 TPM/vTPM 平台配置寄存器（PCR）、Intel TDX 启动/运行时度量寄存器（MRTD / RTMR[0..3]），还是 AMD SEV-SNP 启动摘要（Launch Measurement），底层均只开放单向哈希扩展（Extend）原语：
 
 $$\text{RTMR}_{\text{new}} \leftarrow \text{SHA-384}\!\left(\text{RTMR}_{\text{old}} \;\|\; \text{SHA-384}(\text{Artifact})\right)$$
 
@@ -102,7 +102,7 @@ $$\text{RTMR}_{\text{new}} \leftarrow \text{SHA-384}\!\left(\text{RTMR}_{\text{o
 
 ### 2.2 IETF RATS（RFC 9334）远程证明架构：硬件签名 Quote、TCB SVN 与防重放绑定
 
-IETF RFC 9334（RATS） [[11]](https://datatracker.ietf.org/doc/html/rfc9334) 统一了三大角色：证明方（Attester，CVM + GPU TEE）、验证方（Verifier，如 CNCF Trustee）与依赖方（Relying Party，按策略放行密钥的 KMS）。
+IETF RFC 9334（RATS） [[12]](https://datatracker.ietf.org/doc/html/rfc9334) 统一了三大角色：证明方（Attester，CVM + GPU TEE）、验证方（Verifier，如 CNCF Trustee）与依赖方（Relying Party，按策略放行密钥的 KMS）。
 
 ![RATS 远程证明确保仅合规 TEE 获得 KMS 解密密钥](assets/18-confidential-computing-gpu/fig-04.svg)
 
@@ -113,7 +113,7 @@ IETF RFC 9334（RATS） [[11]](https://datatracker.ietf.org/doc/html/rfc9334) �
 
    $$\text{ReportData}_{64\text{B}} = \text{SHA-512}\!\left(\text{Nonce} \;\|\; \text{JWK}(\text{pk}_{\text{eph}})\right)$$
 
-3. **芯片熔丝私钥签名**：AMD SEV-SNP 由片上 ASP 用芯片唯一熔丝与当前 TCB SVN 派生的 VCEK（ECDSA P-384）签发 `1,184 B` 证明报告 [[13]](https://www.amd.com/en/developer/sev.html)。Intel TDX 由本机 TD 引用飞地（TD Quoting Enclave）用自身认证密钥签发 `TD Quote`，该密钥再由与平台及 TCB 绑定的 PCK 经 PCE 认证，证书链回溯至 Intel CA（DCAP） [[12]](https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html)。
+3. **芯片熔丝私钥签名**：AMD SEV-SNP 由片上 ASP 用芯片唯一熔丝与当前 TCB SVN 派生的 VCEK（ECDSA P-384）签发 `1,184 B` 证明报告 [[13]](https://www.amd.com/en/developer/sev.html)。Intel TDX 由本机 TD 引用飞地（TD Quoting Enclave）用自身认证密钥签发 `TD Quote`，该密钥再由与平台及 TCB 绑定的 PCK 经 PCE 认证，证书链回溯至 Intel CA（DCAP） [[14]](https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html)。
 4. **证书链与微码 SVN 强校验**：验证方核对芯片证书未吊销、调试位必为 0（`DEBUG == 0`）、微码安全版本号（`TCB SVN`）达标，且 `MRTD` / `RTMR` 精确命中黄金基准值。
 5. **签发短周期证明令牌（EAR）**：验证通过后签发 EAR JWT 令牌（`TTL = 300 s`），内嵌验证结论与经硬件背书的临时公钥 $`\text{pk}_{\text{eph}}`$。
 6. **绑定瞬态公钥封装发钥**：KMS 验签 EAR 后直接用 $`\text{pk}_{\text{eph}}`$ 执行 `RSA-OAEP` / `HPKE` 封装主密钥回传；私钥 $`\text{sk}_{\text{eph}}`$ 锁在 CVM 加密内存中，宿主机抓包亦无法解密。
@@ -144,19 +144,19 @@ snpguest display report ./report.bin | grep -E "Policy|Debug|Measurement|Current
 
 ### 3.1 GPU 怎么接入 CVM 信任域？DMTF SPDM 隧道、硬件防火墙与 H100/B200 架构代差
 
-开启机密模式（CC-On）后，GPU 片上安全微控制器（GSP / SEC2）校验签名固件并锁定计算保护寄存器（CPR），将 HBM3 / HBM3e 显存划入硬件防火墙隔离区，宿主机读取 PCIe BAR 直接返回全 0 或总线错误 [[14]](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)。随后 CVM 驱动与 GPU 遵循 DMTF SPDM（DSP0274 v1.2+）标准 [[15]](https://www.dmtf.org/standards/spdm) 穿过宿主机 VFIO 建立加密信道：
+开启机密模式（CC-On）后，GPU 片上安全微控制器（GSP / SEC2）校验签名固件并锁定计算保护寄存器（CPR），将 HBM3 / HBM3e 显存划入硬件防火墙隔离区，宿主机读取 PCIe BAR 直接返回全 0 或总线错误 [[15]](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)。随后 CVM 驱动与 GPU 遵循 DMTF SPDM（DSP0274 v1.2+）标准 [[16]](https://www.dmtf.org/standards/spdm) 穿过宿主机 VFIO 建立加密信道：
 
-1. **设备身份与复合远程证明**：CVM 内 `nvtrust` 客户端 [[18]](https://docs.nvidia.com/confidential-computing/index.html) 经 SPDM 采集 GPU 硬件证书链与固件 `SHA-384` 度量值，连同 CPU Quote 一并交由验证器复合核验，确认物理卡未被仿冒且 CC 模式已硬件锁死。
+1. **设备身份与复合远程证明**：CVM 内 `nvtrust` 客户端 [[17]](https://docs.nvidia.com/confidential-computing/index.html) 经 SPDM 采集 GPU 硬件证书链与固件 `SHA-384` 度量值，连同 CPU Quote 一并交由验证器复合核验，确认物理卡未被仿冒且 CC 模式已硬件锁死。
 2. **跨 PCIe 加密搬运代差（H100 弹跳缓冲对比 B200 TEE-I/O）**：
 
 ![H100 经明文弹跳缓冲加密搬运而 B200 实现线速直通](assets/18-confidential-computing-gpu/fig-05.svg)
 
 - **Hopper H100（软件弹跳缓冲 + Copy Engine 解密）**：因 PCIe 未开启链路层内联加密，GPU 无法直接 DMA 读 CVM 私有页。每次 H2D 传输须经三跳：第一，CVM 驱动由 CPU 执行 `AES-256-GCM` 软加密，把密文与 `16 B` 认证标签拷入非加密共享弹跳缓冲区。NVIDIA 白皮书称 CPU–GPU 带宽受 CPU 加密限制约 4 GB/s，下文 `tee_io` 算例取 14 GB/s 作示意。第二，宿主机 DMA 将密文经 PCIe 搬至显存暂存区；第三，GPU 硬件拷贝引擎（CE / SEC2）验签解密写入受保护 HBM3。H100 的 CC 模式按单卡直通 CVM，多卡需改用 Protected PCIe（PPCIe）模式；NVIDIA 威胁模型注明 PPCIe 加密不覆盖 NVLink 流量，2023 年白皮书所述多卡 NVLink 传输走 GPU 非保护显存的加密弹跳缓冲，不经 CPU。
-- **Blackwell B200（PCIe TDISP + IDE 线速直通 + NVLink 加密）** [[16]](https://pcisig.com/specifications) [[17]](https://www.nvidia.com/en-us/data-center/technologies/blackwell-architecture/)：NVIDIA 称 Blackwell 是首款支持 TEE-I/O 的 GPU。配合同样支持 PCI-SIG TDISP 与 IDE 链路层内联加解密的宿主 CPU，GPU 可经授权直访 CVM 私有内存，省掉 CPU 软加密与共享弹跳拷贝；若宿主 CPU 不支持 TEE-I/O，则仍回退弹跳缓冲。NVLink 5.0 每卡带宽达 `1.8 TB/s` 且具备内联保护，B200 支持单个 CVM 内多卡 CC 模式，NVIDIA 称其机密计算吞吐与非加密模式几乎持平。
+- **Blackwell B200（PCIe TDISP + IDE 线速直通 + NVLink 加密）** [[18]](https://pcisig.com/specifications) [[19]](https://www.nvidia.com/en-us/data-center/technologies/blackwell-architecture/)：NVIDIA 称 Blackwell 是首款支持 TEE-I/O 的 GPU。配合同样支持 PCI-SIG TDISP 与 IDE 链路层内联加解密的宿主 CPU，GPU 可经授权直访 CVM 私有内存，省掉 CPU 软加密与共享弹跳拷贝；若宿主 CPU 不支持 TEE-I/O，则仍回退弹跳缓冲。NVLink 5.0 每卡带宽达 `1.8 TB/s` 且具备内联保护，B200 支持单个 CVM 内多卡 CC 模式，NVIDIA 称其机密计算吞吐与非加密模式几乎持平。
 
 ### 3.2 `tee_io` 带宽折损模型：定量复算 64 KiB 到 256 MiB 的延迟与吞吐鸿沟
 
-为什么同一台 H100 机密虚机跑某些 AI 任务几乎无感，换另一类任务吞吐却腰斩？下面建立简化的跨 PCIe 传输耗时模型（对应 `tools/arith.py` 中的 `tee_io` 算子）；该模型为本书估算，文献 [[19]](https://arxiv.org/abs/2409.03992) 的实测仅说明开销主要来自 CPU–GPU 经 PCIe 的数据传输。设单次跨 PCIe 搬运载荷为 $`M`$（`MiB`，字节数 $`N = M \times 1024^2`$），原生 PCIe 有效载荷带宽为 $`B_{\text{pcie}}`$（PCIe 5.0 x16 扣开销后估算约 56 GB/s）。再设 TEE 弹跳拷贝加 AEAD 加解密吞吐为 $`B_{\text{bounce}}`$，SPDM/DMA 描述符建立与同步中断固定开销为 $`t_{\text{setup}}`$（`μs`）。原生传输耗时 $`T_{\text{native}}`$ 与 TEE 传输总耗时 $`T_{\text{tee}}`$ 满足：
+为什么同一台 H100 机密虚机跑某些 AI 任务几乎无感，换另一类任务吞吐却腰斩？下面建立简化的跨 PCIe 传输耗时模型（对应 `tools/arith.py` 中的 `tee_io` 算子）；该模型为本书估算，文献 [[20]](https://arxiv.org/abs/2409.03992) 的实测仅说明开销主要来自 CPU–GPU 经 PCIe 的数据传输。设单次跨 PCIe 搬运载荷为 $`M`$（`MiB`，字节数 $`N = M \times 1024^2`$），原生 PCIe 有效载荷带宽为 $`B_{\text{pcie}}`$（PCIe 5.0 x16 扣开销后估算约 56 GB/s）。再设 TEE 弹跳拷贝加 AEAD 加解密吞吐为 $`B_{\text{bounce}}`$，SPDM/DMA 描述符建立与同步中断固定开销为 $`t_{\text{setup}}`$（`μs`）。原生传输耗时 $`T_{\text{native}}`$ 与 TEE 传输总耗时 $`T_{\text{tee}}`$ 满足：
 
 $$T_{\text{native}} = \frac{N}{B_{\text{pcie}}}, \qquad T_{\text{tee}} = t_{\text{setup}} + \frac{N}{B_{\text{bounce}}} + \frac{N}{B_{\text{pcie}}}$$
 
@@ -194,7 +194,7 @@ native 1.198 ms vs TEE 1.278 ms (1.07x), effective 52.51 GB/s
 
 ![LLM 解码因小载荷计算密集把 TEE 损耗压在 5% 内](assets/18-confidential-computing-gpu/fig-07.svg)
 
-1. **`70B` LLM 自回归解码（Decode）：公开实测 H100 开销接近 0**：文献 [[19]](https://arxiv.org/abs/2409.03992) 测得 4-bit 量化 Llama-3.1-70B 跑单卡 H100 NVL 时 TPS 开销为 -0.13%（8B 为 6.85%、14B 为 4.58%，B200 无公开实测）。权重常驻 HBM3 显存后，每步解码跨 PCIe 仅传 `4 KiB–64 KiB` Token ID（H100 弹跳耗时 `0.035 ms–0.041 ms`）。若以 FP16 部署 140 GB 权重，单张 94 GB、`3.9 TB/s` 的 H100 NVL [[19]](https://arxiv.org/abs/2409.03992) 放不下、至少需 2 卡分摊；按显存带宽估算遍历一步约 18 ms，0.041 ms 的弹跳耗时占比仅约 0.2%。
+1. **`70B` LLM 自回归解码（Decode）：公开实测 H100 开销接近 0**：文献 [[20]](https://arxiv.org/abs/2409.03992) 测得 4-bit 量化 Llama-3.1-70B 跑单卡 H100 NVL 时 TPS 开销为 -0.13%（8B 为 6.85%、14B 为 4.58%，B200 无公开实测）。权重常驻 HBM3 显存后，每步解码跨 PCIe 仅传 `4 KiB–64 KiB` Token ID（H100 弹跳耗时 `0.035 ms–0.041 ms`）。若以 FP16 部署 140 GB 权重，单张 94 GB、`3.9 TB/s` 的 H100 NVL [[20]](https://arxiv.org/abs/2409.03992) 放不下、至少需 2 卡分摊；按显存带宽估算遍历一步约 18 ms，0.041 ms 的弹跳耗时占比仅约 0.2%。
 2. **长上下文 Prefill 流（`16 MiB–64 MiB`）与跨级 KV Cache 卸载**：按示意估计（无公开实测），H100 保留率约 `72%–85%`，B200 约 `96%–98%`。当 CPU DRAM 二级 KV Cache 向显存回传 64 MiB 历史张量时，H100 的 6.027 ms（放大 5.03x）会推高首字延迟；B200 凭 52.51 GB/s 直通把损耗收窄至 `2%–4%`。
 3. **高帧率图像/视频推理（`64 MiB–256 MiB` 帧批）：H100 约 `45%–65%`，B200 约 `95%–97%`（示意估计，无公开实测）**：视觉算子仅几毫秒却每批灌入上百兆像素帧，高频大图直接触碰 H100 11.13 GB/s 软加密上限。
 4. **8 卡张量并行大模型（高频 AllReduce）**：H100 多卡机密推理走 PPCIe 模式，跨卡规约仍走 NVLink、不绕道 CPU 弹跳缓冲，但 NVIDIA 威胁模型写明 PPCIe 加密不覆盖 NVLink 流量。若要求跨卡流量同受保护，须选支持多卡 CC 模式与 NVLink 内联保护（`1.8 TB/s`）的 B200。两代在这类负载上的吞吐保留率没有公开实测。
@@ -216,11 +216,11 @@ nvidia-smi conf-compute -grs
 
 ## 第 4 章 · 云原生机密容器（CoCo）：Kata 微虚机隔离、镜像虚机内解封与 Rego 运维入口封锁
 
-在 Kubernetes 集群中直接维护巨型长生命周期机密虚机，不仅弹性差，还会让同一节点上多个业务 Pod 共享同一个 TCB。CNCF Confidential Containers（CoCo）项目 [[20]](https://confidentialcontainers.org/docs/architecture/) 将硬件 TEE 下沉至标准 `RuntimeClass`（如 `kata-qemu-tdx`、`kata-qemu-snp` 或 Peer Pods）。每个机密 Pod 独占一台独立的轻量级 TDX / SEV-SNP 微虚机，宿主机上的 `kubelet`、`containerd` 与 CNI 插件全部留在不可信域。
+在 Kubernetes 集群中直接维护巨型长生命周期机密虚机，不仅弹性差，还会让同一节点上多个业务 Pod 共享同一个 TCB。CNCF Confidential Containers（CoCo）项目 [[21]](https://confidentialcontainers.org/docs/architecture/) 将硬件 TEE 下沉至标准 `RuntimeClass`（如 `kata-qemu-tdx`、`kata-qemu-snp` 或 Peer Pods）。每个机密 Pod 独占一台独立的轻量级 TDX / SEV-SNP 微虚机，宿主机上的 `kubelet`、`containerd` 与 CNI 插件全部留在不可信域。
 
 ### 4.1 为什么不应在宿主机 `containerd` 拉取镜像？CoCo 虚机内拉取与 Trustee 密钥释放
 
-传统 Kubernetes 节点启动容器时，由宿主机 `containerd` 拉取镜像并解压成 OverlayFS 明文目录挂载给容器。在机密计算威胁模型下，只要镜像层在宿主机磁盘或内存里解压过哪怕一毫秒，失陷的宿主机 `root` 就能直接拷走专有推理代码与内置配置。CoCo 依托 Kata Containers v3 与 Trustee（Key Broker Service，KBS）[[21]](https://github.com/confidential-containers/trustee) 将整条镜像与机密交付链全部移入虚机加密内存：
+传统 Kubernetes 节点启动容器时，由宿主机 `containerd` 拉取镜像并解压成 OverlayFS 明文目录挂载给容器。在机密计算威胁模型下，只要镜像层在宿主机磁盘或内存里解压过哪怕一毫秒，失陷的宿主机 `root` 就能直接拷走专有推理代码与内置配置。CoCo 依托 Kata Containers v3 与 Trustee（Key Broker Service，KBS）[[22]](https://github.com/confidential-containers/trustee) 将整条镜像与机密交付链全部移入虚机加密内存：
 
 ![CoCo 把镜像解密与运维入口锁进虚机内部策略环](assets/18-confidential-computing-gpu/fig-08.svg)
 
@@ -230,7 +230,7 @@ nvidia-smi conf-compute -grs
 
 ### 4.2 封死 `kubectl exec` 与日志侧信道：`kata-agent` Rego 策略硬化
 
-若不封锁运维注入通道，攻击者攻陷工作节点后只需伪造 CRI `ExecProcessRequest` 发往 CVM 内 `kata-agent` 执行 `cat /run/confidential/model.key`，即可经 `vsock` 骗出明文。生产 CoCo Pod 须在构建期用 `genpolicy` 生成 `agent-policy.rego` [[22]](https://github.com/kata-containers/kata-containers/tree/main/src/agent/policy)，随 Init-Data 下发，其摘要写入 TDX `MR_CONFIG_ID` / SEV-SNP `HOSTDATA` 进入硬件证据，篡改策略即令证明拒签：
+若不封锁运维注入通道，攻击者攻陷工作节点后只需伪造 CRI `ExecProcessRequest` 发往 CVM 内 `kata-agent` 执行 `cat /run/confidential/model.key`，即可经 `vsock` 骗出明文。生产 CoCo Pod 须在构建期用 `genpolicy` 生成 `agent-policy.rego` [[23]](https://github.com/kata-containers/kata-containers/tree/main/src/agent/policy)，随 Init-Data 下发，其摘要写入 TDX `MR_CONFIG_ID` / SEV-SNP `HOSTDATA` 进入硬件证据，篡改策略即令证明拒签：
 
 ```rego
 # agent-policy.rego 核心硬化片段：封死宿主机交互式注入与标准输出偷窥
@@ -300,28 +300,51 @@ CreateContainerRequest if {
 ## 参考文献
 
 [1] Confidential Computing Consortium (CCC). *Confidential Computing: Hardware-Based Trusted Execution for Applications and Data* (2022) [https://confidentialcomputing.io/resources/white-papers-reports/](https://confidentialcomputing.io/resources/white-papers-reports/)
-[2] Costan, V., & Devadas, S. *Intel SGX Explained* (2016) [https://eprint.iacr.org/2016/086.pdf](https://eprint.iacr.org/2016/086.pdf)
-[3] Van Bulck, J., et al. *Foreshadow: Extracting the Keys to the Intel SGX Kingdom with Transient Out-of-Order Execution (USENIX Security)* (2018) [https://www.usenix.org/conference/usenixsecurity18/presentation/bulck](https://www.usenix.org/conference/usenixsecurity18/presentation/bulck)
-[4] AMD. *AMD SEV-SNP: Strengthening VM Isolation with Integrity Protection and More* (2020) [https://docs.amd.com/v/u/en-US/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more](https://docs.amd.com/v/u/en-US/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more)
-[5] Morbitzer, M., Huber, M., Horsch, J., & Wessel, S. *SEVered: Subverting AMD's Virtual Machine Encryption (EuroSec)* (2018) [https://dl.acm.org/doi/10.1145/3193111.3193112](https://dl.acm.org/doi/10.1145/3193111.3193112)
-[6] Intel Corporation. *Intel Trust Domain Extensions (Intel TDX) White Paper* (June 2025 revision) (2025) [https://cdrdv2-public.intel.com/856790/Intel%20Trust%20Domain%20Extensions%20Overview%20-%20June%202025.pdf](https://cdrdv2-public.intel.com/856790/Intel%20Trust%20Domain%20Extensions%20Overview%20-%20June%202025.pdf)
-[7] NIST. *SP 800-38E: Recommendation for Block Cipher Modes of Operation: The XTS-AES Mode for Confidentiality on Storage Devices* (2010) [https://doi.org/10.6028/NIST.SP.800-38E](https://doi.org/10.6028/NIST.SP.800-38E)
-[8] Linux kernel source. *arch/x86/mm/mem_encrypt.c: mem_encrypt_setup_arch()（SEV / TDX 虚机 SWIOTLB 大小调整）* [https://github.com/torvalds/linux/blob/master/arch/x86/mm/mem_encrypt.c](https://github.com/torvalds/linux/blob/master/arch/x86/mm/mem_encrypt.c)
-[9] Buhren, R., Jacob, H.-N., Krachenfels, T., & Seifert, J.-P. *One Glitch to Rule Them All: Fault Injection Attacks Against AMD's Secure Encrypted Virtualization (ACM CCS)* (2021) [https://dl.acm.org/doi/10.1145/3460120.3484779](https://dl.acm.org/doi/10.1145/3460120.3484779)
-[10] Trusted Computing Group (TCG). *TPM 2.0 Library* (2023) [https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification](https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification)
-[11] IETF. *RFC 9334: Remote ATtestation procedureS (RATS) Architecture* (2023) [https://datatracker.ietf.org/doc/html/rfc9334](https://datatracker.ietf.org/doc/html/rfc9334)
-[12] Intel Corporation. *Intel TDX Enabling Guide & DCAP Quote Verification Architecture* (2024) [https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html](https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html)
+
+[2] Linux kernel source. *arch/x86/mm/mem_encrypt.c: mem_encrypt_setup_arch()（SEV / TDX 虚机 SWIOTLB 大小调整）* [https://github.com/torvalds/linux/blob/master/arch/x86/mm/mem_encrypt.c](https://github.com/torvalds/linux/blob/master/arch/x86/mm/mem_encrypt.c)
+
+[3] Costan, V., & Devadas, S. *Intel SGX Explained* (2016) [https://eprint.iacr.org/2016/086.pdf](https://eprint.iacr.org/2016/086.pdf)
+
+[4] Van Bulck, J., et al. *Foreshadow: Extracting the Keys to the Intel SGX Kingdom with Transient Out-of-Order Execution (USENIX Security)* (2018) [https://www.usenix.org/conference/usenixsecurity18/presentation/bulck](https://www.usenix.org/conference/usenixsecurity18/presentation/bulck)
+
+[5] NIST. *SP 800-38E: Recommendation for Block Cipher Modes of Operation: The XTS-AES Mode for Confidentiality on Storage Devices* (2010) [https://doi.org/10.6028/NIST.SP.800-38E](https://doi.org/10.6028/NIST.SP.800-38E)
+
+[6] Morbitzer, M., Huber, M., Horsch, J., & Wessel, S. *SEVered: Subverting AMD's Virtual Machine Encryption (EuroSec)* (2018) [https://dl.acm.org/doi/10.1145/3193111.3193112](https://dl.acm.org/doi/10.1145/3193111.3193112)
+
+[7] Li, M., Zhang, Y., Wang, H., Li, K., & Cheng, Y. *Cipherleaks: Breaking Constant-time Cryptography on AMD SEV via the Ciphertext Side Channel (USENIX Security, CVE-2020-12966)* (2021) [https://www.usenix.org/conference/usenixsecurity21/presentation/li-mengyuan](https://www.usenix.org/conference/usenixsecurity21/presentation/li-mengyuan)
+
+[8] Buhren, R., Jacob, H.-N., Krachenfels, T., & Seifert, J.-P. *One Glitch to Rule Them All: Fault Injection Attacks Against AMD's Secure Encrypted Virtualization (ACM CCS)* (2021) [https://dl.acm.org/doi/10.1145/3460120.3484779](https://dl.acm.org/doi/10.1145/3460120.3484779)
+
+[9] AMD. *AMD SEV-SNP: Strengthening VM Isolation with Integrity Protection and More* (2020) [https://docs.amd.com/v/u/en-US/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more](https://docs.amd.com/v/u/en-US/SEV-SNP-strengthening-vm-isolation-with-integrity-protection-and-more)
+
+[10] Intel Corporation. *Intel Trust Domain Extensions (Intel TDX) White Paper* (June 2025 revision) (2025) [https://cdrdv2-public.intel.com/856790/Intel%20Trust%20Domain%20Extensions%20Overview%20-%20June%202025.pdf](https://cdrdv2-public.intel.com/856790/Intel%20Trust%20Domain%20Extensions%20Overview%20-%20June%202025.pdf)
+
+[11] Trusted Computing Group (TCG). *TPM 2.0 Library* (2023) [https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification](https://www.trustedcomputinggroup.org/resources/documents/tpm-library-specification)
+
+[12] IETF. *RFC 9334: Remote ATtestation procedureS (RATS) Architecture* (2023) [https://datatracker.ietf.org/doc/html/rfc9334](https://datatracker.ietf.org/doc/html/rfc9334)
+
 [13] AMD. *SEV Secure Nested Paging Firmware ABI Specification & KDS Attestation* (2024) [https://www.amd.com/en/developer/sev.html](https://www.amd.com/en/developer/sev.html)
-[14] NVIDIA Corporation (Rob Nertney). *Confidential Compute on NVIDIA Hopper H100* (Whitepaper WP-11459-001) (2023) [https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)
-[15] DMTF. *DSP0274: Security Protocol and Data Model (SPDM) Specification v1.2/v1.3* (2023) [https://www.dmtf.org/standards/spdm](https://www.dmtf.org/standards/spdm)
-[16] PCI-SIG. *PCI Express Integrity and Data Encryption (IDE) & TEE Device Interface Security Protocol (TDISP)* (2022) [https://pcisig.com/specifications](https://pcisig.com/specifications)
-[17] NVIDIA Corporation. *NVIDIA Blackwell Architecture* (2024) [https://www.nvidia.com/en-us/data-center/technologies/blackwell-architecture/](https://www.nvidia.com/en-us/data-center/technologies/blackwell-architecture/)
-[18] NVIDIA Developer Documentation. *NVIDIA Confidential Computing Deployment Guide & nvtrust SDK* (2024) [https://docs.nvidia.com/confidential-computing/index.html](https://docs.nvidia.com/confidential-computing/index.html)
-[19] Zhu, J., Yin, H., Deng, P., Almeida, A., & Zhou, S. *Confidential Computing on NVIDIA Hopper GPUs: A Performance Benchmark Study* (arXiv:2409.03992, 2024) [https://arxiv.org/abs/2409.03992](https://arxiv.org/abs/2409.03992)
-[20] CNCF Confidential Containers. *Confidential Containers (CoCo) Architecture & Guest Image Pull* (2024) [https://confidentialcontainers.org/docs/architecture/](https://confidentialcontainers.org/docs/architecture/)
-[21] CNCF Trustee Project. *Trustee: Key Broker Service (KBS) & Attestation Service Architecture* (2024) [https://github.com/confidential-containers/trustee](https://github.com/confidential-containers/trustee)
-[22] Kata Containers Community. *Kata Containers 3.x Agent Policy (Rego) & Confidential Guest Hardening* (2024) [https://github.com/kata-containers/kata-containers/tree/main/src/agent/policy](https://github.com/kata-containers/kata-containers/tree/main/src/agent/policy)
-[23] Li, M., Zhang, Y., Wang, H., Li, K., & Cheng, Y. *Cipherleaks: Breaking Constant-time Cryptography on AMD SEV via the Ciphertext Side Channel (USENIX Security, CVE-2020-12966)* (2021) [https://www.usenix.org/conference/usenixsecurity21/presentation/li-mengyuan](https://www.usenix.org/conference/usenixsecurity21/presentation/li-mengyuan)
+
+[14] Intel Corporation. *Intel TDX Enabling Guide & DCAP Quote Verification Architecture* (2024) [https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html](https://www.intel.com/content/www/us/en/developer/tools/trust-domain-extensions/documentation.html)
+
+[15] NVIDIA Corporation (Rob Nertney). *Confidential Compute on NVIDIA Hopper H100* (Whitepaper WP-11459-001) (2023) [https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf](https://images.nvidia.com/aem-dam/en-zz/Solutions/data-center/HCC-Whitepaper-v1.0.pdf)
+
+[16] DMTF. *DSP0274: Security Protocol and Data Model (SPDM) Specification v1.2/v1.3* (2023) [https://www.dmtf.org/standards/spdm](https://www.dmtf.org/standards/spdm)
+
+[17] NVIDIA Developer Documentation. *NVIDIA Confidential Computing Deployment Guide & nvtrust SDK* (2024) [https://docs.nvidia.com/confidential-computing/index.html](https://docs.nvidia.com/confidential-computing/index.html)
+
+[18] PCI-SIG. *PCI Express Integrity and Data Encryption (IDE) & TEE Device Interface Security Protocol (TDISP)* (2022) [https://pcisig.com/specifications](https://pcisig.com/specifications)
+
+[19] NVIDIA Corporation. *NVIDIA Blackwell Architecture* (2024) [https://www.nvidia.com/en-us/data-center/technologies/blackwell-architecture/](https://www.nvidia.com/en-us/data-center/technologies/blackwell-architecture/)
+
+[20] Zhu, J., Yin, H., Deng, P., Almeida, A., & Zhou, S. *Confidential Computing on NVIDIA Hopper GPUs: A Performance Benchmark Study* (arXiv:2409.03992, 2024) [https://arxiv.org/abs/2409.03992](https://arxiv.org/abs/2409.03992)
+
+[21] CNCF Confidential Containers. *Confidential Containers (CoCo) Architecture & Guest Image Pull* (2024) [https://confidentialcontainers.org/docs/architecture/](https://confidentialcontainers.org/docs/architecture/)
+
+[22] CNCF Trustee Project. *Trustee: Key Broker Service (KBS) & Attestation Service Architecture* (2024) [https://github.com/confidential-containers/trustee](https://github.com/confidential-containers/trustee)
+
+[23] Kata Containers Community. *Kata Containers 3.x Agent Policy (Rego) & Confidential Guest Hardening* (2024) [https://github.com/kata-containers/kata-containers/tree/main/src/agent/policy](https://github.com/kata-containers/kata-containers/tree/main/src/agent/policy)
+
 [24] Linux Kernel Documentation. *Documentation for Kdump - The kexec-based Crash Dumping Solution* [https://docs.kernel.org/admin-guide/kdump/kdump.html](https://docs.kernel.org/admin-guide/kdump/kdump.html)
 
 ---
