@@ -8,26 +8,26 @@
 
 身份认证系统的线上事故极少源于椭圆曲线签名被数学攻破，高发失守点集中在边界混用、状态悖论、缓存击穿与人机交互四个工程断层：
 
-1. **OAuth 2.1 管授权委托，OIDC 管身份断言，两类令牌不应混用**：OAuth 2.1 废除隐式流与明文密码流（ROPC），全量启用 PKCE `S256`（`256-bit` 随机 `code_verifier`）[[1]](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1) [[3]](https://datatracker.ietf.org/doc/html/rfc7636)。`id_token` 受众（`aud`）为客户端 `client_id`；资源服务 API 只能接受符合 RFC 9068（`typ: at+jwt`）且 `aud` 精确命中自身服务 URI 的 `access_token` [[4]](https://openid.net/specs/openid-connect-core-1_0.html) [[5]](https://datatracker.ietf.org/doc/html/rfc9068)。
-2. **无状态 JWT 用可控暴露窗口换取控制面百倍降载**：按 `tools/arith.py jwt_window` 复算，在 300,000 活跃用户、150,000 QPS 流量与 200 个验签节点下，300 s（5 min）TTL 将平均失控暴露压至 150.0 s，同时把 IdP 负载压到 1000.33 QPS（较逐请求 Introspection 降载 150.0x）。配合有状态 Refresh Token 单次轮换与 `family_id` 追踪，旧令牌重放 1 次 即整族吊销 [[6]](https://datatracker.ietf.org/doc/html/rfc9700) [[10]](https://datatracker.ietf.org/doc/html/rfc8725)。
-3. **「遇未知 `kid` 即回源拉 JWKS」是控制面放大器**：无保护回源会让 5,000 QPS 随机 `kid` 请求直接冲击 IdP。生产验签器需组合同进程 `Singleflight`、未知 `kid` 冷却窗（单机 `≤ 1 次 / 60 s`，将 200 节点集群回源峰值锁在 3.33 QPS）与 `stale-if-error`（24 h）备用保障 [[9]](https://datatracker.ietf.org/doc/html/rfc7517) [[16]](https://datatracker.ietf.org/doc/html/rfc5861)。
-4. **短信、TOTP 与普通 Push 防不住实时反向代理钓鱼，特权身份应采用源绑定 FIDO2**：AiTM 代理可在 < 200 ms 内透传口令与 30 s 窗口的 `6 位`动态码并截留会话 Cookie。WebAuthn / FIDO2 由浏览器内核将真实 `origin` 签入 `clientDataJSON` 并经硬件私钥做 `ES256` 签名，从协议层阻断跨域中继 [[17]](https://www.w3.org/TR/webauthn-3/) [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html)。
+1. **OAuth 2.1 管授权委托，OIDC 管身份断言，两类令牌不应混用**：OAuth 2.1 废除隐式流与明文密码流（ROPC），全量启用 PKCE `S256`（`256-bit` 随机 `code_verifier`）[[1]](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1) [[2]](https://datatracker.ietf.org/doc/html/rfc7636)。`id_token` 受众（`aud`）为客户端 `client_id`；资源服务 API 只能接受符合 RFC 9068（`typ: at+jwt`）且 `aud` 精确命中自身服务 URI 的 `access_token` [[3]](https://openid.net/specs/openid-connect-core-1_0.html) [[4]](https://datatracker.ietf.org/doc/html/rfc9068)。
+2. **无状态 JWT 用可控暴露窗口换取控制面百倍降载**：按 `tools/arith.py jwt_window` 复算，在 300,000 活跃用户、150,000 QPS 流量与 200 个验签节点下，300 s（5 min）TTL 将平均失控暴露压至 150.0 s，同时把 IdP 负载压到 1000.33 QPS（较逐请求 Introspection 降载 150.0x）。配合有状态 Refresh Token 单次轮换与 `family_id` 追踪，旧令牌重放 1 次 即整族吊销 [[5]](https://datatracker.ietf.org/doc/html/rfc9700) [[6]](https://datatracker.ietf.org/doc/html/rfc8725)。
+3. **「遇未知 `kid` 即回源拉 JWKS」是控制面放大器**：无保护回源会让 5,000 QPS 随机 `kid` 请求直接冲击 IdP。生产验签器需组合同进程 `Singleflight`、未知 `kid` 冷却窗（单机 `≤ 1 次 / 60 s`，将 200 节点集群回源峰值锁在 3.33 QPS）与 `stale-if-error`（24 h）备用保障 [[7]](https://datatracker.ietf.org/doc/html/rfc7517) [[8]](https://datatracker.ietf.org/doc/html/rfc5861)。
+4. **短信、TOTP 与普通 Push 防不住实时反向代理钓鱼，特权身份应采用源绑定 FIDO2**：AiTM 代理可在 < 200 ms 内透传口令与 30 s 窗口的 `6 位`动态码并截留会话 Cookie。WebAuthn / FIDO2 由浏览器内核将真实 `origin` 签入 `clientDataJSON` 并经硬件私钥做 `ES256` 签名，从协议层阻断跨域中继 [[9]](https://www.w3.org/TR/webauthn-3/) [[10]](https://pages.nist.gov/800-63-4/sp800-63b.html)。
 
 ---
 
 ## 第 1 章 · OAuth 2.1 与 OIDC 协议边界：PKCE 强制化与受众混淆漏洞
 
-把 OAuth 2.0 当作身份认证协议直接上线，是企业单点登录（SSO）中常见的越权根源。RFC 6749 定义的 OAuth 2.0 本质是授权委托框架：它只回答资源拥有者允许客户端代为访问哪些 API 范围（`scope`），未标准化当前登录用户身份，也未规定 `access_token` 的内部编码格式 [[2]](https://datatracker.ietf.org/doc/html/rfc6749)。直到 2014 年 OpenID Connect（OIDC）Core 1.0 在 OAuth 2.0 之上增补了结构化身份断言 `id_token`、用户信息端点 `/userinfo` 与标准声明集（`iss`、`sub`、`aud`、`iat`、`exp`、`nonce`），现代联邦认证才补齐拼图 [[4]](https://openid.net/specs/openid-connect-core-1_0.html)。
+把 OAuth 2.0 当作身份认证协议直接上线，是企业单点登录（SSO）中常见的越权根源。RFC 6749 定义的 OAuth 2.0 本质是授权委托框架：它只回答资源拥有者允许客户端代为访问哪些 API 范围（`scope`），未标准化当前登录用户身份，也未规定 `access_token` 的内部编码格式 [[11]](https://datatracker.ietf.org/doc/html/rfc6749)。直到 2014 年 OpenID Connect（OIDC）Core 1.0 在 OAuth 2.0 之上增补了结构化身份断言 `id_token`、用户信息端点 `/userinfo` 与标准声明集（`iss`、`sub`、`aud`、`iat`、`exp`、`nonce`），现代联邦认证才补齐拼图 [[3]](https://openid.net/specs/openid-connect-core-1_0.html)。
 
 ### 1.1 OAuth 2.1 砍掉了什么，为什么 PKCE S256 必须全量强制
 
 早期单页应用（SPA）广泛采用 OAuth 2.0 隐式流（`response_type=token`），通过 HTTP 302 重定向将 `access_token` 拼在回调 URL `#fragment` 中返回前端。这条路径存在三大硬伤：裸令牌暴露在浏览器历史记录与全局脚本上下文，任意 DOM XSS 即可窃取；返回路径缺乏客户端鉴别，易遭令牌注入；且无法安全下发 `refresh_token`。
 
-IETF OAuth 2.1 整合 RFC 7636（PKCE）与 RFC 9700，做了三刀裁剪 [[1]](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1) [[6]](https://datatracker.ietf.org/doc/html/rfc9700)：
+IETF OAuth 2.1 整合 RFC 7636（PKCE）与 RFC 9700，做了三刀裁剪 [[1]](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1) [[5]](https://datatracker.ietf.org/doc/html/rfc9700)：
 
 - **废除隐式流与密码流（ROPC）**：严禁客户端接触明文口令，严禁在重定向参数中返回 `access_token`。
 - **回调 `redirect_uri` 字节级精确匹配**：取缔通配符与前缀匹配，阻断同域开放重定向窃取授权码 `code`。
-- **客户端默认强制 PKCE、明确禁用 `plain`**：既防移动端自定义 URI Scheme 劫持，也阻断服务端客户端的跨站授权码注入；唯一例外是机密客户端且授权服务器有把握其正确实现 OIDC `nonce`，此时仍推荐使用 PKCE [[3]](https://datatracker.ietf.org/doc/html/rfc7636) [[6]](https://datatracker.ietf.org/doc/html/rfc9700)。
+- **客户端默认强制 PKCE、明确禁用 `plain`**：既防移动端自定义 URI Scheme 劫持，也阻断服务端客户端的跨站授权码注入；唯一例外是机密客户端且授权服务器有把握其正确实现 OIDC `nonce`，此时仍推荐使用 PKCE [[2]](https://datatracker.ietf.org/doc/html/rfc7636) [[5]](https://datatracker.ietf.org/doc/html/rfc9700)。
 
 客户端发起登录前先从 CSPRNG（见 [SEC-01](./01-crypto-primitives-pitfalls.md)）抽取 `32 B`（`256-bit` 熵）随机字节，经 Base64url 无填充编码为 43 字符 `code_verifier`，再单向计算摘要：
 
@@ -35,7 +35,7 @@ $$
 \text{code\_challenge} = \text{BASE64URL\_NOPAD}\bigl(\text{SHA-256}(\text{ASCII}(\text{code\_verifier}))\bigr)
 $$
 
-首跳 `/authorize` 仅传公开的 `code_challenge` 与 `S256`（禁用 `plain`）。IdP 认证通过后签发严格单次有效、TTL 60 s 的 `code` 并绑定该摘要；即便 `code` 在回调链路被截获，攻击者因无法逆推 `SHA-256` 还原 `code_verifier`，在 `/token` 兑换时必被拒止 [[3]](https://datatracker.ietf.org/doc/html/rfc7636)。
+首跳 `/authorize` 仅传公开的 `code_challenge` 与 `S256`（禁用 `plain`）。IdP 认证通过后签发严格单次有效、TTL 60 s 的 `code` 并绑定该摘要；即便 `code` 在回调链路被截获，攻击者因无法逆推 `SHA-256` 还原 `code_verifier`，在 `/token` 兑换时必被拒止 [[2]](https://datatracker.ietf.org/doc/html/rfc7636)。
 
 ![PKCE S256 与受众隔离阻断授权码截获和令牌混用](assets/06-authn-oidc-token/fig-01.svg)
 
@@ -76,11 +76,11 @@ curl -fsS -X POST "https://idp.example.com/oauth2/token" \
 }
 ```
 
-若 `deploy-api` 只检查签名合法与未过期，攻陷 `lunch-app` 的攻击者即可拿这枚受众为 `lunch-app` 的 `id_token` 冒充员工 `u-894102` 操作生产发布，即受众混淆（Confused Deputy）漏洞 [[5]](https://datatracker.ietf.org/doc/html/rfc9068) [[6]](https://datatracker.ietf.org/doc/html/rfc9700)。防护需落实三道隔离，前两道出自 RFC 9068 [[5]](https://datatracker.ietf.org/doc/html/rfc9068)，第三道是 OAuth 2.1 草案 §9.1 推荐的 BFF 模式 [[1]](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1)：
+若 `deploy-api` 只检查签名合法与未过期，攻陷 `lunch-app` 的攻击者即可拿这枚受众为 `lunch-app` 的 `id_token` 冒充员工 `u-894102` 操作生产发布，即受众混淆（Confused Deputy）漏洞 [[4]](https://datatracker.ietf.org/doc/html/rfc9068) [[5]](https://datatracker.ietf.org/doc/html/rfc9700)。防护需落实三道隔离，前两道出自 RFC 9068 [[4]](https://datatracker.ietf.org/doc/html/rfc9068)，第三道是 OAuth 2.1 草案 §9.1 推荐的 BFF 模式 [[1]](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1)：
 
 1. **显式类型化（Explicit Typing）**：JWT `access_token` Header 强制写 `"typ": "at+jwt"`（`id_token` 保持 `"typ": "JWT"`），资源服务在验签前断言 `typ == "at+jwt"`，失配直返 HTTP 401。
 2. **受众 `aud` 精确命中服务 URI**：通过 `resource=https://deploy-api.example.com` 签发专属令牌，资源服务拒收 `aud` 为 `client_id` 的令牌。
-3. **BFF 收敛浏览器落盘面**：高敏控制台由服务端 BFF 托管三枚令牌，向浏览器仅下发 `HttpOnly; Secure; SameSite=Strict`、带 `__Host-Http-` 前缀的会话 Cookie，消除 `localStorage` 被 XSS 窃取面 [[25]](https://datatracker.ietf.org/doc/html/rfc10017)。
+3. **BFF 收敛浏览器落盘面**：高敏控制台由服务端 BFF 托管三枚令牌，向浏览器仅下发 `HttpOnly; Secure; SameSite=Strict`、带 `__Host-Http-` 前缀的会话 Cookie，消除 `localStorage` 被 XSS 窃取面 [[12]](https://datatracker.ietf.org/doc/html/rfc10017)。
 
 ![三类令牌在受众声明与生命周期上严禁跨职责混用](assets/06-authn-oidc-token/fig-02.svg)
 
@@ -88,7 +88,7 @@ curl -fsS -X POST "https://idp.example.com/oauth2/token" \
 
 ## 第 2 章 · JWT 无状态吊销悖论：生命周期算术、刷新族轮换与验签高危漏洞
 
-JWT（RFC 7519）取代集中式 Session 靠的是本地非对称验签零网络往返：IdP 私钥签发，下游 200 个网关实例各自内存验签，单次仅耗微秒级 CPU [[7]](https://datatracker.ietf.org/doc/html/rfc7519)。但无状态设计同时带来吊销悖论：已签出的 JWT 在自然过期前无法单点撤回。若改回逐请求调 RFC 7662 `/introspect` 同步查库 [[11]](https://datatracker.ietf.org/doc/html/rfc7662)，全站流量又会 `1:1` 压向控制面；若把 TTL 放宽到 24 h 或 7 d，失窃令牌将长期失控。
+JWT（RFC 7519）取代集中式 Session 靠的是本地非对称验签零网络往返：IdP 私钥签发，下游 200 个网关实例各自内存验签，单次仅耗微秒级 CPU [[13]](https://datatracker.ietf.org/doc/html/rfc7519)。但无状态设计同时带来吊销悖论：已签出的 JWT 在自然过期前无法单点撤回。若改回逐请求调 RFC 7662 `/introspect` 同步查库 [[14]](https://datatracker.ietf.org/doc/html/rfc7662)，全站流量又会 `1:1` 压向控制面；若把 TTL 放宽到 24 h 或 7 d，失窃令牌将长期失控。
 
 ### 2.1 无状态吊销悖论与 `jwt_window` 定量权衡模型
 
@@ -118,22 +118,22 @@ TTL=3600s -> mean exposure 1800.0 s, IdP 83.67 QPS (1792.8x vs introspection)
 - $`T_{\text{jwt}} = 60\text{ s}`$ 时平均暴露虽压至 30.0 s，但 300,000 在线客户端高频刷新将 IdP 推至 5000.33 QPS（降载仅 30.0x），弱网下极易抖动重登。$`T_{\text{jwt}} = 3600\text{ s}`$（1 h）时 IdP 虽降至 83.67 QPS（降载 1792.8x），但平均暴露达 1800.0 s，入侵止血过慢。
 - **工程甜点区落在 300 s～900 s（5–15 min）**：取 $`T_{\text{jwt}} = 300\text{ s}`$ 时，平均失控暴露仅 150.0 s，IdP 控制面稳定在 1000.33 QPS（刷新 1000.00 QPS 加 JWKS 轮询 0.33 QPS），相对逐请求 Introspection 降载 150.0x（150 倍）。放宽至 900 s 时平均暴露 450.0 s，IdP 降至 333.67 QPS（降载 449.6x）。高危写操作（删集群、导密钥）再叠加实时 WebAuthn 二次确认（Step-up Auth）。
 
-若业务连 150.0 s Bearer 窃取窗口都不容忍，需启用发送者约束令牌。东西向微服务用 RFC 8705 mTLS 证书绑定，校验 `cnf.x5t#S256`（见 [SEC-02](./02-tls-mtls-handshake.md) 与 [SEC-07](./07-spiffe-zero-trust.md)）[[14]](https://datatracker.ietf.org/doc/html/rfc8705)。前端与移动端用 RFC 9449 DPoP，以不可导出私钥对每次请求的 `htm`/`htu` 实时签名，使裸令牌脱离原设备私钥无法重放 [[13]](https://datatracker.ietf.org/doc/html/rfc9449)。
+若业务连 150.0 s Bearer 窃取窗口都不容忍，需启用发送者约束令牌。东西向微服务用 RFC 8705 mTLS 证书绑定，校验 `cnf.x5t#S256`（见 [SEC-02](./02-tls-mtls-handshake.md) 与 [SEC-07](./07-spiffe-zero-trust.md)）[[15]](https://datatracker.ietf.org/doc/html/rfc8705)。前端与移动端用 RFC 9449 DPoP，以不可导出私钥对每次请求的 `htm`/`htu` 实时签名，使裸令牌脱离原设备私钥无法重放 [[16]](https://datatracker.ietf.org/doc/html/rfc9449)。
 
 ### 2.2 Refresh Token 单次轮换与 `family_id` 重用检测熔断
 
-`access_token` 压到 300 s 后，存活 8–24 h 或 7–30 d 的 `refresh_token` 成为主攻目标。RFC 9700 要求公共客户端的刷新令牌要么做发送者约束、要么单次轮换并检测重用 [[6]](https://datatracker.ietf.org/doc/html/rfc9700) [[12]](https://datatracker.ietf.org/doc/html/rfc7009)：
+`access_token` 压到 300 s 后，存活 8–24 h 或 7–30 d 的 `refresh_token` 成为主攻目标。RFC 9700 要求公共客户端的刷新令牌要么做发送者约束、要么单次轮换并检测重用 [[5]](https://datatracker.ietf.org/doc/html/rfc9700) [[17]](https://datatracker.ietf.org/doc/html/rfc7009)：
 
 1. **谱系建族与单向滚动**：首次登录建族 `family_id = fam_91a0` 并签发 `active` 态 $`RT_1`$。300 s 后续期时，IdP 用原子条件更新（`WHERE token_hash=H(RT_1) AND status='active'`）将 $`RT_1`$ 标为 `used` 并签发同族 $`RT_2`$。
-2. **重放 1 次 整族吊销**：若 $`RT_1`$ 被窃，无论合法端先刷走 $`RT_2`$ 后攻击者提交旧 $`RT_1`$，还是攻击者抢刷 $`RT_2`$ 后合法端定时提交旧 $`RT_1`$，IdP 都会捕获到 `used` 态历史令牌被第 1 次 重复提交。此时不能仅拒单次请求，必须立即执行 `UPDATE refresh_tokens SET status='revoked' WHERE family_id='fam_91a0'`，将该族全部后代令牌（含攻击者手中的 $`RT_2`$）整族吊销并告警 SOC [[6]](https://datatracker.ietf.org/doc/html/rfc9700)。对弱网 TCP 断连重传，仅容许同源 IP 加同 TLS 指纹在 ≤ 3 s 且后代令牌未消费时的幂等重放。
+2. **重放 1 次 整族吊销**：若 $`RT_1`$ 被窃，无论合法端先刷走 $`RT_2`$ 后攻击者提交旧 $`RT_1`$，还是攻击者抢刷 $`RT_2`$ 后合法端定时提交旧 $`RT_1`$，IdP 都会捕获到 `used` 态历史令牌被第 1 次 重复提交。此时不能仅拒单次请求，必须立即执行 `UPDATE refresh_tokens SET status='revoked' WHERE family_id='fam_91a0'`，将该族全部后代令牌（含攻击者手中的 $`RT_2`$）整族吊销并告警 SOC [[5]](https://datatracker.ietf.org/doc/html/rfc9700)。对弱网 TCP 断连重传，仅容许同源 IP 加同 TLS 指纹在 ≤ 3 s 且后代令牌未消费时的幂等重放。
 
 ### 2.3 JWS 验签器的三大经典漏洞与硬防御代码
 
-即便生命周期设计合理，验签库配置失当仍会让攻击者离线伪造管理员令牌。RFC 8725 与 Tim McLean 的经典披露指出了三类高危缺陷 [[8]](https://datatracker.ietf.org/doc/html/rfc7515) [[10]](https://datatracker.ietf.org/doc/html/rfc8725) [[15]](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/)：
+即便生命周期设计合理，验签库配置失当仍会让攻击者离线伪造管理员令牌。RFC 8725 与 Tim McLean 的经典披露指出了三类高危缺陷 [[18]](https://datatracker.ietf.org/doc/html/rfc7515) [[6]](https://datatracker.ietf.org/doc/html/rfc8725) [[19]](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/)：
 
-1. **`alg: "none"` 空签名绕过**：旧解析器轻信不可信请求头 `header.alg`。攻击者改写 `{"alg":"none","typ":"at+jwt"}` 并截空第三段签名，未锁算法白名单的服务端便直接放行管理员载荷 [[15]](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/)。
-2. **`RS256` → `HS256` 算法混淆（Key Confusion）**：服务端原用私钥签 `RS256`、用公开 PEM 公钥 `PUBKEY_PEM` 验签。若未锁定非对称算法，攻击者下载公开 `PUBKEY_PEM`，将 Header 改为对称 `"alg": "HS256"` 并拿公钥字节充当 HMAC 密钥伪签令牌，服务端误把公钥喂给 HMAC 校验而放行 [[10]](https://datatracker.ietf.org/doc/html/rfc8725) [[15]](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/)。
-3. **动态头部 `jku`/`x5u` SSRF 与 `jwk` 自签注入**：若验签器按令牌自报的 `jku`/`x5u` URL 拉取公钥或信任内嵌 `jwk`，攻击者既能用自控私钥自签令牌，又能指向 `http://169.254.169.254/latest/meta-data/` 发起云元数据 SSRF（详见 [SEC-14](./14-k8s-controlplane-security.md)）[[8]](https://datatracker.ietf.org/doc/html/rfc7515) [[10]](https://datatracker.ietf.org/doc/html/rfc8725)。
+1. **`alg: "none"` 空签名绕过**：旧解析器轻信不可信请求头 `header.alg`。攻击者改写 `{"alg":"none","typ":"at+jwt"}` 并截空第三段签名，未锁算法白名单的服务端便直接放行管理员载荷 [[19]](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/)。
+2. **`RS256` → `HS256` 算法混淆（Key Confusion）**：服务端原用私钥签 `RS256`、用公开 PEM 公钥 `PUBKEY_PEM` 验签。若未锁定非对称算法，攻击者下载公开 `PUBKEY_PEM`，将 Header 改为对称 `"alg": "HS256"` 并拿公钥字节充当 HMAC 密钥伪签令牌，服务端误把公钥喂给 HMAC 校验而放行 [[6]](https://datatracker.ietf.org/doc/html/rfc8725) [[19]](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/)。
+3. **动态头部 `jku`/`x5u` SSRF 与 `jwk` 自签注入**：若验签器按令牌自报的 `jku`/`x5u` URL 拉取公钥或信任内嵌 `jwk`，攻击者既能用自控私钥自签令牌，又能指向 `http://169.254.169.254/latest/meta-data/` 发起云元数据 SSRF（详见 [SEC-14](./14-k8s-controlplane-security.md)）[[18]](https://datatracker.ietf.org/doc/html/rfc7515) [[6]](https://datatracker.ietf.org/doc/html/rfc8725)。
 
 ![算法白名单与令牌族追踪封死伪造验签和刷新重放](assets/06-authn-oidc-token/fig-04.svg)
 
@@ -190,7 +190,7 @@ def verify_access_token(raw_token: str, trusted_key_store) -> dict:
 
 ## 第 3 章 · JWKS 缓存击穿与未知 `kid` 放大雪崩：三级防穿透状态机与无损轮换
 
-从单点登录故障复盘来看，无状态 JWT 架构最隐蔽的控制面单点藏在公钥分发接口 `/.well-known/jwks.json`（JSON Web Key Set，RFC 7517）上 [[9]](https://datatracker.ietf.org/doc/html/rfc7517)。下游 200 个验签网关各自把 JWKS 公钥集缓存在进程内存里（常规缓存 TTL 600 s），正常情况下 150,000 QPS 已知 `kid` 的业务请求在本地内存命中耗时 `< 50 μs`，全集群对 IdP JWKS 端点的稳态请求率仅为 $`200 / 600 = 0.33\text{ QPS}`$。一旦叠加不当的未知 `kid` 回源逻辑或错误顺序的密钥轮换操作，这套静态公钥缓存会在数秒内演变为压垮认证控制面的雪崩风暴。
+从单点登录故障复盘来看，无状态 JWT 架构最隐蔽的控制面单点藏在公钥分发接口 `/.well-known/jwks.json`（JSON Web Key Set，RFC 7517）上 [[7]](https://datatracker.ietf.org/doc/html/rfc7517)。下游 200 个验签网关各自把 JWKS 公钥集缓存在进程内存里（常规缓存 TTL 600 s），正常情况下 150,000 QPS 已知 `kid` 的业务请求在本地内存命中耗时 `< 50 μs`，全集群对 IdP JWKS 端点的稳态请求率仅为 $`200 / 600 = 0.33\text{ QPS}`$。一旦叠加不当的未知 `kid` 回源逻辑或错误顺序的密钥轮换操作，这套静态公钥缓存会在数秒内演变为压垮认证控制面的雪崩风暴。
 
 ### 3.1 未知 `kid` 缓存击穿攻击（Unknown-`kid` DDoS）的放大机理
 
@@ -211,7 +211,7 @@ $$
 Q_{\text{jwks,max}} = \frac{N_{\text{ver}}}{T_{\text{cooldown}}} = \frac{200}{60\text{ s}} \approx 3.33\text{ QPS}
 $$
 
-- **第三级：`stale-if-error` 宽限备用保障（RFC 5861）+ 刷新抖动** [[16]](https://datatracker.ietf.org/doc/html/rfc5861)。600 s TTL 叠加 `±10%` 随机抖动打散同步波峰。若 IdP 短暂升级或报 `5xx`，验签器保留内存存量公钥进入 24 h 宽限期，保障数据面 150,000 QPS 不断流（与 [SEC-03](./03-pki-ca-revocation.md) OCSP Stapling 容灾一致）。同时在 IdP 前置 CDN 配置 `Cache-Control: public, max-age=300, stale-while-revalidate=60, stale-if-error=86400` [[16]](https://datatracker.ietf.org/doc/html/rfc5861)。
+- **第三级：`stale-if-error` 宽限备用保障（RFC 5861）+ 刷新抖动** [[8]](https://datatracker.ietf.org/doc/html/rfc5861)。600 s TTL 叠加 `±10%` 随机抖动打散同步波峰。若 IdP 短暂升级或报 `5xx`，验签器保留内存存量公钥进入 24 h 宽限期，保障数据面 150,000 QPS 不断流（与 [SEC-03](./03-pki-ca-revocation.md) OCSP Stapling 容灾一致）。同时在 IdP 前置 CDN 配置 `Cache-Control: public, max-age=300, stale-while-revalidate=60, stale-if-error=86400` [[8]](https://datatracker.ietf.org/doc/html/rfc5861)。
 
 ![请求合并与未知 kid 冷却把 IdP 峰值锁在 3.33 QPS](assets/06-authn-oidc-token/fig-05.svg)
 
@@ -298,7 +298,7 @@ class ResilientJWKSStore:
 
 ### 3.3 零断流非对称签名密钥轮换的五步时序
 
-引入 60 s 冷却窗与 600 s 缓存后，若轮换密钥时同秒生成 `k2`、立即切主签并删掉旧钥 `k1`，处于冷却态的节点在 60 s 内无法拉取 `k2` 会误判新令牌 401，存量 300 s `k1` 令牌也会集体失效。无损轮换按五步执行；OIDC Core §10.1.1 要求先将新钥加入 JWK Set 并在一段合理时间内保留退役旧钥，24 h 预发布与双倍周期是本文工程取值 [[4]](https://openid.net/specs/openid-connect-core-1_0.html)：
+引入 60 s 冷却窗与 600 s 缓存后，若轮换密钥时同秒生成 `k2`、立即切主签并删掉旧钥 `k1`，处于冷却态的节点在 60 s 内无法拉取 `k2` 会误判新令牌 401，存量 300 s `k1` 令牌也会集体失效。无损轮换按五步执行；OIDC Core §10.1.1 要求先将新钥加入 JWK Set 并在一段合理时间内保留退役旧钥，24 h 预发布与双倍周期是本文工程取值 [[3]](https://openid.net/specs/openid-connect-core-1_0.html)：
 
 1. **预生成被动密钥对**：在 HSM/KMS 内产出 `kid = k2`（如 `ES256`），主签名仍保持 `k1`。
 2. **提前 24 h 发布新公钥**：JWKS 同时暴露 `[k1, k2]`，线上签发仍 100% 用 `k1`。
@@ -322,15 +322,15 @@ $$
 \text{TOTP} = \text{Truncate}\!\left(\text{HMAC-SHA-1}\!\left(K_{\text{shared}}, \left\lfloor \frac{T_{\text{unix}}}{30} \right\rfloor\right)\right) \bmod 10^6
 $$
 
-短信与 TOTP 与当前浏览器 TLS 会话和源域名（Origin）零密码学绑定 [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html) [[20]](https://datatracker.ietf.org/doc/html/rfc6238)。受害者误入钓鱼域 `https://login-evil.example` 输入口令与 `6 位`动态码后，Evilginx2 在 < 200 ms 内（远小于 30 s 窗口）透传给真实 IdP 并截获 `Set-Cookie` 会话凭证，自此接管账户。Twilio 2022 年通报援引外部研究称，同类短信钓鱼在仿冒登录页同时收集口令与一次性动态码，但未提及会话 Cookie 被截获 [[21]](https://www.twilio.com/en-us/blog/archive/2022/august-2022-social-engineering-attack)。普通移动端 Push 同样既怕 AiTM 同步透传，又怕攻击者凭泄露口令高频刷弹窗诱导误触 [[22]](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)。因此 NIST SP 800-63B 将无源绑定 TOTP/Push 归为 `AAL1` / `AAL2`，明确最高等级 `AAL3` 需采用硬件绑定的验证方假冒抗性非对称鉴别器 [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html)。
+短信与 TOTP 与当前浏览器 TLS 会话和源域名（Origin）零密码学绑定 [[10]](https://pages.nist.gov/800-63-4/sp800-63b.html) [[20]](https://datatracker.ietf.org/doc/html/rfc6238)。受害者误入钓鱼域 `https://login-evil.example` 输入口令与 `6 位`动态码后，Evilginx2 在 < 200 ms 内（远小于 30 s 窗口）透传给真实 IdP 并截获 `Set-Cookie` 会话凭证，自此接管账户。Twilio 2022 年通报援引外部研究称，同类短信钓鱼在仿冒登录页同时收集口令与一次性动态码，但未提及会话 Cookie 被截获 [[21]](https://www.twilio.com/en-us/blog/archive/2022/august-2022-social-engineering-attack)。普通移动端 Push 同样既怕 AiTM 同步透传，又怕攻击者凭泄露口令高频刷弹窗诱导误触 [[22]](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)。因此 NIST SP 800-63B 将无源绑定 TOTP/Push 归为 `AAL1` / `AAL2`，明确最高等级 `AAL3` 需采用硬件绑定的验证方假冒抗性非对称鉴别器 [[10]](https://pages.nist.gov/800-63-4/sp800-63b.html)。
 
 ![源绑定 FIDO2 硬件签名从协议层阻断实时反向代理钓鱼](assets/06-authn-oidc-token/fig-07.svg)
 
 ### 4.2 WebAuthn Level 3 与 CTAP2 的密码学源绑定（Origin Binding）解剖
 
-FIDO2 体系由两部分组成。其一是浏览器向 Web 应用暴露的标准接口 W3C WebAuthn（Web Authentication Level 3）[[17]](https://www.w3.org/TR/webauthn-3/)。其二是操作系统或浏览器经 USB、NFC 或低功耗蓝牙（BLE，含 caBLE 跨设备混合传输）与硬件安全密钥（如 YubiKey 5）或平台内置安全芯片（Apple Secure Enclave、TPM 2.0）通信的 CTAP2 v2.2 协议 [[18]](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html)。
+FIDO2 体系由两部分组成。其一是浏览器向 Web 应用暴露的标准接口 W3C WebAuthn（Web Authentication Level 3）[[9]](https://www.w3.org/TR/webauthn-3/)。其二是操作系统或浏览器经 USB、NFC 或低功耗蓝牙（BLE，含 caBLE 跨设备混合传输）与硬件安全密钥（如 YubiKey 5）或平台内置安全芯片（Apple Secure Enclave、TPM 2.0）通信的 CTAP2 v2.2 协议 [[23]](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html)。
 
-它之所以能从协议层阻断实时反向代理钓鱼，靠的是把域名核对从容易走神的人眼转移到浏览器内核与硬件私钥签名链上（W3C WebAuthn Level 3 `§7.2` 断言验签流程）[[17]](https://www.w3.org/TR/webauthn-3/)：
+它之所以能从协议层阻断实时反向代理钓鱼，靠的是把域名核对从容易走神的人眼转移到浏览器内核与硬件私钥签名链上（W3C WebAuthn Level 3 `§7.2` 断言验签流程）[[9]](https://www.w3.org/TR/webauthn-3/)：
 
 1. **按依赖方标识（`RP ID`）隔离密钥对**：首次在真实域 `https://idp.example.com` 注册时声明 `rp.id = "idp.example.com"`，硬件认证器在芯片内生成不可导出的 P-256 椭圆曲线私钥（COSE -7 `ES256`）并与该 `rp.id` 强绑定。
 2. **钓鱼代理 < 200 ms 透传挑战亦必败**：受害者误入 `https://login-evil.example` 时，即便反向代理在 < 200 ms 内中继真实 IdP 的 `32 B` 随机 `challenge` 并调用 `navigator.credentials.get({ publicKey })`：
@@ -352,14 +352,14 @@ $$
 \sigma = \text{Sign}_{sk_{\text{cred}}}\!\Bigl(\text{authenticatorData} \;\|\; \text{SHA-256}(\text{clientDataJSON})\Bigr)
 $$
 
-钓鱼代理回传断言后，真实 IdP 按规范 `§7.2` 核对 `origin` 与 `rpIdHash` 双双失配；若代理篡改 `clientDataJSON` 中的 `origin`，`SHA-256` 摘要即变导致 `ES256` 验签失败，服务端直接返回 HTTP 403 拒止 [[17]](https://www.w3.org/TR/webauthn-3/)。
+钓鱼代理回传断言后，真实 IdP 按规范 `§7.2` 核对 `origin` 与 `rpIdHash` 双双失配；若代理篡改 `clientDataJSON` 中的 `origin`，`SHA-256` 摘要即变导致 `ES256` 验签失败，服务端直接返回 HTTP 403 拒止 [[9]](https://www.w3.org/TR/webauthn-3/)。
 
 ![WebAuthn 将来源域名签入挑战数据使钓鱼代理验签必败](assets/06-authn-oidc-token/fig-08.svg)
 
 ### 4.3 同步通行密钥与硬件绑定密钥（`AAL3`）分层及恢复防降级
 
 - **同步 Passkeys（云端加密同步）**：具源绑定防钓鱼能力（满足 `AAL2` 增强要求），换机体验顺滑，适合全员日常办公 SSO 与外部用户。
-- **硬件绑定密钥（Device-Bound FIDO2 Security Keys）**：私钥永久封存在物理安全密钥芯片内不可导出，达 NIST `AAL3` 最高级 [[18]](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html) [[19]](https://pages.nist.gov/800-63-4/sp800-63b.html)。生产 K8s 控制面、云根账号、KMS/Vault、CI 发布与 IdP 管理员应通过 AAGUID 白名单绑定至少 `2 把`物理密钥（主力 + 异地冷备）。
+- **硬件绑定密钥（Device-Bound FIDO2 Security Keys）**：私钥永久封存在物理安全密钥芯片内不可导出，达 NIST `AAL3` 最高级 [[23]](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html) [[10]](https://pages.nist.gov/800-63-4/sp800-63b.html)。生产 K8s 控制面、云根账号、KMS/Vault、CI 发布与 IdP 管理员应通过 AAGUID 白名单绑定至少 `2 把`物理密钥（主力 + 异地冷备）。
 - **封死恢复降级旁路**：避免「平时登录验 FIDO2、遗失恢复走短信或电话核身」；`AAL3` 恢复仅允许使用备份硬件密钥或经多人审批 + 实时视频核身重签硬件凭证。
 
 ---
@@ -380,11 +380,11 @@ Uber 通报称，攻击者很可能在暗网买到承包商的公司口令（该
 
 ### 5.3 【公开事故】CircleCI 已认证会话 Cookie 窃取（2023.01）
 
-2022-12-16 一名工程师的笔记本感染未被杀毒软件检出的恶意软件，攻击者窃取已通过 2FA 的 SSO 会话 Cookie 在异地冒充该员工。12-22 攻击者借其签发生产访问令牌的权限导出客户环境变量、令牌与密钥；数据虽有静态加密，但加密密钥从运行进程中被提取 [[23]](https://circleci.com/blog/jan-4-2023-incident-report/)。这警示 FIDO2 只保登录时：生产敏感操作需叠加 `max_age=0` WebAuthn 二次断言、受管终端 mTLS 证明与 DPoP 硬件绑定会话 [[13]](https://datatracker.ietf.org/doc/html/rfc9449) [[23]](https://circleci.com/blog/jan-4-2023-incident-report/)。
+2022-12-16 一名工程师的笔记本感染未被杀毒软件检出的恶意软件，攻击者窃取已通过 2FA 的 SSO 会话 Cookie 在异地冒充该员工。12-22 攻击者借其签发生产访问令牌的权限导出客户环境变量、令牌与密钥；数据虽有静态加密，但加密密钥从运行进程中被提取 [[24]](https://circleci.com/blog/jan-4-2023-incident-report/)。这警示 FIDO2 只保登录时：生产敏感操作需叠加 `max_age=0` WebAuthn 二次断言、受管终端 mTLS 证明与 DPoP 硬件绑定会话 [[16]](https://datatracker.ietf.org/doc/html/rfc9449) [[24]](https://circleci.com/blog/jan-4-2023-incident-report/)。
 
 ### 5.4 【公开事故】Microsoft Storm-0558 签名密钥被盗与令牌伪造（2023.07）
 
-`Storm-0558` 利用一枚 2016 年创建、原定 2021 年 3 月退役却未退役的消费者域（MSA）签名私钥，结合 SDK 未区分消费者与企业签名密钥的验签缺陷，使企业域（Entra ID）邮件应用接受该密钥，伪造令牌访问 22 家机构及 500 余名个人的 Exchange Online 邮箱。密钥如何被盗至今未查明，微软 2023-09 提出的崩溃转储（Crash Dump）假说已于 2024-03 更正为未找到含该密钥的转储 [[24]](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)。CSRB 报告列出的云服务商最佳实践包括：自动定期轮换密钥，将密钥存放在隔离的密钥系统中、可行时用专用 HSM 并尽量少释放密钥（见 [SEC-05](./05-kms-hsm-envelope.md)），限制密钥作用范围，以及有状态令牌校验 [[24]](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)。
+`Storm-0558` 利用一枚 2016 年创建、原定 2021 年 3 月退役却未退役的消费者域（MSA）签名私钥，结合 SDK 未区分消费者与企业签名密钥的验签缺陷，使企业域（Entra ID）邮件应用接受该密钥，伪造令牌访问 22 家机构及 500 余名个人的 Exchange Online 邮箱。密钥如何被盗至今未查明，微软 2023-09 提出的崩溃转储（Crash Dump）假说已于 2024-03 更正为未找到含该密钥的转储 [[25]](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)。CSRB 报告列出的云服务商最佳实践包括：自动定期轮换密钥，将密钥存放在隔离的密钥系统中、可行时用专用 HSM 并尽量少释放密钥（见 [SEC-05](./05-kms-hsm-envelope.md)），限制密钥作用范围，以及有状态令牌校验 [[25]](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)。
 
 ---
 
@@ -416,30 +416,54 @@ Uber 通报称，攻击者很可能在暗网买到承包商的公司口令（该
 ## 参考文献
 
 [1] D. Hardt, A. Parecki (Ed.), T. Lodderstedt (IETF OAuth WG). *The OAuth 2.1 Authorization Framework (draft-ietf-oauth-v2-1-17)* (2026) [https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1](https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1)
-[2] D. Hardt (Ed.). *RFC 6749: The OAuth 2.0 Authorization Framework* (2012) [https://datatracker.ietf.org/doc/html/rfc6749](https://datatracker.ietf.org/doc/html/rfc6749)
-[3] N. Sakimura, J. Bradley, N. Agarwal. *RFC 7636: Proof Key for Code Exchange by OAuth Public Clients (PKCE)* (2015) [https://datatracker.ietf.org/doc/html/rfc7636](https://datatracker.ietf.org/doc/html/rfc7636)
-[4] N. Sakimura et al. *OpenID Connect Core 1.0 incorporating errata set 2* (2023) [https://openid.net/specs/openid-connect-core-1_0.html](https://openid.net/specs/openid-connect-core-1_0.html)
-[5] V. Bertocci. *RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens* (2021) [https://datatracker.ietf.org/doc/html/rfc9068](https://datatracker.ietf.org/doc/html/rfc9068)
-[6] T. Lodderstedt et al. *RFC 9700: Best Current Practice for OAuth 2.0 Security* (2025) [https://datatracker.ietf.org/doc/html/rfc9700](https://datatracker.ietf.org/doc/html/rfc9700)
-[7] M. Jones, J. Bradley, N. Sakimura. *RFC 7519: JSON Web Token (JWT)* (2015) [https://datatracker.ietf.org/doc/html/rfc7519](https://datatracker.ietf.org/doc/html/rfc7519)
-[8] M. Jones, J. Bradley, N. Sakimura. *RFC 7515: JSON Web Signature (JWS)* (2015) [https://datatracker.ietf.org/doc/html/rfc7515](https://datatracker.ietf.org/doc/html/rfc7515)
-[9] M. Jones. *RFC 7517: JSON Web Key (JWK)* (2015) [https://datatracker.ietf.org/doc/html/rfc7517](https://datatracker.ietf.org/doc/html/rfc7517)
-[10] Y. Sheffer, D. Hardt, M. Jones. *RFC 8725: JSON Web Token Best Current Practices* (2020) [https://datatracker.ietf.org/doc/html/rfc8725](https://datatracker.ietf.org/doc/html/rfc8725)
-[11] J. Richer (Ed.). *RFC 7662: OAuth 2.0 Token Introspection* (2015) [https://datatracker.ietf.org/doc/html/rfc7662](https://datatracker.ietf.org/doc/html/rfc7662)
-[12] T. Lodderstedt, S. Dronia, M. Scurtescu. *RFC 7009: OAuth 2.0 Token Revocation* (2013) [https://datatracker.ietf.org/doc/html/rfc7009](https://datatracker.ietf.org/doc/html/rfc7009)
-[13] D. Fett et al. *RFC 9449: OAuth 2.0 Demonstrating Proof of Possession (DPoP)* (2023) [https://datatracker.ietf.org/doc/html/rfc9449](https://datatracker.ietf.org/doc/html/rfc9449)
-[14] B. Campbell et al. *RFC 8705: OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens* (2020) [https://datatracker.ietf.org/doc/html/rfc8705](https://datatracker.ietf.org/doc/html/rfc8705)
-[15] Tim McLean. *Critical vulnerabilities in JSON Web Token libraries* (2015) [https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/)
-[16] M. Nottingham. *RFC 5861: HTTP Cache-Control Extensions for Stale Content* (2010) [https://datatracker.ietf.org/doc/html/rfc5861](https://datatracker.ietf.org/doc/html/rfc5861)
-[17] W3C Web Authentication Working Group. *Web Authentication: An API for accessing Public Key Credentials Level 3* (W3C Recommendation, 2026) [https://www.w3.org/TR/webauthn-3/](https://www.w3.org/TR/webauthn-3/)
-[18] FIDO Alliance. *Client to Authenticator Protocol (CTAP) v2.2* (2025) [https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html)
-[19] NIST. *Special Publication 800-63B-4: Digital Identity Guidelines — Authentication and Authenticator Management* (2025) [https://pages.nist.gov/800-63-4/sp800-63b.html](https://pages.nist.gov/800-63-4/sp800-63b.html)
+
+[2] N. Sakimura, J. Bradley, N. Agarwal. *RFC 7636: Proof Key for Code Exchange by OAuth Public Clients (PKCE)* (2015) [https://datatracker.ietf.org/doc/html/rfc7636](https://datatracker.ietf.org/doc/html/rfc7636)
+
+[3] N. Sakimura et al. *OpenID Connect Core 1.0 incorporating errata set 2* (2023) [https://openid.net/specs/openid-connect-core-1_0.html](https://openid.net/specs/openid-connect-core-1_0.html)
+
+[4] V. Bertocci. *RFC 9068: JSON Web Token (JWT) Profile for OAuth 2.0 Access Tokens* (2021) [https://datatracker.ietf.org/doc/html/rfc9068](https://datatracker.ietf.org/doc/html/rfc9068)
+
+[5] T. Lodderstedt et al. *RFC 9700: Best Current Practice for OAuth 2.0 Security* (2025) [https://datatracker.ietf.org/doc/html/rfc9700](https://datatracker.ietf.org/doc/html/rfc9700)
+
+[6] Y. Sheffer, D. Hardt, M. Jones. *RFC 8725: JSON Web Token Best Current Practices* (2020) [https://datatracker.ietf.org/doc/html/rfc8725](https://datatracker.ietf.org/doc/html/rfc8725)
+
+[7] M. Jones. *RFC 7517: JSON Web Key (JWK)* (2015) [https://datatracker.ietf.org/doc/html/rfc7517](https://datatracker.ietf.org/doc/html/rfc7517)
+
+[8] M. Nottingham. *RFC 5861: HTTP Cache-Control Extensions for Stale Content* (2010) [https://datatracker.ietf.org/doc/html/rfc5861](https://datatracker.ietf.org/doc/html/rfc5861)
+
+[9] W3C Web Authentication Working Group. *Web Authentication: An API for accessing Public Key Credentials Level 3* (W3C Recommendation, 2026) [https://www.w3.org/TR/webauthn-3/](https://www.w3.org/TR/webauthn-3/)
+
+[10] NIST. *Special Publication 800-63B-4: Digital Identity Guidelines — Authentication and Authenticator Management* (2025) [https://pages.nist.gov/800-63-4/sp800-63b.html](https://pages.nist.gov/800-63-4/sp800-63b.html)
+
+[11] D. Hardt (Ed.). *RFC 6749: The OAuth 2.0 Authorization Framework* (2012) [https://datatracker.ietf.org/doc/html/rfc6749](https://datatracker.ietf.org/doc/html/rfc6749)
+
+[12] A. Parecki, P. De Ryck, D. Waite. *RFC 10017: OAuth 2.0 for Browser-Based Applications* (2026) [https://datatracker.ietf.org/doc/html/rfc10017](https://datatracker.ietf.org/doc/html/rfc10017)
+
+[13] M. Jones, J. Bradley, N. Sakimura. *RFC 7519: JSON Web Token (JWT)* (2015) [https://datatracker.ietf.org/doc/html/rfc7519](https://datatracker.ietf.org/doc/html/rfc7519)
+
+[14] J. Richer (Ed.). *RFC 7662: OAuth 2.0 Token Introspection* (2015) [https://datatracker.ietf.org/doc/html/rfc7662](https://datatracker.ietf.org/doc/html/rfc7662)
+
+[15] B. Campbell et al. *RFC 8705: OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens* (2020) [https://datatracker.ietf.org/doc/html/rfc8705](https://datatracker.ietf.org/doc/html/rfc8705)
+
+[16] D. Fett et al. *RFC 9449: OAuth 2.0 Demonstrating Proof of Possession (DPoP)* (2023) [https://datatracker.ietf.org/doc/html/rfc9449](https://datatracker.ietf.org/doc/html/rfc9449)
+
+[17] T. Lodderstedt, S. Dronia, M. Scurtescu. *RFC 7009: OAuth 2.0 Token Revocation* (2013) [https://datatracker.ietf.org/doc/html/rfc7009](https://datatracker.ietf.org/doc/html/rfc7009)
+
+[18] M. Jones, J. Bradley, N. Sakimura. *RFC 7515: JSON Web Signature (JWS)* (2015) [https://datatracker.ietf.org/doc/html/rfc7515](https://datatracker.ietf.org/doc/html/rfc7515)
+
+[19] Tim McLean. *Critical vulnerabilities in JSON Web Token libraries* (2015) [https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/](https://auth0.com/blog/critical-vulnerabilities-in-json-web-token-libraries/)
+
 [20] D. M'Raihi et al. *RFC 6238: TOTP: Time-Based One-Time Password Algorithm* (2011) [https://datatracker.ietf.org/doc/html/rfc6238](https://datatracker.ietf.org/doc/html/rfc6238)
+
 [21] Twilio. *Incident Report: Employee and Customer Account Compromise* (2022-08-07 首发，2022-10-27 调查结论) [https://www.twilio.com/en-us/blog/archive/2022/august-2022-social-engineering-attack](https://www.twilio.com/en-us/blog/archive/2022/august-2022-social-engineering-attack)
+
 [22] Uber Team. *Security update* (2022-09-16，09-19 更新) [https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update](https://web.archive.org/web/20220920003333/https://www.uber.com/newsroom/security-update)
-[23] Rob Zuber (CircleCI). *CircleCI Jan 4, 2023 security incident report* (2023-01-12) [https://circleci.com/blog/jan-4-2023-incident-report/](https://circleci.com/blog/jan-4-2023-incident-report/)
-[24] CISA Cyber Safety Review Board (CSRB). *Review of the Summer 2023 Microsoft Exchange Online Intrusion* (2024) [https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)
-[25] A. Parecki, P. De Ryck, D. Waite. *RFC 10017: OAuth 2.0 for Browser-Based Applications* (2026) [https://datatracker.ietf.org/doc/html/rfc10017](https://datatracker.ietf.org/doc/html/rfc10017)
+
+[23] FIDO Alliance. *Client to Authenticator Protocol (CTAP) v2.2* (2025) [https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html)
+
+[24] Rob Zuber (CircleCI). *CircleCI Jan 4, 2023 security incident report* (2023-01-12) [https://circleci.com/blog/jan-4-2023-incident-report/](https://circleci.com/blog/jan-4-2023-incident-report/)
+
+[25] CISA Cyber Safety Review Board (CSRB). *Review of the Summer 2023 Microsoft Exchange Online Intrusion* (2024) [https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion](https://www.cisa.gov/resources-tools/resources/CSRB-Review-Summer-2023-MEO-Intrusion)
 
 ---
 

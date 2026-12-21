@@ -8,16 +8,16 @@
 
 对抗性破坏事件（勒索加密、破坏性 wiper 擦除、以及高权控制面误删或劫持）击穿的是完整性边界与身份信任链，单靠可用性冗余无法备用保障。构建经得起域控与主云组织失陷考验的网络韧性（Cyber Resilience）体系，须立下四条硬边界：
 
-1. **用五层不可变保险库与独立云组织取代同域在线备份，留存窗口必须覆盖潜伏期加研判期**：同账号快照与生产共享同一身份故障域，失陷管理员可在加密前清空备份。核心数据须写入开启 Compliance 模式 WORM 锁的逻辑气隙保险库（S3 Object Lock Compliance 或 AWS Backup 逻辑气隙保险库），由独立云服务商托管账号承载、绑定跨组织 M-of-N 多方审批（AWS MPA 或 Azure MUA Resource Guard），并经 SCP 封堵注销账号绕过 WORM 的路径 [[8]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) [[10]](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html) [[11]](https://docs.aws.amazon.com/mpa/latest/userguide/)。结合 Mandiant M-Trends 2026 披露的勒索中位潜伏 9 d、全局 14 d 与间谍类 122 d [[7]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)，按 `calc/23.py` 核算 100 TB 活跃集，留存从 30 d 延至 180 d 仅使总容量增至 2.88 倍（`80 TB → 230 TB`），可覆盖潜伏上限则从 23 d 抬升至 173 d。
-2. **锁死 KMS 30 d 删除等待期与带外撤销，按 Tier-0 优先序冷启动重建**：攻击者调 `ScheduleKeyDeletion` 把等待期压至 7 d 下限，即可在不加密一字节的情况下毁掉全部密文 [[13]](https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html) [[14]](https://docs.aws.amazon.com/kms/latest/APIReference/API_ScheduleKeyDeletion.html)。须用组织 SCP 强制 `PendingWindowInDays >= 30`，将 CloudTrail 高危事件实时投递至独立安全账号并保障 6 h 内带外撤销（安全余量 +29.75 d），同时为跨组织备份配置独立恢复 CMK。重建严守「破窗与 IRE → Tier-0 身份/AD/PKI/DNS → 基础控制面 → 数据层 → 应用切流」：预置热备 IaC 流水重叠总耗时 16.5 h（串行 23.0 h），避免无序抢修循环死锁返工 69.0 h。
+1. **用五层不可变保险库与独立云组织取代同域在线备份，留存窗口必须覆盖潜伏期加研判期**：同账号快照与生产共享同一身份故障域，失陷管理员可在加密前清空备份。核心数据须写入开启 Compliance 模式 WORM 锁的逻辑气隙保险库（S3 Object Lock Compliance 或 AWS Backup 逻辑气隙保险库），由独立云服务商托管账号承载、绑定跨组织 M-of-N 多方审批（AWS MPA 或 Azure MUA Resource Guard），并经 SCP 封堵注销账号绕过 WORM 的路径 [[1]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) [[2]](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html) [[3]](https://docs.aws.amazon.com/mpa/latest/userguide/)。结合 Mandiant M-Trends 2026 披露的勒索中位潜伏 9 d、全局 14 d 与间谍类 122 d [[4]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)，按 `calc/23.py` 核算 100 TB 活跃集，留存从 30 d 延至 180 d 仅使总容量增至 2.88 倍（`80 TB → 230 TB`），可覆盖潜伏上限则从 23 d 抬升至 173 d。
+2. **锁死 KMS 30 d 删除等待期与带外撤销，按 Tier-0 优先序冷启动重建**：攻击者调 `ScheduleKeyDeletion` 把等待期压至 7 d 下限，即可在不加密一字节的情况下毁掉全部密文 [[5]](https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html) [[6]](https://docs.aws.amazon.com/kms/latest/APIReference/API_ScheduleKeyDeletion.html)。须用组织 SCP 强制 `PendingWindowInDays >= 30`，将 CloudTrail 高危事件实时投递至独立安全账号并保障 6 h 内带外撤销（安全余量 +29.75 d），同时为跨组织备份配置独立恢复 CMK。重建严守「破窗与 IRE → Tier-0 身份/AD/PKI/DNS → 基础控制面 → 数据层 → 应用切流」：预置热备 IaC 流水重叠总耗时 16.5 h（串行 23.0 h），避免无序抢修循环死锁返工 69.0 h。
 3. **严禁拿最新快照裸滚生产，在洁净室用二分法与 48 h 遥测校验机制杜绝二次感染**：最新备份往往已潜伏后门与特权账号。恢复须在无公网、无生产 VPC Peering 的隔离恢复环境（IRE）执行：对 90 d 每日快照链执行二分法定位最后已知干净快照，最坏固定 7 轮探测（单轮挂载与扫描 2.5 h，检索 17.5 h），叠加 36 TB 全量还原（5.0 h）与 48.0 h 洁净遥测观察，总 RTO 锁死在 70.5 h（双工位三分法 5 轮可压至 65.5 h），消除潜伏 85 d 时线性扫飙至 268.0 h（11.2 d）的崩盘。
-4. **用按主体加密擦除叠加抑制列表破解“WORM 不可变 vs GDPR 被遗忘权”，守住主权红线**：EDPB 2026 年 2 月发布的 CEF 2025 报告指出，半数欧洲数据保护机构将备份删除列为反复出现的合规短板 [[19]](https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en)。千万级主体平台采用按主体 `256-bit` DEK（密钥表 2.56 GB）叠加 99.8% 命中率密钥代理热缓存，可把 50,000 QPS 业务读回源 KMS 压至 100 QPS，并在 1 s 内销毁主体 DEK 报废全部 180 d 不可变备份里的密文 [[4]](https://csrc.nist.gov/pubs/sp/800/88/r2/final)。配合仅占 11.52 MB、恢复过滤耗时 0.90 s 的哈希抑制列表，阻断已删主体复活，并在欧/美/亚太三大主权区实现 `0 B` 跨境 PII 流出。
+4. **用按主体加密擦除叠加抑制列表破解“WORM 不可变 vs GDPR 被遗忘权”，守住主权红线**：EDPB 2026 年 2 月发布的 CEF 2025 报告指出，半数欧洲数据保护机构将备份删除列为反复出现的合规短板 [[7]](https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en)。千万级主体平台采用按主体 `256-bit` DEK（密钥表 2.56 GB）叠加 99.8% 命中率密钥代理热缓存，可把 50,000 QPS 业务读回源 KMS 压至 100 QPS，并在 1 s 内销毁主体 DEK 报废全部 180 d 不可变备份里的密文 [[8]](https://csrc.nist.gov/pubs/sp/800/88/r2/final)。配合仅占 11.52 MB、恢复过滤耗时 0.90 s 的哈希抑制列表，阻断已删主体复活，并在欧/美/亚太三大主权区实现 `0 B` 跨境 PII 流出。
 
 ---
 
 ## 第 1 章 · 攻击模型边界与不可变保险库：为什么同步多活挡不住勒索与控制面销毁
 
-通过年度同城双活切换演练后，架构团队常误以为多机房冗余天然防勒索。混淆可用性容灾（DR）与对抗性网络韧性（Cyber Resilience），正是多起数亿美元停摆事件的共同根因 [[1]](https://csrc.nist.gov/pubs/ir/8374/r1/final)。
+通过年度同城双活切换演练后，架构团队常误以为多机房冗余天然防勒索。混淆可用性容灾（DR）与对抗性网络韧性（Cyber Resilience），正是多起数亿美元停摆事件的共同根因 [[9]](https://csrc.nist.gov/pubs/ir/8374/r1/final)。
 
 ### 1.1 三个故障域的边界：可用性 DR、`DATA-05` 与 `SEC-23`
 
@@ -25,20 +25,20 @@
 
 ![同步多活无法挡住勒索密文与管理员删库指令](assets/23-cyber-resilience-clean-room-compliance/fig-01.svg)
 
-- **同城/异地多活（可用性 DR）**：对抗非恶意硬件与机房失效。主备集群运行同步或准同步复制（如数据库半同步、存储镜像、AD 多主复制），对写入字节保持语义中立：勒索密文或管理员 `DROP DATABASE` 会在数秒内忠实复制到备区，RPO 越低、毒变扩散越快 [[17]](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html)。
+- **同城/异地多活（可用性 DR）**：对抗非恶意硬件与机房失效。主备集群运行同步或准同步复制（如数据库半同步、存储镜像、AD 多主复制），对写入字节保持语义中立：勒索密文或管理员 `DROP DATABASE` 会在数秒内忠实复制到备区，RPO 越低、毒变扩散越快 [[10]](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html)。
 - **逻辑损坏与在线 PITR（《SRE-Data》`DATA-05`）**：对抗非恶意误操作与代码缺陷（误删表、坏脚本写脏）。全量基线加 WAL/Binlog 归档可回溯至事故前一秒，前提是备份系统处于善意管控下，无人主动删历史快照或停用归档。
-- **对抗性破坏与合规韧性（本文 `SEC-23`）**：直面对手已掌握域控管理员、虚拟化管理面或主云组织高权凭据的极端威胁。Mandiant M-Trends 2026 指出，勒索团伙已全面转向“恢复阻断（Recovery Denial）”：先摧毁在线备份、快照策略、身份目录与虚拟化控制面，再加密业务制造恢复死锁 [[7]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)。同时组织须兼顾不可变留存与 GDPR 删除权、数据驻留法规 [[18]](https://eur-lex.europa.eu/eli/reg/2016/679/oj)。与平台变更保护机制（《SRE-Platform》`PLT-20`）和通用信封性能（[`SEC-05`](./05-kms-hsm-envelope.md)）不同，本章解决“生产身份与控制面彻底不可信时，数据如何存活、洁净重建且不越合规红线”。
+- **对抗性破坏与合规韧性（本文 `SEC-23`）**：直面对手已掌握域控管理员、虚拟化管理面或主云组织高权凭据的极端威胁。Mandiant M-Trends 2026 指出，勒索团伙已全面转向“恢复阻断（Recovery Denial）”：先摧毁在线备份、快照策略、身份目录与虚拟化控制面，再加密业务制造恢复死锁 [[4]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)。同时组织须兼顾不可变留存与 GDPR 删除权、数据驻留法规 [[11]](https://eur-lex.europa.eu/eli/reg/2016/679/oj)。与平台变更保护机制（《SRE-Platform》`PLT-20`）和通用信封性能（[`SEC-05`](./05-kms-hsm-envelope.md)）不同，本章解决“生产身份与控制面彻底不可信时，数据如何存活、洁净重建且不越合规红线”。
 
 ### 1.2 不可变保险库（WORM）五层纵深：从 S3 Object Lock 到跨组织多方审批
 
-NIST SP 800-209 存储安全指南 [[2]](https://csrc.nist.gov/pubs/sp/800/209/final) 与 CISA `#StopRansomware` 指南 [[5]](https://www.cisa.gov/stopransomware/ransomware-guide) 均要求为核心数据建立离线、不可变且独立鉴权的黄金备份。纯物理磁带离库（Physical Air-Gap）虽彻底断网，但恢复数十 TB 核心库往往耗时数周。云原生架构靠五层防线平衡小时级 RTO 与抗删改能力：
+NIST SP 800-209 存储安全指南 [[12]](https://csrc.nist.gov/pubs/sp/800/209/final) 与 CISA `#StopRansomware` 指南 [[13]](https://www.cisa.gov/stopransomware/ransomware-guide) 均要求为核心数据建立离线、不可变且独立鉴权的黄金备份。纯物理磁带离库（Physical Air-Gap）虽彻底断网，但恢复数十 TB 核心库往往耗时数周。云原生架构靠五层防线平衡小时级 RTO 与抗删改能力：
 
 ![不可变保险库靠五层组织与硬件锁阻断勒索删备](assets/23-cyber-resilience-clean-room-compliance/fig-02.svg)
 
-1. **WORM 合规锁（Compliance Mode vs Governance Mode）**：Amazon S3 Object Lock [[8]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) 与 AWS Backup Vault Lock [[9]](https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html) 均区分治理与合规两种模式。治理模式允许带 `s3:BypassGovernanceRetention` 权限并附加 `x-amz-bypass-governance-retention:true` 请求头的特权用户提前删改（控制台默认附带该头），失陷管理员可轻易绕过 [[8]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)。抗勒索保险库必须开合规模式：留存到期前连同账号 Root 与云厂商都无法删改或缩短周期。AWS Backup Vault Lock 合规模式设有最短 3 d（72 h）冷静期（`ChangeableForDays`），满期生效后锁策略永久不可撤 [[9]](https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html)。
+1. **WORM 合规锁（Compliance Mode vs Governance Mode）**：Amazon S3 Object Lock [[1]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) 与 AWS Backup Vault Lock [[14]](https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html) 均区分治理与合规两种模式。治理模式允许带 `s3:BypassGovernanceRetention` 权限并附加 `x-amz-bypass-governance-retention:true` 请求头的特权用户提前删改（控制台默认附带该头），失陷管理员可轻易绕过 [[1]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)。抗勒索保险库必须开合规模式：留存到期前连同账号 Root 与云厂商都无法删改或缩短周期。AWS Backup Vault Lock 合规模式设有最短 3 d（72 h）冷静期（`ChangeableForDays`），满期生效后锁策略永久不可撤 [[14]](https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html)。
 2. **托管侧独立时钟防时间倒拨**：自建 WORM 集群若依赖宿主机 OS 时钟判定到期，拿到 root 的攻击者将本地 NTP 或 BIOS 时钟拨快一年即可让历史备份瞬间过期。到期校验必须锚定独立硬件单调时钟或云厂商托管控制面时钟，拒绝信任租户侧 NTP。
-3. **逻辑气隙与服务托管账号**：S3 Object Lock 合规模式存在一条隐藏绕路——AWS 文档明确写明，留存期内提前销毁合规对象的唯一办法是注销整个 AWS 账号 [[8]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)。AWS Backup 逻辑气隙保险库把恢复点存入服务商自有托管账号，出厂自带合规 Vault Lock（最短 `MinRetentionDays >= 7`），且默认零公网、零生产 VPC Peering [[10]](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html)。
-4. **多方审批（M-of-N Quorum）**：AWS Organizations Multi-party approval（MPA）在独立恢复云组织组建审批团队，对 `CreateRestoreAccessBackupVault` 等操作执行 M-of-N 仲裁；哪怕主组织沦陷或关闭，洁净恢复账号仍可经审批拉取备份 [[11]](https://docs.aws.amazon.com/mpa/latest/userguide/)。Azure Backup 多用户授权（MUA）则在独立订阅或独立 Entra 租户部署 `Resource Guard`，备份管理员仅持 `Reader` 角色，关闭软删除或减保护须由独立安全官在 Entra PIM 审批激活临时 `Backup MUA Operator` [[12]](https://learn.microsoft.com/en-us/azure/backup/multi-user-authorization)。
+3. **逻辑气隙与服务托管账号**：S3 Object Lock 合规模式存在一条隐藏绕路——AWS 文档明确写明，留存期内提前销毁合规对象的唯一办法是注销整个 AWS 账号 [[1]](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)。AWS Backup 逻辑气隙保险库把恢复点存入服务商自有托管账号，出厂自带合规 Vault Lock（最短 `MinRetentionDays >= 7`），且默认零公网、零生产 VPC Peering [[2]](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html)。
+4. **多方审批（M-of-N Quorum）**：AWS Organizations Multi-party approval（MPA）在独立恢复云组织组建审批团队，对 `CreateRestoreAccessBackupVault` 等操作执行 M-of-N 仲裁；哪怕主组织沦陷或关闭，洁净恢复账号仍可经审批拉取备份 [[3]](https://docs.aws.amazon.com/mpa/latest/userguide/)。Azure Backup 多用户授权（MUA）则在独立订阅或独立 Entra 租户部署 `Resource Guard`，备份管理员仅持 `Reader` 角色，关闭软删除或减保护须由独立安全官在 Entra PIM 审批激活临时 `Backup MUA Operator` [[15]](https://learn.microsoft.com/en-us/azure/backup/multi-user-authorization)。
 5. **零生产 AD 信任的恢复组织与防关停 SCP**：恢复组织须配独立根账号、独立硬件 FIDO2 密钥与独立身份源，严禁与生产 AD/SSO 联邦（见 [`SEC-06`](./06-authn-oidc-token.md)、[`SEC-08`](./08-iam-rbac-policy.md)）。顶层 SCP 须硬拒绝 `account:CloseAccount` 与锁策略降级：
 
 ```bash
@@ -87,7 +87,7 @@ aws backup describe-backup-vault --backup-vault-name prod-tier0-lag-vault-eu \
 
 $$T_{\text{retain}} > T_{\text{dwell}} + T_{\text{triage}} + T_{\text{margin}}$$
 
-Mandiant 两份年度一线响应报告给出了真实潜伏分布：M-Trends 2025（2024 年数据）全局中位潜伏 11 d，其中攻击者通告（多为勒索信）5 d、内部自查 10 d、外部实体通告 26 d [[6]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2025)；M-Trends 2026（2025 年超 500,000 h 调查）全局中位升至 14 d，勒索类 9 d（内部 12 d、外部 8 d、攻击者通告 5 d），间谍类高达 122 d，而初始接入移交下游勒索团伙的中位耗时已从 2022 年超 8 h 压缩到 22 s [[7]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)。
+Mandiant 两份年度一线响应报告给出了真实潜伏分布：M-Trends 2025（2024 年数据）全局中位潜伏 11 d，其中攻击者通告（多为勒索信）5 d、内部自查 10 d、外部实体通告 26 d [[16]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2025)；M-Trends 2026（2025 年超 500,000 h 调查）全局中位升至 14 d，勒索类 9 d（内部 12 d、外部 8 d、攻击者通告 5 d），间谍类高达 122 d，而初始接入移交下游勒索团伙的中位耗时已从 2022 年超 8 h 压缩到 22 s [[4]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)。
 
 不少团队误以为把留存从 30 d 延至 180 d 会让费用涨 6 倍，却忽略了增量快照下全量基线的摊薄。设活跃集 $`D_{\text{active}} = 100\text{ TB}`$，去重压缩率 50%（基线 $`V_{\text{base}} = 50\text{ TB}`$），日块级变更率 2%（净增 $`r_{\text{net}} = 1.0\text{ TB/d}`$），存储单价 `23 USD/TB-月`，研判窗 $`T_{\text{triage}} = 7\text{ d}`$：
 
@@ -115,15 +115,15 @@ $$V(T_{\text{retain}}) = V_{\text{base}} + r_{\text{net}} \cdot T_{\text{retain}
 
 ### 2.1 对抗性 KMS 删除竞速：7–30 天等待期与跨账号双信封
 
-[`SEC-05`](./05-kms-hsm-envelope.md) 拆解了常态信封加密；在对抗视角下，威胁转向合法 API 触发自毁。AWS KMS 销毁客户托管密钥调用 `ScheduleKeyDeletion`，默认等待 30 d，调用方可通过 `PendingWindowInDays` 压短至 7–30 d [[13]](https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html) [[14]](https://docs.aws.amazon.com/kms/latest/APIReference/API_ScheduleKeyDeletion.html)。进入 `PendingDeletion` 后加解密立即报错，期满前可 `CancelKeyDeletion` 挽回，期满后硬件永久擦零且无法靠重新导入相同材料恢复对称密文 [[13]](https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html)。若使用外部导入密钥（BYOK），`DeleteImportedKeyMaterial` 甚至无 7 d 等待期即刻清零，故核心备份严禁依赖无离线多份托管的裸 BYOK。
+[`SEC-05`](./05-kms-hsm-envelope.md) 拆解了常态信封加密；在对抗视角下，威胁转向合法 API 触发自毁。AWS KMS 销毁客户托管密钥调用 `ScheduleKeyDeletion`，默认等待 30 d，调用方可通过 `PendingWindowInDays` 压短至 7–30 d [[5]](https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html) [[6]](https://docs.aws.amazon.com/kms/latest/APIReference/API_ScheduleKeyDeletion.html)。进入 `PendingDeletion` 后加解密立即报错，期满前可 `CancelKeyDeletion` 挽回，期满后硬件永久擦零且无法靠重新导入相同材料恢复对称密文 [[5]](https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html)。若使用外部导入密钥（BYOK），`DeleteImportedKeyMaterial` 甚至无 7 d 等待期即刻清零，故核心备份严禁依赖无离线多份托管的裸 BYOK。
 
 封堵密钥自毁靠四道保护机制：
 
 ![30 天密钥等待期叠带外审批阻断勒索自毁密文](assets/23-cyber-resilience-clean-room-compliance/fig-04.svg)
 
-1. **SCP 硬锁 30 d 等待期并封堵裸 BYOK 清空**：利用条件键 `kms:ScheduleKeyDeletionPendingWindowInDays` 在组织根层拒绝任何低于 30 d 的删除排期 [[14]](https://docs.aws.amazon.com/kms/latest/APIReference/API_ScheduleKeyDeletion.html)，剥离常规角色的删除与禁用权限。
+1. **SCP 硬锁 30 d 等待期并封堵裸 BYOK 清空**：利用条件键 `kms:ScheduleKeyDeletionPendingWindowInDays` 在组织根层拒绝任何低于 30 d 的删除排期 [[6]](https://docs.aws.amazon.com/kms/latest/APIReference/API_ScheduleKeyDeletion.html)，剥离常规角色的删除与禁用权限。
 2. **独立安全账号 CloudTrail 实时告警与 6 h 带外撤销**：组织只读日志流直送独立审计账号；捕获 `ScheduleKeyDeletion`、`DisableKey` 或 `PutKeyPolicy` 即绕过可能失陷的企业邮箱，经带外短信/语音通知恢复组织破窗角色在 6 h 内冻结失陷主体并撤销排期。
-3. **跨账号独立恢复 CMK 双信封封装**：恢复点进入逻辑气隙保险库时由独立恢复账号 CMK（或服务托管密钥）重包数据密钥信封 [[10]](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html)，即使生产 CMK 全灭，备份仍可独立解封。
+3. **跨账号独立恢复 CMK 双信封封装**：恢复点进入逻辑气隙保险库时由独立恢复账号 CMK（或服务托管密钥）重包数据密钥信封 [[2]](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html)，即使生产 CMK 全灭，备份仍可独立解封。
 4. **线下根信任 Shamir `3-of-5` 分片**：自建 HSM 或离线根 CA 按 [`SEC-05`](./05-kms-hsm-envelope.md) 执行智能卡异地门限托管。
 
 ```json
@@ -162,14 +162,14 @@ $$V(T_{\text{retain}}) = V_{\text{base}} + r_{\text{net}} \cdot T_{\text{retain}
 
 ### 2.2 Tier-0 身份控制面与五阶段冷启动重建序
 
-微软企业访问模型（Enterprise Access Model）[[16]](https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-access-model) 将 Tier-0 界定为掌控全局信任边界的资产：AD 域控、企业 IdP（Entra ID/Okta）、内部 PKI 根与中间 CA、权威内部 DNS、特权访问工作站（PAW）以及备份控制面。全网清零重建时最常见的惨剧是倒序抢修引发循环死锁——先拉数据库却连不上 KMS，修 KMS 又缺 OIDC/PKI 证书，拉 AD 又发现虚拟化宿主机把本地管理员绑在了已瘫痪的 AD 上。
+微软企业访问模型（Enterprise Access Model）[[17]](https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-access-model) 将 Tier-0 界定为掌控全局信任边界的资产：AD 域控、企业 IdP（Entra ID/Okta）、内部 PKI 根与中间 CA、权威内部 DNS、特权访问工作站（PAW）以及备份控制面。全网清零重建时最常见的惨剧是倒序抢修引发循环死锁——先拉数据库却连不上 KMS，修 KMS 又缺 OIDC/PKI 证书，拉 AD 又发现虚拟化宿主机把本地管理员绑在了已瘫痪的 AD 上。
 
-参照微软《Active Directory Forest Recovery Guide》[[15]](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide)，重建须严守 Stage 0 → Stage 4 自底向上拓扑序：
+参照微软《Active Directory Forest Recovery Guide》[[18]](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide)，重建须严守 Stage 0 → Stage 4 自底向上拓扑序：
 
 ![Tier-0 按序重建将冷启动压至 16.5 小时避免死锁](assets/23-cyber-resilience-clean-room-compliance/fig-05.svg)
 
 1. **Stage 0（带外破窗与 IRE 引导，串行 2.0 h / 热备 1.0 h）**：用离线 FIDO2 破窗账号登录恢复组织，经 MPA 解锁保险库，运行预审 IaC 拉起无公网 IRE 与本地认证宿主机。
-2. **Stage 1（Tier-0 身份/AD/PKI/DNS 权威恢复，串行 6.0 h / 热备 5.0 h）**：恢复首台根域控与 AD 集成 DNS，执行非权威 AD DS 还原、权威 SYSVOL 同步、旧域控元数据清理与五项 FSMO 角色夺取，并连续两次重置 `krbtgt` 密码以彻底作废黄金票据 [[15]](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide)；同步重签内部中间 CA 作废全部旧证书（见 [`SEC-03`](./03-pki-ca-revocation.md)）。
+2. **Stage 1（Tier-0 身份/AD/PKI/DNS 权威恢复，串行 6.0 h / 热备 5.0 h）**：恢复首台根域控与 AD 集成 DNS，执行非权威 AD DS 还原、权威 SYSVOL 同步、旧域控元数据清理与五项 FSMO 角色夺取，并连续两次重置 `krbtgt` 密码以彻底作废黄金票据 [[18]](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide)；同步重签内部中间 CA 作废全部旧证书（见 [`SEC-03`](./03-pki-ca-revocation.md)）。
 3. **Stage 2（基础控制面，串行 4.0 h / 热备 2.5 h）**：核验独立 KMS、部署全新 K8s 控制面（见 [`SEC-14`](./14-k8s-controlplane-security.md)）、Vault（见 [`SEC-09`](./09-secrets-vault-ha.md)）与 SLSA Build L3 一次性洁净 CI（见 [`SEC-16`](./16-supply-chain-slsa-sigstore.md)），禁复用旧常驻 Runner。
 4. **Stage 3（Tier-1 状态数据层，串行 8.0 h / 热备 6.0 h）**：挂载经洁净室放行的干净快照，回放已校验 WAL/Binlog，执行第 4 章抑制列表过滤。
 5. **Stage 4（Tier-2 应用重建与切流，串行 3.0 h / 热备 2.0 h）**：从已审计源码 Commit 重编无状态应用，端到端冒烟通过后切流 DNS 与 WAF。
@@ -184,12 +184,12 @@ $$V(T_{\text{retain}}) = V_{\text{base}} + r_{\text{net}} \cdot T_{\text{retain}
 
 ### 3.1 隔离恢复环境（IRE）的四条隔离红线
 
-依 NIST SP 800-184 事件恢复指南 [[3]](https://csrc.nist.gov/pubs/sp/800/184/final)，任何备份重返生产前须先进入 IaC 预置的隔离恢复环境（IRE）完成定界与验收：
+依 NIST SP 800-184 事件恢复指南 [[19]](https://csrc.nist.gov/pubs/sp/800/184/final)，任何备份重返生产前须先进入 IaC 预置的隔离恢复环境（IRE）完成定界与验收：
 
 ![洁净室隔离二分法与 48 小时遥测校验机制杜绝二次感染](assets/23-cyber-resilience-clean-room-compliance/fig-06.svg)
 
 1. **零生产路由与零公网出口**：IRE 独立部署在恢复组织账号内，无生产 VPC Peering/TGW，默认出站全拒，仅经 PrivateLink 访问必要控制面 API 与离线威胁规则库，锁死潜伏木马外联与横向探测。
-2. **只读保险库挂载与按需即毁工位**：经 MPA + RAM 获得只读恢复访问权 [[10]](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html) [[11]](https://docs.aws.amazon.com/mpa/latest/userguide/)；任一探测快照命中恶意载荷后，立即销毁该临时子网与克隆卷，防止跨轮污染。
+2. **只读保险库挂载与按需即毁工位**：经 MPA + RAM 获得只读恢复访问权 [[2]](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html) [[3]](https://docs.aws.amazon.com/mpa/latest/userguide/)；任一探测快照命中恶意载荷后，立即销毁该临时子网与克隆卷，防止跨轮污染。
 3. **带外干净扫描工具链**：EDR、YARA 规则、基线 SBOM 哈希与取证工具由离线签名源注入，绝不沿用受损生产环境里可能被篡改的安全代理。
 4. **数据与可执行层强制剥离**：只从备份救业务数据，操作系统与业务二进制一律从洁净基线镜像和带 SLSA 溯源签名的制品库全新拉起（见 [`SEC-16`](./16-supply-chain-slsa-sigstore.md)）。
 
@@ -267,15 +267,15 @@ def scan_mounted_volume(mount_dir: str, yara_rules: str) -> bool:
 
 ## 第 4 章 · 数据主权、跨境合规与“不可变 vs 被遗忘权”的工程解法
 
-180 d 合规 WORM 保险库刚一落地，隐私合规的正面冲突随即浮出水面：抗勒索要求 180 d 内连 Root 都不能删一字节，而欧盟 GDPR Article 17 删除权 [[18]](https://eur-lex.europa.eu/eli/reg/2016/679/oj) 要求无不当延迟地抹除请求用户的个人数据（通例 1 个日历月内响应 [[20]](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-erasure/)）。
+180 d 合规 WORM 保险库刚一落地，隐私合规的正面冲突随即浮出水面：抗勒索要求 180 d 内连 Root 都不能删一字节，而欧盟 GDPR Article 17 删除权 [[11]](https://eur-lex.europa.eu/eli/reg/2016/679/oj) 要求无不当延迟地抹除请求用户的个人数据（通例 1 个日历月内响应 [[20]](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-erasure/)）。
 
 ### 4.1 监管口径：EDPB 2026 CEF 报告、ICO “不可用”标准与 CNIL 审慎立场
 
-欧盟数据保护委员会（EDPB）2026 年 2 月发布的 CEF 2025 报告汇总了 32 个监管机构对 764 家控制者的核查，将“备份删除”列为七大共性短板之一：半数机构指出控制者缺乏备份删除流程或防恢复复活机制 [[19]](https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en)。综合三方口径须守住三条底线：
+欧盟数据保护委员会（EDPB）2026 年 2 月发布的 CEF 2025 报告汇总了 32 个监管机构对 764 家控制者的核查，将“备份删除”列为七大共性短板之一：半数机构指出控制者缺乏备份删除流程或防恢复复活机制 [[7]](https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en)。综合三方口径须守住三条底线：
 
 1. **备份按固定周期老化须置入“不可用（Beyond Use）”状态**：英国 ICO 指引允许不可变备份按固定日程覆盖淘汰，前提是不用于任何业务决策、不向第三方提供、严加访问隔离与加密，并向个人清晰告知备份保留周期 [[20]](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-erasure/)。
-2. **禁止灾备恢复把已删主体复活**：法国 CNIL《GDPR 开发者指南》[[21]](https://github.com/LINCnil/GDPR-Developer-Guide) 与 EDPB 报告 [[19]](https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en) 明确要求：在不能直接改写备份时，须配独立抑制列表，重载历史备份时自动重放删除。
-3. **简单掩码不等于擦除，加密擦除须符合 Purge 级标准**：EDPB 否定基础脱敏替代删除 [[19]](https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en)；NIST SP 800-88 Rev. 2（2025 年 9 月）将加密擦除（Cryptographic Erase）定为 Purge 级清除，要求数据从未明文落盘备份、采用 `>= 128-bit` 安全强度算法（如 AES-256-GCM）、主体级密钥严格隔离，并按 ISO/IEC 19790 彻底擦零密钥及其全部副本且留存审计证据 [[4]](https://csrc.nist.gov/pubs/sp/800/88/r2/final)。
+2. **禁止灾备恢复把已删主体复活**：法国 CNIL《GDPR 开发者指南》[[21]](https://github.com/LINCnil/GDPR-Developer-Guide) 与 EDPB 报告 [[7]](https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en) 明确要求：在不能直接改写备份时，须配独立抑制列表，重载历史备份时自动重放删除。
+3. **简单掩码不等于擦除，加密擦除须符合 Purge 级标准**：EDPB 否定基础脱敏替代删除 [[7]](https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en)；NIST SP 800-88 Rev. 2（2025 年 9 月）将加密擦除（Cryptographic Erase）定为 Purge 级清除，要求数据从未明文落盘备份、采用 `>= 128-bit` 安全强度算法（如 AES-256-GCM）、主体级密钥严格隔离，并按 ISO/IEC 19790 彻底擦零密钥及其全部副本且留存审计证据 [[8]](https://csrc.nist.gov/pubs/sp/800/88/r2/final)。
 
 ### 4.2 按主体加密擦除的密钥表膨胀与 KMS 吞吐算术（`calc/23.py model4`）
 
@@ -309,7 +309,7 @@ $$S_{\text{keydb}} = N_{\text{subj}} \times 256\text{ B}, \qquad Q_{\text{kms}} 
 | 大型：`10,000/d × 365 d` | 3,650,000 | 233.60 | 18.25 s（0.30 min） | 0.101% |
 | 超大型：`100,000/d × 365 d` | 36,500,000 | 2,336.00 | 182.50 s（3.04 min） | 1.014% |
 
-即便超大型平台全年 3,650 万 条墓碑，也仅占 2.34 GB、恢复过滤仅多花 3.04 min，与 GDPR Article 83(5) 最高全球年营业额 4% 罚单相比几乎零成本 [[18]](https://eur-lex.europa.eu/eli/reg/2016/679/oj)。
+即便超大型平台全年 3,650 万 条墓碑，也仅占 2.34 GB、恢复过滤仅多花 3.04 min，与 GDPR Article 83(5) 最高全球年营业额 4% 罚单相比几乎零成本 [[11]](https://eur-lex.europa.eu/eli/reg/2016/679/oj)。
 
 另一条极易被忽视的红线是数据主权与跨境数据驻留在容灾和日志中的隐性越境。欧盟法院 2020 年 7 月 `Schrems II`（Case C-311/18）判决撤销欧美隐私盾，要求跨境转移欧盟个人数据须具等效保护与补充措施 [[22]](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:62018CJ0311)。哪怕业务主库留在法兰克福，跨大洲复制到美国统一保险库、把含 PII 堆栈日志集中拉往北美 SIEM、或把欧盟快照拉去北美 IRE 取证，都会直接踩线。
 
@@ -368,7 +368,7 @@ $$S_{\text{keydb}} = N_{\text{subj}} \times 256\text{ B}, \qquad Q_{\text{kms}} 
 
 ### 5.3 【公开事故·媒体报道】MGM Resorts 2023 网络攻击：主动关停止血与 1 亿美元损失
 
-2023 年 9 月，MGM Resorts International 遭网络入侵。据其 2023 年 10 月 5 日向 SEC 提交的 Form 8-K [[25]](https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm)，MGM 于 9 月 12 日发布公开声明披露遭遇网络安全事件并主动关停部分美国系统，虽造成预订、房卡与现场设施中断（9 月入住率从去年同期 93% 降至 88%），但成功阻止犯罪行为人窃取客户银行账户与支付卡信息；攻击者窃得部分 2019 年 3 月前交易客户的姓名、联系方式、驾照号及少数人的社保号与护照号。MGM 披露事件对 2023 Q3 调整后物业 EBITDAR 造成约 `1 亿美元`负面影响，另产生不足 `1,000 万美元`一次性顾问费 [[25]](https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm)。（Form 8-K 原文仅称“犯罪行为人”与“网络安全事件”，未点名具体攻击路径；Mandiant M-Trends 2026 则指出针对帮助台语音钓鱼 Vishing 绕过 MFA 已升为 2025 年全球第二大初始向量 11% 与云端头号向量 23% [[7]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)。）恢复组织与审批账号必须彻底剥离常规帮助台重置流程。
+2023 年 9 月，MGM Resorts International 遭网络入侵。据其 2023 年 10 月 5 日向 SEC 提交的 Form 8-K [[25]](https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm)，MGM 于 9 月 12 日发布公开声明披露遭遇网络安全事件并主动关停部分美国系统，虽造成预订、房卡与现场设施中断（9 月入住率从去年同期 93% 降至 88%），但成功阻止犯罪行为人窃取客户银行账户与支付卡信息；攻击者窃得部分 2019 年 3 月前交易客户的姓名、联系方式、驾照号及少数人的社保号与护照号。MGM 披露事件对 2023 Q3 调整后物业 EBITDAR 造成约 `1 亿美元`负面影响，另产生不足 `1,000 万美元`一次性顾问费 [[25]](https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm)。（Form 8-K 原文仅称“犯罪行为人”与“网络安全事件”，未点名具体攻击路径；Mandiant M-Trends 2026 则指出针对帮助台语音钓鱼 Vishing 绕过 MFA 已升为 2025 年全球第二大初始向量 11% 与云端头号向量 23% [[4]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)。）恢复组织与审批账号必须彻底剥离常规帮助台重置流程。
 
 ### 5.4 【厂商公告】UniSuper 2024 Google Cloud 私有云误删：同控制面双地域失效与跨商备份救回
 
@@ -422,32 +422,58 @@ python3 calc/23.py --json | jq '{
 
 ## 参考文献
 
-[1] NIST. *NIST IR 8374 Rev. 1: Ransomware Risk Management — A Cybersecurity Framework 2.0 Community Profile* (2026-06) [https://csrc.nist.gov/pubs/ir/8374/r1/final](https://csrc.nist.gov/pubs/ir/8374/r1/final)
-[2] NIST. *NIST SP 800-209: Security Guidelines for Storage Infrastructure* (2020-10) [https://csrc.nist.gov/pubs/sp/800/209/final](https://csrc.nist.gov/pubs/sp/800/209/final)
-[3] NIST. *NIST SP 800-184: Guide for Cybersecurity Event Recovery* (2016-12) [https://csrc.nist.gov/pubs/sp/800/184/final](https://csrc.nist.gov/pubs/sp/800/184/final)
-[4] NIST. *NIST SP 800-88 Rev. 2: Guidelines for Media Sanitization* (2025-09) [https://csrc.nist.gov/pubs/sp/800/88/r2/final](https://csrc.nist.gov/pubs/sp/800/88/r2/final)
-[5] CISA, MS-ISAC, NSA, & FBI. *#StopRansomware Guide (v3.0)* (2023-10) [https://www.cisa.gov/stopransomware/ransomware-guide](https://www.cisa.gov/stopransomware/ransomware-guide)
-[6] Mandiant (Google Cloud Threat Intelligence). *M-Trends 2025: 16th Annual Edition* (2025-04) [https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2025](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2025)
-[7] Mandiant (Google Cloud Threat Intelligence). *M-Trends 2026: Data, Insights, and Strategies From the Frontlines* (2026-03) [https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)
-[8] AWS Documentation. *Locking objects with Object Lock (Amazon S3 User Guide)* (2026) [https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)
-[9] AWS Documentation. *AWS Backup Vault Lock (AWS Backup Developer Guide)* (2026) [https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html](https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html)
-[10] AWS Documentation. *Logically air-gapped vault (AWS Backup Developer Guide)* (2026) [https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html)
-[11] AWS Documentation. *AWS Organizations Multi-party approval User Guide* (2026) [https://docs.aws.amazon.com/mpa/latest/userguide/](https://docs.aws.amazon.com/mpa/latest/userguide/)
-[12] Microsoft Learn. *Multi-user authorization for Azure Backup using Resource Guard* (2026) [https://learn.microsoft.com/en-us/azure/backup/multi-user-authorization](https://learn.microsoft.com/en-us/azure/backup/multi-user-authorization)
-[13] AWS Documentation. *Deleting AWS KMS keys (AWS KMS Developer Guide)* (2026) [https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html](https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html)
-[14] AWS Documentation. *ScheduleKeyDeletion API Reference (AWS KMS)* (2026) [https://docs.aws.amazon.com/kms/latest/APIReference/API_ScheduleKeyDeletion.html](https://docs.aws.amazon.com/kms/latest/APIReference/API_ScheduleKeyDeletion.html)
-[15] Microsoft Learn. *Active Directory Forest Recovery Guide* (2025) [https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide)
-[16] Microsoft Learn. *Enterprise access model — Securing privileged access* (2025) [https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-access-model](https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-access-model)
-[17] AWS Whitepapers. *Disaster Recovery of Workloads on AWS: Recovery in the Cloud* (2025) [https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html)
-[18] European Union. *Regulation (EU) 2016/679 (General Data Protection Regulation, GDPR — Article 17 & Chapter V)* (2016) [https://eur-lex.europa.eu/eli/reg/2016/679/oj](https://eur-lex.europa.eu/eli/reg/2016/679/oj)
-[19] European Data Protection Board (EDPB). *Coordinated Enforcement Action: Implementation of the right to erasure by controllers (CEF 2025 Report)* (2026-02) [https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en](https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en)
+[1] AWS Documentation. *Locking objects with Object Lock (Amazon S3 User Guide)* (2026) [https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)
+
+[2] AWS Documentation. *Logically air-gapped vault (AWS Backup Developer Guide)* (2026) [https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html](https://docs.aws.amazon.com/aws-backup/latest/devguide/logicallyairgappedvault.html)
+
+[3] AWS Documentation. *AWS Organizations Multi-party approval User Guide* (2026) [https://docs.aws.amazon.com/mpa/latest/userguide/](https://docs.aws.amazon.com/mpa/latest/userguide/)
+
+[4] Mandiant (Google Cloud Threat Intelligence). *M-Trends 2026: Data, Insights, and Strategies From the Frontlines* (2026-03) [https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)
+
+[5] AWS Documentation. *Deleting AWS KMS keys (AWS KMS Developer Guide)* (2026) [https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html](https://docs.aws.amazon.com/kms/latest/developerguide/deleting-keys.html)
+
+[6] AWS Documentation. *ScheduleKeyDeletion API Reference (AWS KMS)* (2026) [https://docs.aws.amazon.com/kms/latest/APIReference/API_ScheduleKeyDeletion.html](https://docs.aws.amazon.com/kms/latest/APIReference/API_ScheduleKeyDeletion.html)
+
+[7] European Data Protection Board (EDPB). *Coordinated Enforcement Action: Implementation of the right to erasure by controllers (CEF 2025 Report)* (2026-02) [https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en](https://www.edpb.europa.eu/our-work-tools/our-documents/other/coordinated-enforcement-action-implementation-right-erasure_en)
+
+[8] NIST. *NIST SP 800-88 Rev. 2: Guidelines for Media Sanitization* (2025-09) [https://csrc.nist.gov/pubs/sp/800/88/r2/final](https://csrc.nist.gov/pubs/sp/800/88/r2/final)
+
+[9] NIST. *NIST IR 8374 Rev. 1: Ransomware Risk Management — A Cybersecurity Framework 2.0 Community Profile* (2026-06) [https://csrc.nist.gov/pubs/ir/8374/r1/final](https://csrc.nist.gov/pubs/ir/8374/r1/final)
+
+[10] AWS Whitepapers. *Disaster Recovery of Workloads on AWS: Recovery in the Cloud* (2025) [https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html)
+
+[11] European Union. *Regulation (EU) 2016/679 (General Data Protection Regulation, GDPR — Article 17 & Chapter V)* (2016) [https://eur-lex.europa.eu/eli/reg/2016/679/oj](https://eur-lex.europa.eu/eli/reg/2016/679/oj)
+
+[12] NIST. *NIST SP 800-209: Security Guidelines for Storage Infrastructure* (2020-10) [https://csrc.nist.gov/pubs/sp/800/209/final](https://csrc.nist.gov/pubs/sp/800/209/final)
+
+[13] CISA, MS-ISAC, NSA, & FBI. *#StopRansomware Guide (v3.0)* (2023-10) [https://www.cisa.gov/stopransomware/ransomware-guide](https://www.cisa.gov/stopransomware/ransomware-guide)
+
+[14] AWS Documentation. *AWS Backup Vault Lock (AWS Backup Developer Guide)* (2026) [https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html](https://docs.aws.amazon.com/aws-backup/latest/devguide/vault-lock.html)
+
+[15] Microsoft Learn. *Multi-user authorization for Azure Backup using Resource Guard* (2026) [https://learn.microsoft.com/en-us/azure/backup/multi-user-authorization](https://learn.microsoft.com/en-us/azure/backup/multi-user-authorization)
+
+[16] Mandiant (Google Cloud Threat Intelligence). *M-Trends 2025: 16th Annual Edition* (2025-04) [https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2025](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2025)
+
+[17] Microsoft Learn. *Enterprise access model — Securing privileged access* (2025) [https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-access-model](https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-access-model)
+
+[18] Microsoft Learn. *Active Directory Forest Recovery Guide* (2025) [https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide)
+
+[19] NIST. *NIST SP 800-184: Guide for Cybersecurity Event Recovery* (2016-12) [https://csrc.nist.gov/pubs/sp/800/184/final](https://csrc.nist.gov/pubs/sp/800/184/final)
+
 [20] UK Information Commissioner's Office (ICO). *Right to erasure (UK GDPR Guidance)* (2025) [https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-erasure/](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/individual-rights/right-to-erasure/)
+
 [21] CNIL (LINC). *GDPR Developer's Guide (Open Source Repository)* (2024) [https://github.com/LINCnil/GDPR-Developer-Guide](https://github.com/LINCnil/GDPR-Developer-Guide)
+
 [22] Court of Justice of the European Union (CJEU). *Judgment in Case C-311/18 (Data Protection Commissioner v Facebook Ireland Ltd and Maximillian Schrems — Schrems II)* (2020-07-16) [https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:62018CJ0311](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:62018CJ0311)
+
 [23] Greenberg, A. *The Untold Story of NotPetya, the Most Devastating Cyberattack in History* (WIRED, 2018-08-22) [https://www.wired.com/story/notpetya-cyberattack-ukraine-russia-code-crashed-the-world/](https://www.wired.com/story/notpetya-cyberattack-ukraine-russia-code-crashed-the-world/)
+
 [24] Norsk Hydro ASA. *Cyber-attack on Hydro (Official Incident Summary)* (updated 2024-05-15) [https://www.hydro.com/en/global/media/on-the-agenda/cyber-attack/](https://www.hydro.com/en/global/media/on-the-agenda/cyber-attack/)
+
 [25] MGM Resorts International. *Form 8-K Current Report (Items 2.02 & 7.01)* (SEC EDGAR, 2023-10-05) [https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm](https://www.sec.gov/Archives/edgar/data/789570/000119312523251667/d461062d8k.htm)
+
 [26] UniSuper & Google Cloud. *A joint statement from UniSuper and Google Cloud* (2024-05-08，2024-05-25 更新) [https://www.unisuper.com.au/about-us/media-centre/2024/a-joint-statement-from-unisuper-and-google-cloud](https://www.unisuper.com.au/about-us/media-centre/2024/a-joint-statement-from-unisuper-and-google-cloud)
+
 [27] Google Cloud Blog. *Details of Google Cloud GCVE incident* (2024-05-24) [https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)
 
 ---

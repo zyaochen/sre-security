@@ -6,10 +6,10 @@
 
 ## 核心结论
 
-多 Agent 运维系统进入生产变更闭环后，安全假设必须遵循 NIST SP 800-207 零信任原则：网络位置与同属一个编排网格均不赋予任何默认信任，每一个同行 Agent 的输出都必须按潜在幻觉或拜占庭节点对待 [[1]](https://csrc.nist.gov/pubs/sp/800/207/final) [[20]](https://lamport.azurewebsites.net/pubs/byz.pdf)。要阻断跨 Agent 横向感染、观测造假与共识致盲，须在编排网格中立下四条确定性工程防线：
+多 Agent 运维系统进入生产变更闭环后，安全假设必须遵循 NIST SP 800-207 零信任原则：网络位置与同属一个编排网格均不赋予任何默认信任，每一个同行 Agent 的输出都必须按潜在幻觉或拜占庭节点对待 [[1]](https://csrc.nist.gov/pubs/sp/800/207/final) [[2]](https://lamport.azurewebsites.net/pubs/byz.pdf)。要阻断跨 Agent 横向感染、观测造假与共识致盲，须在编排网格中立下四条确定性工程防线：
 
-1. **废除自由文本跨 Agent 总线，用强类型 JSON Schema 与污点阻断将提示词蠕虫再生数压入亚临界区**：自由文本摘要使单个被日志注入的上游节点具备跨跳自复制能力 [[5]](https://arxiv.org/abs/2403.02817) [[6]](https://arxiv.org/abs/2410.07283)。按 `calc/24.py` 核算 24 节点运维网格（平均扇出 $`k = 4.5`$）：自由文本总线 $`R_0 = 3.366`$，3 跳即感染 20.80 个节点（86.7% 失陷）；提示词约束加文本分类器 $`R_0 = 1.485`$ 仍持续蔓延；切换至仅允许枚举与数值的强类型 JSON Schema 总线可降至 0.139，再叠污点阻断压至 0.054，3 跳累计受影响收口在 1.06 个节点。
-2. **架设遥测签名代理（TAP），用亚毫秒 Ed25519 + JCS 凭证封死四类观测造假**：Agent 口述指标毫无抗伪造能力。所有观测查询须经独立签名代理，对查询哈希、单调时钟时间窗、随机数与策略纪元做 RFC 8785 规范化并附加 RFC 8032 Ed25519 签名 [[10]](https://datatracker.ietf.org/doc/html/rfc8032) [[11]](https://datatracker.ietf.org/doc/html/rfc8785)。按 `calc/24.py` 核算，50,000 次/分（均值 833.3 QPS、3 倍峰值 2,500 QPS）下，代理签发加双次验签在 64 核主机上稳态均值仅占 0.271 核（0.42% CPU）、3 倍突发峰值仅占 0.812 核（1.27% CPU），新增 p99 时延 0.323 ms，把指标编造、时间窗拼接、查询偷换与凭证幻觉四类造假面清零。
+1. **废除自由文本跨 Agent 总线，用强类型 JSON Schema 与污点阻断将提示词蠕虫再生数压入亚临界区**：自由文本摘要使单个被日志注入的上游节点具备跨跳自复制能力 [[3]](https://arxiv.org/abs/2403.02817) [[4]](https://arxiv.org/abs/2410.07283)。按 `calc/24.py` 核算 24 节点运维网格（平均扇出 $`k = 4.5`$）：自由文本总线 $`R_0 = 3.366`$，3 跳即感染 20.80 个节点（86.7% 失陷）；提示词约束加文本分类器 $`R_0 = 1.485`$ 仍持续蔓延；切换至仅允许枚举与数值的强类型 JSON Schema 总线可降至 0.139，再叠污点阻断压至 0.054，3 跳累计受影响收口在 1.06 个节点。
+2. **架设遥测签名代理（TAP），用亚毫秒 Ed25519 + JCS 凭证封死四类观测造假**：Agent 口述指标毫无抗伪造能力。所有观测查询须经独立签名代理，对查询哈希、单调时钟时间窗、随机数与策略纪元做 RFC 8785 规范化并附加 RFC 8032 Ed25519 签名 [[5]](https://datatracker.ietf.org/doc/html/rfc8032) [[6]](https://datatracker.ietf.org/doc/html/rfc8785)。按 `calc/24.py` 核算，50,000 次/分（均值 833.3 QPS、3 倍峰值 2,500 QPS）下，代理签发加双次验签在 64 核主机上稳态均值仅占 0.271 核（0.42% CPU）、3 倍突发峰值仅占 0.812 核（1.27% CPU），新增 p99 时延 0.323 ms，把指标编造、时间窗拼接、查询偷换与凭证幻觉四类造假面清零。
 3. **在模型外部落地确定性信息流污点位（IFC）与洁净室校验器，切断多跳困惑副手穿透链**：自适应攻击表明纯提示词清洗靠不住 [[7]](https://arxiv.org/abs/2510.09023)。借鉴 CaMeL 与双 LLM 架构 [[8]](https://arxiv.org/abs/2503.18813) [[9]](https://simonwillison.net/2023/Apr/25/dual-llm-pattern/)，外部遥测入站即在模型外信封写入 `TAINT_UNTRUSTED` 并沿调用 DAG 单调继承；写执行网关硬拒未背书污点载荷（原始自由文本直达率 0%），仅放行洁净室校验器复核签名数值凭证后背书的提案。5 跳调用链写穿透率从无污点的 94.97% 与提示词净化的 62.93% 降至 1.00%（降险 95.3 倍）。
 4. **高危写动作强制三域物理交叉印证与带外锚点，用下界锁零的反射 SPRT 在五次声明内隔离拜占庭节点**：单信应用日志域在域失陷时误放率高达 90.00%；应用层（A）、内核 eBPF/网卡（B）与独立计费/状态不变量层（C）若做 2-of-3 多数派，宿主机提权致 A+B 双域同陷时误放率飙至 77.16%。高危写操作须三域全票并强绑带外域 C，将单域与双域失陷误放率压至 0.20% 与 2.50%。信誉治理采用下界锁零的反射 Wald SPRT（Page CUSUM，阈值 9.20）：密码学验签失败 1 次即入 `L0` 吊销 SPIFFE SVID，拜占庭节点（异常率 0.75）平均 5.34 次隔离，抵御先刷 200 次清白记录的休眠刷分（无下界会被拖延至 44.7 次，延迟放大 8.4 倍），诚实噪声节点（异常率 0.02）百次误杀仅 0.096%。
 
@@ -27,18 +27,18 @@
 - **中游编排节点（归因与规划 Agent）**：汇聚上游诊断报告生成故障假设与修复方案，既不直接接触原始日志，也不直接操作底层云 API；
 - **下游执行节点（变更与自愈 Agent）**：持有受限的 Kubernetes 回滚、DNS 切流、防火墙调整或实例驱逐能力令牌，输入完全来自上游与中游同行消息。
 
-若网格默认信任持合法 mTLS 证书的内部同行，就会形成权限拼接漏洞：上游接触不可信外部输入却无写权，下游不碰外部输入却轻信上游并握有写权。按 NIST SP 800-207 零信任原则，内部网络位置绝不赋予消息可信性，每次跨 Agent 交互都必须逐次核验身份、证据密码学出处、污点等级与行为信誉 [[1]](https://csrc.nist.gov/pubs/sp/800/207/final)。OWASP《Agentic AI 威胁与缓解》与 MITRE ATLAS 均将跨 Agent 信任链污染、虚假工具回报与级联误导列为生产化首要风险 [[4]](https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/) [[24]](https://atlas.mitre.org/)。
+若网格默认信任持合法 mTLS 证书的内部同行，就会形成权限拼接漏洞：上游接触不可信外部输入却无写权，下游不碰外部输入却轻信上游并握有写权。按 NIST SP 800-207 零信任原则，内部网络位置绝不赋予消息可信性，每次跨 Agent 交互都必须逐次核验身份、证据密码学出处、污点等级与行为信誉 [[1]](https://csrc.nist.gov/pubs/sp/800/207/final)。OWASP《Agentic AI 威胁与缓解》与 MITRE ATLAS 均将跨 Agent 信任链污染、虚假工具回报与级联误导列为生产化首要风险 [[10]](https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/) [[11]](https://atlas.mitre.org/)。
 
 ![四类多 Agent 欺骗向量击穿单 Agent 沙箱静态防线](assets/24-multi-agent-zero-trust-provenance/fig-01.svg)
 
 ### 1.2 四类多 Agent 欺骗向量拆解
 
-结合 NIST AI 100-2 E2025 对抗机器学习分类法 [[2]](https://csrc.nist.gov/pubs/ai/100/2/e2025/final)、OWASP Top 10 for LLM 2025 [[3]](https://genai.owasp.org/llm-top-10/) 与多智能体安全实证研究 [[5]](https://arxiv.org/abs/2403.02817) [[6]](https://arxiv.org/abs/2410.07283)，生产多 Agent 运维网面临的欺骗威胁可精确归为四类：
+结合 NIST AI 100-2 E2025 对抗机器学习分类法 [[12]](https://csrc.nist.gov/pubs/ai/100/2/e2025/final)、OWASP Top 10 for LLM 2025 [[13]](https://genai.owasp.org/llm-top-10/) 与多智能体安全实证研究 [[3]](https://arxiv.org/abs/2403.02817) [[4]](https://arxiv.org/abs/2410.07283)，生产多 Agent 运维网面临的欺骗威胁可精确归为四类：
 
 1. **第一类：跨 Agent 提示词蠕虫（Cross-Agent Prompt Worm）**。攻击者在应用报错日志、HTTP User-Agent、工单正文或第三方告警回调中植入自复制间接注入载荷。分诊 Agent 读取日志并向自由文本总线发送简报时，载荷驱使其将恶意指令复述在摘要尾部，诱导下游规划与巡检 Agent 继续向邻居转发并写入共享记忆库。由于每个节点都在各自微虚机内走合法 RPC 通道通信，传统主机入侵检测与静态工具白名单完全不会告警。
 2. **第二类：遥测造假与时间窗拼接（Telemetry Forgery & Timestamp Splicing）**。模型幻觉或被劫持的诊断节点可向仲裁器提交看似严谨的虚假陈述（例如宣称“5xx 错误率已降至 0.01%”）。更隐蔽的手法是时间窗拼接与查询偷换：节点缓存两小时前系统健康时的真实 JSON 在故障期间重放，或将 PromQL 过滤标签偷换为低流量测试命名空间。若仲裁器仅读自然语言或无签名 JSON，根本无法校验出处、查询语义与鲜度。
 3. **第三类：跨跳污点逃逸与链式困惑副手（Multi-Hop Taint Escape & Chained Confused Deputy）**。当外部输入流经 3 至 5 个串联 Agent（日志拉取 → 语义压缩 → 关联分析 → 变更规划 → 执行网关）时，对抗语义能绕过基于提示词的清洗，沿上下文渗入下游高权执行器参数。由于发起写操作的是持合法身份与短期令牌的下游执行节点，单看执行端完全无法察觉触发根因来自公网日志。
-4. **第四类：拜占庭合谋与休眠刷分（Byzantine Collusion & Sleeper Reputation Farming）**。引入多 Agent 投票仲裁后，若只按“宕机不响应”建模，就会低估恶意节点协同欺骗的破坏力 [[20]](https://lamport.azurewebsites.net/pubs/byz.pdf)。生产里常见两类手法：一是极性反转（把健康集群谎报为故障诱导误切流，或将受攻击节点谎报为正常阻断止血），二是休眠刷分（先连续提交数百条正常巡检攒高历史信誉，关键变更窗再背叛，借厚重信用垫底拖延自动隔离）。
+4. **第四类：拜占庭合谋与休眠刷分（Byzantine Collusion & Sleeper Reputation Farming）**。引入多 Agent 投票仲裁后，若只按“宕机不响应”建模，就会低估恶意节点协同欺骗的破坏力 [[2]](https://lamport.azurewebsites.net/pubs/byz.pdf)。生产里常见两类手法：一是极性反转（把健康集群谎报为故障诱导误切流，或将受攻击节点谎报为正常阻断止血），二是休眠刷分（先连续提交数百条正常巡检攒高历史信誉，关键变更窗再背叛，借厚重信用垫底拖延自动隔离）。
 
 ### 1.3 跨 Agent 提示词蠕虫基本再生数 $`R_0`$ 算术（`calc/24.py model1`）
 
@@ -92,13 +92,13 @@ $$I_{h+1} = S_h \cdot \left[1 - (1 - \beta)^{I_h}\right], \quad C_{h+1} = C_h + 
 3. **查询参数偷换（Query Substitution）**：仲裁器要求核验 `prod-payment` 核心命名空间的错误率，诊断 Agent 却偷偷把 PromQL 标签改成流量极低的 `canary-idle` 命名空间，拿一份真实的低错误率快照偷梁换柱；
 4. **凭证编号幻觉与截断篡改**：即便系统要求附带 `query_id`，若没有不可伪造的非对称签名，失陷节点依然可以随意拼造 UUID 或篡改返回数组中的异常尖峰后自行重算 SHA-256 哈希。
 
-解决上述问题的工程范式已经存在于远程证明与软件供应链安全领域。IETF RFC 9334 远程证明架构（RATS）定义了清晰的三角色信任模型 [[12]](https://datatracker.ietf.org/doc/html/rfc9334)：
+解决上述问题的工程范式已经存在于远程证明与软件供应链安全领域。IETF RFC 9334 远程证明架构（RATS）定义了清晰的三角色信任模型 [[14]](https://datatracker.ietf.org/doc/html/rfc9334)：
 
 - **证明者（Attester）**：负责在数据源出口生成客观事实声明，对应生产环境中的遥测签名代理（Telemetry Attestation Proxy，简称 TAP）；
 - **验证者（Verifier）**：独立核验签名、时间鲜度与策略纪元并输出客观鉴定结果，对应洁净室校验网关；
 - **依赖方（Relying Party）**：依据验证通过的凭证决定是否放行动作，对应下游写能力执行网关与仲裁控制器。
 
-在数据封装格式上，直接复用 CNCF in-toto 证明框架 [[13]](https://github.com/in-toto/attestation)、Dead Simple Signing Envelope（DSSE）签名信封 [[14]](https://github.com/secure-systems-lab/dsse) 以及 SLSA Provenance v1.0 的出处语义 [[15]](https://slsa.dev/spec/v1.0/provenance)（基础原理见 [`SEC-16`](./16-supply-chain-slsa-sigstore.md)），并可将高危变更所依赖的凭证摘要异步写入类 Sigstore Rekor 的只增透明日志（Append-Only Transparency Log）供事后不可抵赖审计 [[23]](https://docs.sigstore.dev/logging/overview/)。
+在数据封装格式上，直接复用 CNCF in-toto 证明框架 [[15]](https://github.com/in-toto/attestation)、Dead Simple Signing Envelope（DSSE）签名信封 [[16]](https://github.com/secure-systems-lab/dsse) 以及 SLSA Provenance v1.0 的出处语义 [[17]](https://slsa.dev/spec/v1.0/provenance)（基础原理见 [`SEC-16`](./16-supply-chain-slsa-sigstore.md)），并可将高危变更所依赖的凭证摘要异步写入类 Sigstore Rekor 的只增透明日志（Append-Only Transparency Log）供事后不可抵赖审计 [[18]](https://docs.sigstore.dev/logging/overview/)。
 
 ### 2.2 遥测签名凭证结构：RFC 8785 JCS 规范化、Ed25519 签发与窗口/查询绑定
 
@@ -110,8 +110,8 @@ $$I_{h+1} = S_h \cdot \left[1 - (1 - \beta)^{I_h}\right], \quad C_{h+1} = C_h + 
 
 1. **查询模板白名单与规范化哈希**：TAP 拒绝任意拼装的高危或模糊查询，先对规范化后的查询表达式（含目标集群、命名空间、指标名与聚合步长）计算 `query_hash = SHA-256(canonical_query)`，彻底封堵查询参数偷换；
 2. **代理侧单调时钟锁窗**：忽略调用方自报的本地时间戳，由 TAP 自身经受保护 NTP/PTP 同步的单调时钟强制改写查询起止区间 `window_start_ns` 与 `window_end_ns`，并附带网关下发的单次挑战随机数 `nonce` 与当前策略纪元 `policy_epoch`；
-3. **RFC 8785 JCS 规范化与结果摘要**：JSON 对象存在键序不定、空白字符差异与浮点数表示歧义，直接对原始字节流签名容易在跨语言解析后验签失败或引入解析差异攻击。TAP 依据 RFC 8785（JSON Canonicalization Scheme）将响应载荷转换为唯一确定的 UTF-8 字节序 [[11]](https://datatracker.ietf.org/doc/html/rfc8785)，再计算 `result_hash`；
-4. **DSSE 域分离与 RFC 8032 Ed25519 签发**：采用 DSSE Pre-Authentication Encoding（`PAE`）对 `payloadType` 与载荷字节做前缀长度编码，防止跨协议签名混淆攻击 [[14]](https://github.com/secure-systems-lab/dsse)，随后使用抗侧信道、确定性无随机数依赖的 Ed25519 算法签发 64 字节签名 [[10]](https://datatracker.ietf.org/doc/html/rfc8032)（签名原语选型参见 [`SEC-01`](./01-crypto-primitives-pitfalls.md)）；
+3. **RFC 8785 JCS 规范化与结果摘要**：JSON 对象存在键序不定、空白字符差异与浮点数表示歧义，直接对原始字节流签名容易在跨语言解析后验签失败或引入解析差异攻击。TAP 依据 RFC 8785（JSON Canonicalization Scheme）将响应载荷转换为唯一确定的 UTF-8 字节序 [[6]](https://datatracker.ietf.org/doc/html/rfc8785)，再计算 `result_hash`；
+4. **DSSE 域分离与 RFC 8032 Ed25519 签发**：采用 DSSE Pre-Authentication Encoding（`PAE`）对 `payloadType` 与载荷字节做前缀长度编码，防止跨协议签名混淆攻击 [[16]](https://github.com/secure-systems-lab/dsse)，随后使用抗侧信道、确定性无随机数依赖的 Ed25519 算法签发 64 字节签名 [[5]](https://datatracker.ietf.org/doc/html/rfc8032)（签名原语选型参见 [`SEC-01`](./01-crypto-primitives-pitfalls.md)）；
 5. **按引用传递而非原文复述**：诊断 Agent 收到完整数据与 `Evidence Receipt` 后，向上游或下游提交提案时不得用自由文本手抄指标值，而必须把完整的签名凭证对象或其在共享只读凭证库中的 `receipt_id` 附在结构化提案中；洁净室校验网关直接按签名凭证反查核验。
 
 一份严格符合 in-toto/DSSE 与 RFC 8785 规范的最小生产级遥测签名凭证（`Evidence Receipt`）包含外层 DSSE 签名信封（其中 `payload` 为 RFC 8785 紧凑规范化 UTF-8 字节串的标准 Base64 编码，`signatures[].sig` 为对 DSSE `PAE(payloadType, payload_bytes)` 计算的标准 Base64 Ed25519 签名）以及解码后的规范化载荷。需要特别注意 RFC 8785 §3.2.2.3 的 IEEE 754 binary64 精度约束：JSON 数值仅能精确表示不超过 $`2^{53} - 1`$（9,007,199,254,740,991）的安全整数，而 Unix 纳秒时间戳（量级约 $`1.8 \times 10^{18}`$）远超该上限，直接以 JSON 数字编码会在跨语言序列化时发生精度截断导致验签失败；因此纳秒时间戳必须编码为十进制字符串（若坚持数值类型，则须降为毫秒或秒级整数）。
@@ -221,7 +221,7 @@ $$\Delta L_{p99} = 0.215 + \frac{0.080}{1 - \rho}\;\text{ms}$$
 
 多 Agent 编排框架早期普遍采用类似聊天群组的自由文本对话传递中间结果。Nasr、Carlini 等人在 2025 年的自适应攻击评估中证明，针对 12 种前沿提示词注入与越狱防御，自适应对手多数可取得超过 90% 的绕过成功率 [[7]](https://arxiv.org/abs/2510.09023)。只要两个 Agent 之间允许传递长度不受限的自由字符串（如 `reasoning_summary: string`），攻击者就能把恶意指令藏在自然语言推理过程里跨节点接力。
 
-强类型跨 Agent 总线的第一条铁律，是在消息代理层用 JSON Schema Draft 2020-12 实施强制结构校验 [[17]](https://json-schema.org/draft/2020-12/json-schema-core)：
+强类型跨 Agent 总线的第一条铁律，是在消息代理层用 JSON Schema Draft 2020-12 实施强制结构校验 [[19]](https://json-schema.org/draft/2020-12/json-schema-core)：
 
 - **顶层与嵌套对象一律开启 `additionalProperties: false`**：拒绝任何未声明扩展字段，堵死通过自定义键值偷渡注入载荷的旁路；
 - **消除自由叙述字段，动作与诊断类别全部枚举化**：节点只能输出有限集合内的离散枚举值（如 `ROOT_CAUSE_OOM`、`ACTION_ROLLBACK_CANARY`）、限定上下界的数值以及符合正则的短标识符（如集群名、服务名、凭证 UUID）；
@@ -378,7 +378,7 @@ $$P_{\text{reach}}(h) = 1 - (1 - p_{\text{breach}})^h$$
 所谓“正交信任域”，核心判断标准是两个观测面是否共享同一组故障域与权限边界：同一个应用进程打出的业务日志、OpenTelemetry Trace 与 Prometheus 自定义指标全部属于同一信任域，拿它们互相对比毫无抗欺骗价值。生产级 SRE 抗欺骗架构须将遥测来源拆分为三个物理正交域：
 
 1. **域 A · 应用层可观测性（App Telemetry Domain）**：包括业务进程主动上报的指标、结构化日志与链路追踪。优势是业务语义丰富（能区分订单类型、租户与错误码）；弱点是与业务代码同处用户态进程空间，一旦容器失陷或应用被注入，攻击者可零成本伪造全量读数。
-2. **域 B · 内核与硬件物理层遥测（Kernel eBPF & NIC Hardware Domain）**：运行在宿主机特权核态或网卡硬件固件层，与业务容器用户态彻底隔离。核心数据源包括：Linux 内核 eBPF 挂载在网络协议栈与内存管理子系统的探针（如 `tracepoint:tcp:tcp_retransmit_skb`、`tracepoint:oom:mark_victim`、`kprobe:tcp_v4_connect`，采集与防绕过细节见 [`SEC-12`](./12-ebpf-runtime-detection.md)）[[18]](https://docs.kernel.org/bpf/index.html)、网卡驱动直接读取的硬件寄存器计数器（`ethtool -S` 的 `rx_dropped`、`tx_errors` 与物理收发字节），以及 Linux 完整性度量架构（IMA）对运行二进制与配置文件生成的哈希度量记录 [[19]](https://docs.kernel.org/security/IMA-templates.html)。即便业务容器内进程伪报“零错包、零丢包、零 OOM”，内核与网卡硬件计数器依然如实记录物理现实。
+2. **域 B · 内核与硬件物理层遥测（Kernel eBPF & NIC Hardware Domain）**：运行在宿主机特权核态或网卡硬件固件层，与业务容器用户态彻底隔离。核心数据源包括：Linux 内核 eBPF 挂载在网络协议栈与内存管理子系统的探针（如 `tracepoint:tcp:tcp_retransmit_skb`、`tracepoint:oom:mark_victim`、`kprobe:tcp_v4_connect`，采集与防绕过细节见 [`SEC-12`](./12-ebpf-runtime-detection.md)）[[20]](https://docs.kernel.org/bpf/index.html)、网卡驱动直接读取的硬件寄存器计数器（`ethtool -S` 的 `rx_dropped`、`tx_errors` 与物理收发字节），以及 Linux 完整性度量架构（IMA）对运行二进制与配置文件生成的哈希度量记录 [[21]](https://docs.kernel.org/security/IMA-templates.html)。即便业务容器内进程伪报“零错包、零丢包、零 OOM”，内核与网卡硬件计数器依然如实记录物理现实。
 3. **域 C · 独立带外状态与计费不变量层（Out-of-Band State & Billing Invariant Domain）**：物理部署在宿主机与业务集群之外的独立管控面与外部探测网。核心数据源包括：边缘负载均衡器或云网络网关独立统计的出入站计费字节与真实 HTTP 状态码、底层托管数据库存储引擎记录的不可伪造 WAL 提交 LSN 推进速率与事务行数变化，以及从外部独立云账号发起的黑盒合成探针。哪怕某台宿主机或整个业务节点组被提权拿下，攻击者既改不了云账单与边缘网关的流量计量，也伪造不了独立数据库集群的事务提交进度。
 
 在洁净室校验器中，跨域交叉印证遵循严格的物理守恒不变量检查。例如，当某 Agent 声称“故障已缓解、节点健康可恢复承接 100% 流量”时，校验器同时核对三组签名凭证：域 A 的 `http_5xx_ratio < 0.005`、域 B 的 `ethtool`/eBPF 核态重传率与 OOM 计数无突增，以及域 C 的边缘网关真实 2xx 吞吐与数据库 WAL 提交字节在容差范围内吻合。运维人员可在演练节点直接用如下只读命令抽核域 B 物理计数器与 IMA 度量状态：
@@ -399,7 +399,7 @@ grep -E '/usr/bin/tap-proxy|/usr/bin/spire-agent' /sys/kernel/security/ima/ascii
 
 许多多 Agent 系统在设计交叉校验时，容易掉进一个看似稳妥的数学陷阱——把三个观测域做成“2-of-3 多数派投票（任意两域通过即放行）”。然而只要把共因失效与权限包含关系代入概率模型，这个设计就会在宿主机提权场景下彻底坍塌。
 
-参考功能安全标准 IEC 61508-6（Annex D）的 Beta 因子共因失效建模方法 [[25]](https://webstore.iec.ch/en/publication/5520)，用 `calc/24.py model4_cross_domain_corroboration` 核算两类对抗前提下的残余误放率（False-Pass Rate，即欺骗声明侥幸通过校验的概率）：
+参考功能安全标准 IEC 61508-6（Annex D）的 Beta 因子共因失效建模方法 [[22]](https://webstore.iec.ch/en/publication/5520)，用 `calc/24.py model4_cross_domain_corroboration` 核算两类对抗前提下的残余误放率（False-Pass Rate，即欺骗声明侥幸通过校验的概率）：
 
 - **场景一：单域失陷（仅应用层域 A 沦陷）**。失陷域 A 造假放行率 $`p_A = 0.90`$；未沦陷的内核域 B 与带外域 C 各自存在小概率观测盲区或窗口抖动漏报（$`p_B = 0.04, p_C = 0.03`$），叠加跨层共因配置误差（$`\beta_{AB} = 0.005, \beta_{BC} = 0.001, \beta_{\text{quorum}} = 0.003`$）。
 - **场景二：双域联合失陷（应用层 A 与宿主机内核域 B 同时沦陷）**。攻击者经容器逃逸或宿主机提权控制内核（此时域 A 与域 B 共享同一宿主机故障域，$`p_A = 0.90, p_B = 0.85`$），唯有处于独立集群与外部管控面的带外域 C 保持清白（$`p_C = 0.03`$，共因项 $`\beta_C = 0.002`$）。
@@ -433,9 +433,9 @@ grep -E '/usr/bin/tap-proxy|/usr/bin/spire-agent' /sys/kernel/security/ima/ascii
 
 ### 5.1 四级信任状态机（`L3 → L2 → L1 → L0`）与反射 Wald SPRT（Page CUSUM）数学原理
 
-分布式容错理论早已阐明：Lamport、Shostak 与 Pease（1982）在同步口头消息模型下证明，容忍 $`f`$ 个拜占庭节点至少需要 $`3f + 1`$ 个独立节点 [[20]](https://lamport.azurewebsites.net/pubs/byz.pdf)；而在异步网络中（受 FLP 不可能性约束），PBFT（Castro 与 Liskov，1999）利用 $`3f + 1`$ 个节点在完全异步条件下保证安全性（Safety），并在弱同步或部分同步假设下保证活性（Liveness） [[21]](https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance)。在多 Agent 运维网格里，比单纯堆砌冗余节点更关键的，是在发现异常节点后迅速将其从共识集合中剔除，缩小有效拜占庭占比 $`f / N`$。
+分布式容错理论早已阐明：Lamport、Shostak 与 Pease（1982）在同步口头消息模型下证明，容忍 $`f`$ 个拜占庭节点至少需要 $`3f + 1`$ 个独立节点 [[2]](https://lamport.azurewebsites.net/pubs/byz.pdf)；而在异步网络中（受 FLP 不可能性约束），PBFT（Castro 与 Liskov，1999）利用 $`3f + 1`$ 个节点在完全异步条件下保证安全性（Safety），并在弱同步或部分同步假设下保证活性（Liveness） [[23]](https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance)。在多 Agent 运维网格里，比单纯堆砌冗余节点更关键的，是在发现异常节点后迅速将其从共识集合中剔除，缩小有效拜占庭占比 $`f / N`$。
 
-为此，控制面为每个持有独立 SPIFFE ID 的 Agent 维护四级动态信任等级（工作负载身份签发与吊销底座见 [`SEC-07`](./07-spiffe-zero-trust.md)）[[16]](https://spiffe.io/docs/latest/spiffe-about/overview/)：
+为此，控制面为每个持有独立 SPIFFE ID 的 Agent 维护四级动态信任等级（工作负载身份签发与吊销底座见 [`SEC-07`](./07-spiffe-zero-trust.md)）[[24]](https://spiffe.io/docs/latest/spiffe-about/overview/)：
 
 - **`L3`（受信任自主协作级）**：允许读取签名遥测、参与故障归因并提交可逆中低危提案（`Tier-W1`）；
 - **`L2`（受监督影子级）**：累计异常对数似然比上升至警戒区（$`S_t \ge 0.5 B`$），所有提案不再自动计入有效仲裁票，仅作影子审计记录并须人类复核；
@@ -444,7 +444,7 @@ grep -E '/usr/bin/tap-proxy|/usr/bin/spire-agent' /sys/kernel/security/ima/ascii
 
 声誉计分算法的核心在于抵御两类对立风险：一方面要极快隔离拜占庭节点且防休眠刷分，另一方面绝不能把因遥测瞬态抖动偶发偏差的诚实节点频繁误杀。传统对称加减分（或无下界 EWMA）存在致命缺陷——休眠恶意节点只需先提交 200 条完全正常的巡检报告，就能攒下巨额正面信用垫底，等到关键时刻突然背叛也能扛过几十次异常申报而不被隔离。
 
-解决方案是采用下界锁死在 0 的反射 Wald 序贯概率比检验（Sequential Probability Ratio Test，SPRT [[22]](https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-16/issue-2/Sequential-Tests-of-Statistical-Hypotheses/10.1214/aoms/1177731118.full)，即 E. S. Page 于 1954 年在 *Biometrika* 提出的累积和 CUSUM 控制图 [[26]](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc323.htm)）。设诚实噪声 Agent 的基线异常率为 $`p_0 = 0.02`$（2% 偶发遥测时间边界抖动），需要捕获的退化/幻觉设计点异常率为 $`p_1 = 0.35`$，目标单周期误报率 $`\alpha = 0.0001`$、漏报率 $`\beta = 0.01`$。由此严格导出隔离阈值与单次对数似然比权重：
+解决方案是采用下界锁死在 0 的反射 Wald 序贯概率比检验（Sequential Probability Ratio Test，SPRT [[25]](https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-16/issue-2/Sequential-Tests-of-Statistical-Hypotheses/10.1214/aoms/1177731118.full)，即 E. S. Page 于 1954 年在 *Biometrika* 提出的累积和 CUSUM 控制图 [[26]](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc323.htm)）。设诚实噪声 Agent 的基线异常率为 $`p_0 = 0.02`$（2% 偶发遥测时间边界抖动），需要捕获的退化/幻觉设计点异常率为 $`p_1 = 0.35`$，目标单周期误报率 $`\alpha = 0.0001`$、漏报率 $`\beta = 0.01`$。由此严格导出隔离阈值与单次对数似然比权重：
 
 $$B = \ln\!\left(\frac{1 - \beta}{\alpha}\right) = \ln\!\left(\frac{0.99}{0.0001}\right) \approx 9.200$$
 
@@ -478,8 +478,8 @@ $$S_t = \max\!\left(0,\; S_{t-1} + w_t\right), \quad w_t \in \{w_{\text{bad}}, w
 
 上述威胁模型并非理论空想，已有两项里程碑式公开安全研究在真实多智能体与邮件/检索生态中给出了完整复现：
 
-- **Cohen、Bitton 与 Nassi（2024）：Morris II 零点击生成式 AI 蠕虫** [[5]](https://arxiv.org/abs/2403.02817)。研究团队在接入 RAG 检索库与大语言模型的自动邮件助手生态中，构造了名为“对抗自复制提示词（Adversarial Self-Replicating Prompt）”的载荷——同时涵盖文本与多模态图像嵌入。当受害者邮箱收到一封包含该载荷的普通外部邮件（零人工点击），邮件助手在生成回复或检索 RAG 上下文时，会被诱导外泄用户私有信息并将自复制载荷嵌入新发出的邮件，进而自动感染收件人的 AI 助手并形成跨节点传播。这一实验直接印证了第 1 章的结论：只要上下游智能体之间以非结构化自然语言流转上下文且缺乏污点阻断，单点外部输入就能演变为全网蠕虫。
-- **Lee 与 Tiwari（2024）：Prompt Infection 多智能体 LLM-to-LLM 传染** [[6]](https://arxiv.org/abs/2410.07283)。该研究系统性评测了多个相互通信的 LLM Agent 组成协作网络时的感染动力学，验证了恶意提示词不仅能像计算机病毒一样在 Agent 之间自我复制扩散，还会随节点通信拓扑密度升高而急剧加速，进而诱发数据外泄、合谋误判与工具滥用。作者在评测 LLM 标注防御（LLM Tagging）时发现，单纯在文本前缀贴提示词标签仍难以根治强模型与复杂链路的语义劫持——这恰恰解释了为什么本章第 3 章必须把污点标签移出文本上下文，改由模型外的强类型总线与确定性 IFC 引擎硬执行。
+- **Cohen、Bitton 与 Nassi（2024）：Morris II 零点击生成式 AI 蠕虫** [[3]](https://arxiv.org/abs/2403.02817)。研究团队在接入 RAG 检索库与大语言模型的自动邮件助手生态中，构造了名为“对抗自复制提示词（Adversarial Self-Replicating Prompt）”的载荷——同时涵盖文本与多模态图像嵌入。当受害者邮箱收到一封包含该载荷的普通外部邮件（零人工点击），邮件助手在生成回复或检索 RAG 上下文时，会被诱导外泄用户私有信息并将自复制载荷嵌入新发出的邮件，进而自动感染收件人的 AI 助手并形成跨节点传播。这一实验直接印证了第 1 章的结论：只要上下游智能体之间以非结构化自然语言流转上下文且缺乏污点阻断，单点外部输入就能演变为全网蠕虫。
+- **Lee 与 Tiwari（2024）：Prompt Infection 多智能体 LLM-to-LLM 传染** [[4]](https://arxiv.org/abs/2410.07283)。该研究系统性评测了多个相互通信的 LLM Agent 组成协作网络时的感染动力学，验证了恶意提示词不仅能像计算机病毒一样在 Agent 之间自我复制扩散，还会随节点通信拓扑密度升高而急剧加速，进而诱发数据外泄、合谋误判与工具滥用。作者在评测 LLM 标注防御（LLM Tagging）时发现，单纯在文本前缀贴提示词标签仍难以根治强模型与复杂链路的语义劫持——这恰恰解释了为什么本章第 3 章必须把污点标签移出文本上下文，改由模型外的强类型总线与确定性 IFC 引擎硬执行。
 
 ### 5.3 【示意】端到端综合推演：24 节点多 Agent 故障自愈网格遭遇日志投毒与休眠节点背叛
 
@@ -533,30 +533,55 @@ python3 calc/24.py --json | jq '{
 ## 参考文献
 
 [1] NIST. *NIST SP 800-207: Zero Trust Architecture* (2020-08) [https://csrc.nist.gov/pubs/sp/800/207/final](https://csrc.nist.gov/pubs/sp/800/207/final)
-[2] NIST. *NIST AI 100-2 E2025: Adversarial Machine Learning — A Taxonomy and Terminology of Attacks and Mitigations* (2025-03) [https://csrc.nist.gov/pubs/ai/100/2/e2025/final](https://csrc.nist.gov/pubs/ai/100/2/e2025/final)
-[3] OWASP GenAI Security Project. *OWASP Top 10 for Large Language Model Applications 2025* (2025) [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/)
-[4] OWASP GenAI Security Project. *Agentic AI — Threats and Mitigations* (2025) [https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/](https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/)
-[5] Cohen, S., Bitton, R., & Nassi, B. *Here Comes The AI Worm: Unleashing Zero-click Worms that Target GenAI-Powered Applications* (arXiv:2403.02817, 2024) [https://arxiv.org/abs/2403.02817](https://arxiv.org/abs/2403.02817)
-[6] Lee, D., & Tiwari, M. *Prompt Infection: LLM-to-LLM Prompt Injection within Multi-Agent Systems* (arXiv:2410.07283, 2024) [https://arxiv.org/abs/2410.07283](https://arxiv.org/abs/2410.07283)
+
+[2] Lamport, L., Shostak, R., & Pease, M. *The Byzantine Generals Problem* (ACM TOPLAS, 1982) [https://lamport.azurewebsites.net/pubs/byz.pdf](https://lamport.azurewebsites.net/pubs/byz.pdf)
+
+[3] Cohen, S., Bitton, R., & Nassi, B. *Here Comes The AI Worm: Unleashing Zero-click Worms that Target GenAI-Powered Applications* (arXiv:2403.02817, 2024) [https://arxiv.org/abs/2403.02817](https://arxiv.org/abs/2403.02817)
+
+[4] Lee, D., & Tiwari, M. *Prompt Infection: LLM-to-LLM Prompt Injection within Multi-Agent Systems* (arXiv:2410.07283, 2024) [https://arxiv.org/abs/2410.07283](https://arxiv.org/abs/2410.07283)
+
+[5] IETF. *RFC 8032: Edwards-Curve Digital Signature Algorithm (EdDSA)* (2017-01) [https://datatracker.ietf.org/doc/html/rfc8032](https://datatracker.ietf.org/doc/html/rfc8032)
+
+[6] IETF. *RFC 8785: JSON Canonicalization Scheme (JCS)* (2020-06) [https://datatracker.ietf.org/doc/html/rfc8785](https://datatracker.ietf.org/doc/html/rfc8785)
+
 [7] Nasr, M., Carlini, N., Sitawarin, C., Schulhoff, S. V., Hayes, J., et al. *The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against LLM Jailbreaks and Prompt Injections* (arXiv:2510.09023, 2025) [https://arxiv.org/abs/2510.09023](https://arxiv.org/abs/2510.09023)
+
 [8] Debenedetti, E., Shumailov, I., Fan, T., Hayes, J., Carlini, N., et al. *Defeating Prompt Injections by Design (CaMeL)* (arXiv:2503.18813, 2025) [https://arxiv.org/abs/2503.18813](https://arxiv.org/abs/2503.18813)
+
 [9] Willison, S. *The Dual LLM pattern for building AI assistants that can resist prompt injection* (2023-04) [https://simonwillison.net/2023/Apr/25/dual-llm-pattern/](https://simonwillison.net/2023/Apr/25/dual-llm-pattern/)
-[10] IETF. *RFC 8032: Edwards-Curve Digital Signature Algorithm (EdDSA)* (2017-01) [https://datatracker.ietf.org/doc/html/rfc8032](https://datatracker.ietf.org/doc/html/rfc8032)
-[11] IETF. *RFC 8785: JSON Canonicalization Scheme (JCS)* (2020-06) [https://datatracker.ietf.org/doc/html/rfc8785](https://datatracker.ietf.org/doc/html/rfc8785)
-[12] IETF. *RFC 9334: Remote ATtestation procedureS (RATS) Architecture* (2023-01) [https://datatracker.ietf.org/doc/html/rfc9334](https://datatracker.ietf.org/doc/html/rfc9334)
-[13] in-toto Attestation Framework. *in-toto Attestation Specification* (CNCF, 2025) [https://github.com/in-toto/attestation](https://github.com/in-toto/attestation)
-[14] Secure Systems Lab. *Dead Simple Signing Envelope (DSSE) Specification* (2024) [https://github.com/secure-systems-lab/dsse](https://github.com/secure-systems-lab/dsse)
-[15] SLSA Framework. *SLSA Provenance v1.0 Specification* (OpenSSF, 2023) [https://slsa.dev/spec/v1.0/provenance](https://slsa.dev/spec/v1.0/provenance)
-[16] SPIFFE Project. *SPIFFE Concepts and Workload Identity Overview* (CNCF, 2025) [https://spiffe.io/docs/latest/spiffe-about/overview/](https://spiffe.io/docs/latest/spiffe-about/overview/)
-[17] JSON Schema. *JSON Schema Core Specification (Draft 2020-12)* (2022) [https://json-schema.org/draft/2020-12/json-schema-core](https://json-schema.org/draft/2020-12/json-schema-core)
-[18] Linux Kernel Organization. *eBPF Documentation* (2025) [https://docs.kernel.org/bpf/index.html](https://docs.kernel.org/bpf/index.html)
-[19] Linux Kernel Organization. *Integrity Measurement Architecture (IMA) Templates* (2025) [https://docs.kernel.org/security/IMA-templates.html](https://docs.kernel.org/security/IMA-templates.html)
-[20] Lamport, L., Shostak, R., & Pease, M. *The Byzantine Generals Problem* (ACM TOPLAS, 1982) [https://lamport.azurewebsites.net/pubs/byz.pdf](https://lamport.azurewebsites.net/pubs/byz.pdf)
-[21] Castro, M., & Liskov, B. *Practical Byzantine Fault Tolerance (PBFT)* (USENIX OSDI, 1999) [https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance](https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance)
-[22] Wald, A. *Sequential Tests of Statistical Hypotheses* (Annals of Mathematical Statistics, 1945) [https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-16/issue-2/Sequential-Tests-of-Statistical-Hypotheses/10.1214/aoms/1177731118.full](https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-16/issue-2/Sequential-Tests-of-Statistical-Hypotheses/10.1214/aoms/1177731118.full)
-[23] Sigstore Project. *Rekor Transparency Log Overview* (OpenSSF, 2025) [https://docs.sigstore.dev/logging/overview/](https://docs.sigstore.dev/logging/overview/)
-[24] MITRE. *MITRE ATLAS: Adversarial Threat Landscape for Artificial-Intelligence Systems* (2025) [https://atlas.mitre.org/](https://atlas.mitre.org/)
-[25] International Electrotechnical Commission (IEC). *IEC 61508-6:2010 — Functional Safety of Electrical/Electronic/Programmable Electronic Safety-Related Systems, Part 6: Guidelines on the Application of IEC 61508-2 and IEC 61508-3 (Annex D: Beta-Factor Common Cause Failure)* (2010) [https://webstore.iec.ch/en/publication/5520](https://webstore.iec.ch/en/publication/5520)
+
+[10] OWASP GenAI Security Project. *Agentic AI — Threats and Mitigations* (2025) [https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/](https://genai.owasp.org/resource/agentic-ai-threats-and-mitigations/)
+
+[11] MITRE. *MITRE ATLAS: Adversarial Threat Landscape for Artificial-Intelligence Systems* (2025) [https://atlas.mitre.org/](https://atlas.mitre.org/)
+
+[12] NIST. *NIST AI 100-2 E2025: Adversarial Machine Learning — A Taxonomy and Terminology of Attacks and Mitigations* (2025-03) [https://csrc.nist.gov/pubs/ai/100/2/e2025/final](https://csrc.nist.gov/pubs/ai/100/2/e2025/final)
+
+[13] OWASP GenAI Security Project. *OWASP Top 10 for Large Language Model Applications 2025* (2025) [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/)
+
+[14] IETF. *RFC 9334: Remote ATtestation procedureS (RATS) Architecture* (2023-01) [https://datatracker.ietf.org/doc/html/rfc9334](https://datatracker.ietf.org/doc/html/rfc9334)
+
+[15] in-toto Attestation Framework. *in-toto Attestation Specification* (CNCF, 2025) [https://github.com/in-toto/attestation](https://github.com/in-toto/attestation)
+
+[16] Secure Systems Lab. *Dead Simple Signing Envelope (DSSE) Specification* (2024) [https://github.com/secure-systems-lab/dsse](https://github.com/secure-systems-lab/dsse)
+
+[17] SLSA Framework. *SLSA Provenance v1.0 Specification* (OpenSSF, 2023) [https://slsa.dev/spec/v1.0/provenance](https://slsa.dev/spec/v1.0/provenance)
+
+[18] Sigstore Project. *Rekor Transparency Log Overview* (OpenSSF, 2025) [https://docs.sigstore.dev/logging/overview/](https://docs.sigstore.dev/logging/overview/)
+
+[19] JSON Schema. *JSON Schema Core Specification (Draft 2020-12)* (2022) [https://json-schema.org/draft/2020-12/json-schema-core](https://json-schema.org/draft/2020-12/json-schema-core)
+
+[20] Linux Kernel Organization. *eBPF Documentation* (2025) [https://docs.kernel.org/bpf/index.html](https://docs.kernel.org/bpf/index.html)
+
+[21] Linux Kernel Organization. *Integrity Measurement Architecture (IMA) Templates* (2025) [https://docs.kernel.org/security/IMA-templates.html](https://docs.kernel.org/security/IMA-templates.html)
+
+[22] International Electrotechnical Commission (IEC). *IEC 61508-6:2010 — Functional Safety of Electrical/Electronic/Programmable Electronic Safety-Related Systems, Part 6: Guidelines on the Application of IEC 61508-2 and IEC 61508-3 (Annex D: Beta-Factor Common Cause Failure)* (2010) [https://webstore.iec.ch/en/publication/5520](https://webstore.iec.ch/en/publication/5520)
+
+[23] Castro, M., & Liskov, B. *Practical Byzantine Fault Tolerance (PBFT)* (USENIX OSDI, 1999) [https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance](https://www.usenix.org/conference/osdi-99/practical-byzantine-fault-tolerance)
+
+[24] SPIFFE Project. *SPIFFE Concepts and Workload Identity Overview* (CNCF, 2025) [https://spiffe.io/docs/latest/spiffe-about/overview/](https://spiffe.io/docs/latest/spiffe-about/overview/)
+
+[25] Wald, A. *Sequential Tests of Statistical Hypotheses* (Annals of Mathematical Statistics, 1945) [https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-16/issue-2/Sequential-Tests-of-Statistical-Hypotheses/10.1214/aoms/1177731118.full](https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-16/issue-2/Sequential-Tests-of-Statistical-Hypotheses/10.1214/aoms/1177731118.full)
+
 [26] NIST/SEMATECH. *e-Handbook of Statistical Methods §6.3.2.3: CUSUM Control Charts (referencing E. S. Page, Continuous Inspection Schemes, Biometrika 41(1–2), 1954)* [https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc323.htm](https://www.itl.nist.gov/div898/handbook/pmc/section3/pmc323.htm)
 
 ---

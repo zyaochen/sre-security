@@ -6,11 +6,11 @@
 
 ## 核心结论
 
-- **TLS 1.3 省掉 1 个 RTT 的关键是首包预置 `KeyShare` 与握手全程加密**。RFC 5246（TLS 1.2）先谈套件再换公钥，完整握手需 `2-RTT` [[2]](https://datatracker.ietf.org/doc/html/rfc5246)。RFC 8446（TLS 1.3）在首个 `ClientHello` 附带 `32 B` `X25519` 临时公钥，服务端回包即完成 `ECDHE` 派生并用 `Handshake Secret` 加密证书与签名，压至 `1-RTT` 并防中间网元嗅探篡改 [[1]](https://datatracker.ietf.org/doc/html/rfc8446) [[25]](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)。
-- **稳态看带宽（AEAD），重连看新建连接率（非对称签名）**。3.0 GHz、`AES-NI` 按 `1.2 cpb` 估算，单机跑 40 Gbps 对称流量仅占 2.00 核。Intel 白皮书在 Westmere 上实测 AES-128 CTR 为 `1.38 cpb`，按此折算约 2.30 核 [[7]](https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf)。一旦闪断触发 80,000 新建/秒重连，单签 450 μs 的 `RSA-2048` 握手耗用 36.00 核（总 38.00 核），超出 32 核网关容量；单签 35 μs 的 `ECDSA P-256` 仅占 2.80 核（总 4.80 核）。叠加 Linux `kTLS`（`SOL_TLS`）与 `sendfile` 零拷贝，还可省掉内核到用户态的二次拷贝 [[5]](https://docs.kernel.org/networking/tls.html) [[26]](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)。
-- **`STEK` 静态不轮换等于让全集群丧失前向安全**。无状态恢复用 `STEK` 加密主密钥交客户端持有 [[9]](https://datatracker.ietf.org/doc/html/rfc5077)，任一节点 `STEK` 外泄即可离线解密其周期内全部历史密文 [[10]](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)。多网关可运行三槽位（`K1`/`K2`/`K3`）滑动轮换：每 1 h 换签发钥、票据存活 2 h、满 3 h 内存归零销毁。该参数为本文示例；Cloudflare 2015 年的做法是每小时轮换、旧钥保留 18 h [[11]](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)。
-- **`0-RTT` 缺少服务端随机挑战，切勿对写接口直接放行**。开启 `0-RTT` 须同时配置三道防线：网关注入 `Early-Data: 1` 头并对非幂等写请求返回 `HTTP 425 Too Early` 退回 `1-RTT` [[12]](https://datatracker.ietf.org/doc/html/rfc8470)；校验票据年龄偏差 ≤ 10 s；部署 10 s 窗单次消费或分片布隆过滤器 [[1]](https://datatracker.ietf.org/doc/html/rfc8446)。
-- **东西向 `mTLS` 唯一采信 `SAN URI`，收口 `Strict` 须走四阶段灰度**。容器 IP 高频漂移，鉴权须废除 `CN` 与源 IP，仅验 X.509 `SAN URI`（如 `spiffe://prod/ns/order/sa/api`）[[14]](https://datatracker.ietf.org/doc/html/rfc5280) [[15]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)。迁移应历经 `Permissive` 盘点、客户端发证（密文率 ≥99.9%）与 0% 误拦影子审计，再切 100% `Strict` [[17]](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)。
+- **TLS 1.3 省掉 1 个 RTT 的关键是首包预置 `KeyShare` 与握手全程加密**。RFC 5246（TLS 1.2）先谈套件再换公钥，完整握手需 `2-RTT` [[1]](https://datatracker.ietf.org/doc/html/rfc5246)。RFC 8446（TLS 1.3）在首个 `ClientHello` 附带 `32 B` `X25519` 临时公钥，服务端回包即完成 `ECDHE` 派生并用 `Handshake Secret` 加密证书与签名，压至 `1-RTT` 并防中间网元嗅探篡改 [[2]](https://datatracker.ietf.org/doc/html/rfc8446) [[3]](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)。
+- **稳态看带宽（AEAD），重连看新建连接率（非对称签名）**。3.0 GHz、`AES-NI` 按 `1.2 cpb` 估算，单机跑 40 Gbps 对称流量仅占 2.00 核。Intel 白皮书在 Westmere 上实测 AES-128 CTR 为 `1.38 cpb`，按此折算约 2.30 核 [[4]](https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf)。一旦闪断触发 80,000 新建/秒重连，单签 450 μs 的 `RSA-2048` 握手耗用 36.00 核（总 38.00 核），超出 32 核网关容量；单签 35 μs 的 `ECDSA P-256` 仅占 2.80 核（总 4.80 核）。叠加 Linux `kTLS`（`SOL_TLS`）与 `sendfile` 零拷贝，还可省掉内核到用户态的二次拷贝 [[5]](https://docs.kernel.org/networking/tls.html) [[6]](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)。
+- **`STEK` 静态不轮换等于让全集群丧失前向安全**。无状态恢复用 `STEK` 加密主密钥交客户端持有 [[7]](https://datatracker.ietf.org/doc/html/rfc5077)，任一节点 `STEK` 外泄即可离线解密其周期内全部历史密文 [[8]](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)。多网关可运行三槽位（`K1`/`K2`/`K3`）滑动轮换：每 1 h 换签发钥、票据存活 2 h、满 3 h 内存归零销毁。该参数为本文示例；Cloudflare 2015 年的做法是每小时轮换、旧钥保留 18 h [[9]](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)。
+- **`0-RTT` 缺少服务端随机挑战，切勿对写接口直接放行**。开启 `0-RTT` 须同时配置三道防线：网关注入 `Early-Data: 1` 头并对非幂等写请求返回 `HTTP 425 Too Early` 退回 `1-RTT` [[10]](https://datatracker.ietf.org/doc/html/rfc8470)；校验票据年龄偏差 ≤ 10 s；部署 10 s 窗单次消费或分片布隆过滤器 [[2]](https://datatracker.ietf.org/doc/html/rfc8446)。
+- **东西向 `mTLS` 唯一采信 `SAN URI`，收口 `Strict` 须走四阶段灰度**。容器 IP 高频漂移，鉴权须废除 `CN` 与源 IP，仅验 X.509 `SAN URI`（如 `spiffe://prod/ns/order/sa/api`）[[11]](https://datatracker.ietf.org/doc/html/rfc5280) [[12]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)。迁移应历经 `Permissive` 盘点、客户端发证（密文率 ≥99.9%）与 0% 误拦影子审计，再切 100% `Strict` [[13]](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)。
 
 围绕全书四个维度，本篇承接 [SEC-01](./01-crypto-primitives-pitfalls.md) 推进到连接工程。信任根与身份落地双向 `mTLS` `SAN URI` 绑定与降级哨兵；最小权限与隔离靠 HKDF 三阶派生与 3 h `STEK` 零化收窄泄露范围；供应链与变更可信落实套件四级清退与 `Permissive → Strict` 校验机制；检测响应与防自锁聚焦握手限流、`0-RTT` 425 退回与双受回滚开关。
 
@@ -26,26 +26,26 @@
 
 ## 第 1 章 · TLS 1.2 到 TLS 1.3 状态机演进与内核 kTLS 下沉：省掉 1 个 RTT 的密码学代价与收益
 
-跨洋链路（如 140 ms RTT）或弱网环境下，多余的握手往返直接推高尾延迟 `p99`。排障 TLS 1.3 需先看清 RFC 5246（TLS 1.2）到 RFC 8446（TLS 1.3）在往返轮次、密钥树与内核卸载上的重构 [[1]](https://datatracker.ietf.org/doc/html/rfc8446) [[2]](https://datatracker.ietf.org/doc/html/rfc5246)。
+跨洋链路（如 140 ms RTT）或弱网环境下，多余的握手往返直接推高尾延迟 `p99`。排障 TLS 1.3 需先看清 RFC 5246（TLS 1.2）到 RFC 8446（TLS 1.3）在往返轮次、密钥树与内核卸载上的重构 [[2]](https://datatracker.ietf.org/doc/html/rfc8446) [[1]](https://datatracker.ietf.org/doc/html/rfc5246)。
 
 ### 1.1 为什么 TLS 1.2 卡在 2-RTT，而 TLS 1.3 能压进 1-RTT
 
-TCP 三次握手（`1-RTT`）完成后，TLS 1.2 采用「先协商套件，再换密钥参数」的串行流程 [[2]](https://datatracker.ietf.org/doc/html/rfc5246)。第 1 个 RTT 中，客户端发 `ClientHello` 仅提议套件而不带公钥，服务端明文返回 `ServerHello`、`Certificate`（约 3 KiB–5 KiB）与带签名的 `ServerKeyExchange`。第 2 个 RTT 中，客户端验完证书才生成临时密钥对，回传 `ClientKeyExchange`、`ChangeCipherSpec` 与 `Finished`，等服务端回 `ChangeCipherSpec + Finished` 满 `2-RTT` 后方能发 HTTP 请求。
+TCP 三次握手（`1-RTT`）完成后，TLS 1.2 采用「先协商套件，再换密钥参数」的串行流程 [[1]](https://datatracker.ietf.org/doc/html/rfc5246)。第 1 个 RTT 中，客户端发 `ClientHello` 仅提议套件而不带公钥，服务端明文返回 `ServerHello`、`Certificate`（约 3 KiB–5 KiB）与带签名的 `ServerKeyExchange`。第 2 个 RTT 中，客户端验完证书才生成临时密钥对，回传 `ClientKeyExchange`、`ChangeCipherSpec` 与 `Finished`，等服务端回 `ChangeCipherSpec + Finished` 满 `2-RTT` 后方能发 HTTP 请求。
 
-TLS 1.3 砍掉了静态 RSA 与全部 CBC/弱曲线，把密钥交换组收敛到少数标准曲线（首选 `X25519`，次选 `P-256`、`P-384`）[[4]](https://datatracker.ietf.org/doc/html/rfc7748)，让客户端得以在首包直接预置公钥：
+TLS 1.3 砍掉了静态 RSA 与全部 CBC/弱曲线，把密钥交换组收敛到少数标准曲线（首选 `X25519`，次选 `P-256`、`P-384`）[[14]](https://datatracker.ietf.org/doc/html/rfc7748)，让客户端得以在首包直接预置公钥：
 
 ![TLS 1.3 首包携带密钥共享，比 TLS 1.2 省掉 1 个完整 RTT](assets/02-tls-mtls-handshake/fig-01.svg)
 
-如上图下半段所示，TLS 1.3 客户端在首个 `ClientHello` 中以 `supported_versions` 声明 `0x0304`，并在 `key_share` 附带 `32 B` `X25519` 临时公钥（后量子混合 `X25519MLKEM768` 为 `1216 B`，见 [SEC-01](./01-crypto-primitives-pitfalls.md)）。服务端收到首包即算出共享秘密 $`Z = \text{X25519}(d_S, Q_C)`$。它在同一返回窗口内发回明文 `ServerHello(KeyShare)`，以及由 `Handshake Secret` 加密的 `{EncryptedExtensions}`、`{Certificate}`、`{CertificateVerify}` 与 `{Finished}` [[1]](https://datatracker.ietf.org/doc/html/rfc8446)。客户端验签通过后，满 `1-RTT` 即可同包发出 `{Finished}` 与加密业务请求。
+如上图下半段所示，TLS 1.3 客户端在首个 `ClientHello` 中以 `supported_versions` 声明 `0x0304`，并在 `key_share` 附带 `32 B` `X25519` 临时公钥（后量子混合 `X25519MLKEM768` 为 `1216 B`，见 [SEC-01](./01-crypto-primitives-pitfalls.md)）。服务端收到首包即算出共享秘密 $`Z = \text{X25519}(d_S, Q_C)`$。它在同一返回窗口内发回明文 `ServerHello(KeyShare)`，以及由 `Handshake Secret` 加密的 `{EncryptedExtensions}`、`{Certificate}`、`{CertificateVerify}` 与 `{Finished}` [[2]](https://datatracker.ietf.org/doc/html/rfc8446)。客户端验签通过后，满 `1-RTT` 即可同包发出 `{Finished}` 与加密业务请求。
 
 线上抓包需警惕两处协议机制：
 
 - **`HelloRetryRequest`（HRR）退化回 `2-RTT`**：若客户端首包仅带 `X25519` 公钥而网关只开 `P-256`，服务端会返回 `HelloRetryRequest`。其随机数为固定值 `CF 21 AD 74...`，即 SHA-256(`"HelloRetryRequest"`)。客户端被迫重发带 `P-256` 公钥的 `ClientHello`，握手退回 `2-RTT`。生产网关曲线列表须把 `X25519` 置顶以维持 `99.9%+` 首包命中率。
-- **中间盒僵化伪装与 `8 B` 降级哨兵**：早期草案在 `ClientHello` 版本字段直写 `0x0304` 时，多项扫描测得超 3% 的 TLS 1.2 服务端直接断连。2017 年 2 月浏览器灰度 draft-18 时，部分中间盒又因缺少明文 `ChangeCipherSpec` 与 `session_id` 拒绝连接，Chrome 访问 Gmail 的 TLS 1.3 成功率仅 92.3%（TLS 1.2 为 98.3%）[[25]](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)。RFC 8446 因此在外层 `legacy_version` 保留 `0x0303` 并发送兼容假 `ChangeCipherSpec`，改用扩展 `supported_versions (0x002b)` 识别 TLS 1.3。当 TLS 1.3 服务端被动协商低版本时，须在 `ServerHello.random` 末尾 `8 B` 写入哨兵 `"DOWNGRD\x01"`（TLS 1.2）或 `"DOWNGRD\x00"`，客户端检出降级即抛 `illegal_parameter` 断连 [[1]](https://datatracker.ietf.org/doc/html/rfc8446)。
+- **中间盒僵化伪装与 `8 B` 降级哨兵**：早期草案在 `ClientHello` 版本字段直写 `0x0304` 时，多项扫描测得超 3% 的 TLS 1.2 服务端直接断连。2017 年 2 月浏览器灰度 draft-18 时，部分中间盒又因缺少明文 `ChangeCipherSpec` 与 `session_id` 拒绝连接，Chrome 访问 Gmail 的 TLS 1.3 成功率仅 92.3%（TLS 1.2 为 98.3%）[[3]](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)。RFC 8446 因此在外层 `legacy_version` 保留 `0x0303` 并发送兼容假 `ChangeCipherSpec`，改用扩展 `supported_versions (0x002b)` 识别 TLS 1.3。当 TLS 1.3 服务端被动协商低版本时，须在 `ServerHello.random` 末尾 `8 B` 写入哨兵 `"DOWNGRD\x01"`（TLS 1.2）或 `"DOWNGRD\x00"`，客户端检出降级即抛 `illegal_parameter` 断连 [[2]](https://datatracker.ietf.org/doc/html/rfc8446)。
 
 ### 1.2 HKDF 三阶密钥派生树与 Linux 内核 kTLS 零拷贝下沉
 
-不同于 TLS 1.2 末尾一次性算 `48 B` `master_secret`，RFC 8446 §7.1 采用 RFC 5869 HKDF（HMAC 提取-扩展函数） 构造单向推进的三阶密钥树 [[1]](https://datatracker.ietf.org/doc/html/rfc8446) [[3]](https://datatracker.ietf.org/doc/html/rfc5869)：
+不同于 TLS 1.2 末尾一次性算 `48 B` `master_secret`，RFC 8446 §7.1 采用 RFC 5869 HKDF（HMAC 提取-扩展函数） 构造单向推进的三阶密钥树 [[2]](https://datatracker.ietf.org/doc/html/rfc8446) [[15]](https://datatracker.ietf.org/doc/html/rfc5869)：
 
 $$\begin{aligned}
 \text{HKDF-Extract}(\text{salt}, \text{IKM}) &= \text{HMAC-Hash}(\text{salt}, \text{IKM}) \\
@@ -58,8 +58,8 @@ $$\begin{aligned}
 
 1. **`Early Secret`（`0-RTT` 域）**：以全 0 盐值提取恢复 `PSK`（首次握手填全 0 种子），绑定 `ClientHello` 转录派生早发流量密钥；因未混入本轮临时 `ECDHE`，前向安全受限于 `STEK` 轮换周期。
 2. **`Handshake Secret`（握手加密域）**：混入本轮 `X25519` 共享秘密 $`Z`$，绑定 `ClientHello || ServerHello` 转录加密后续握手消息与证书。中间人篡改首包任意比特，都会导致握手密文 AEAD 认证标签当场校验失败。
-3. **`Master Secret`（`1-RTT` 业务与恢复域）**：推进提取出双向业务流量密钥 `application_traffic_secret_0`，并在客户端 `Finished` 后派生 `resumption_master_secret` 供签发下次恢复 `PSK`。长连接记录数逼近 AES-GCM 重设水线（如 $`2^{24.5}`$ 条）时，发一条轻量 `KeyUpdate` 即可步进换钥而无需重握手 [[1]](https://datatracker.ietf.org/doc/html/rfc8446)。
-4. **Linux 内核 `kTLS`（`SOL_TLS`）数据面卸载**：传统用户态 TLS 无法用 `sendfile()`，须把页缓存明文拷到用户态 `SSL_write()` 加密后再拷回套接字，多耗两趟内存总线 [[8]](https://netdevconf.info/1.2/papers/ktls.pdf)。Linux `net/tls/`（`kTLS`）让用户态密码库只处理握手，算出 `128/256-bit`（`128-bit` 或 `256-bit`）会话密钥与 `64-bit` 序列号后，经 `setsockopt(SOL_TLS)` 注入内核 [[5]](https://docs.kernel.org/networking/tls.html)。此后 `sendfile()` 直通内核 `TLS_SW`（`AES-NI`/`VAES`）或智能网卡 `TLS_HW` 硬件加密 [[6]](https://docs.kernel.org/networking/tls-offload.html)。Netflix Open Connect 在 FreeBSD 上采用相同思路（内核 TLS 加 `sendfile()`），2017 年纯 TLS 吞吐做到约 90 Gbps，瓶颈在内存带宽 [[26]](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)。
+3. **`Master Secret`（`1-RTT` 业务与恢复域）**：推进提取出双向业务流量密钥 `application_traffic_secret_0`，并在客户端 `Finished` 后派生 `resumption_master_secret` 供签发下次恢复 `PSK`。长连接记录数逼近 AES-GCM 重设水线（如 $`2^{24.5}`$ 条）时，发一条轻量 `KeyUpdate` 即可步进换钥而无需重握手 [[2]](https://datatracker.ietf.org/doc/html/rfc8446)。
+4. **Linux 内核 `kTLS`（`SOL_TLS`）数据面卸载**：传统用户态 TLS 无法用 `sendfile()`，须把页缓存明文拷到用户态 `SSL_write()` 加密后再拷回套接字，多耗两趟内存总线 [[16]](https://netdevconf.info/1.2/papers/ktls.pdf)。Linux `net/tls/`（`kTLS`）让用户态密码库只处理握手，算出 `128/256-bit`（`128-bit` 或 `256-bit`）会话密钥与 `64-bit` 序列号后，经 `setsockopt(SOL_TLS)` 注入内核 [[5]](https://docs.kernel.org/networking/tls.html)。此后 `sendfile()` 直通内核 `TLS_SW`（`AES-NI`/`VAES`）或智能网卡 `TLS_HW` 硬件加密 [[17]](https://docs.kernel.org/networking/tls-offload.html)。Netflix Open Connect 在 FreeBSD 上采用相同思路（内核 TLS 加 `sendfile()`），2017 年纯 TLS 吞吐做到约 90 Gbps，瓶颈在内存带宽 [[6]](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)。
 
 现场用 `openssl s_client` 与 `/proc/net/tls_stat` 核验握手参数及 `kTLS` 卸载水位：
 
@@ -88,14 +88,14 @@ TlsDecryptError                 0
 
 ## 第 2 章 · 握手与记录层 CPU 预算算术及分布式 STEK 轮换：重连风暴怎样压满 32 核网关
 
-许多网关压测只跑 40 Gbps 长连接带宽，见 CPU 不到 15% 便上线。一旦网络闪断触发十万客户端同秒重连，整排网关 CPU 会很快冲至 100%，连健康检查都超时，进而陷入重连正反馈。该场景为示意，Slack 2022-02-22 复盘记录了发生在缓存与数据库层的同类正反馈（见 5.2 [[24]](https://slack.engineering/slacks-incident-on-2-22-22/)）。容量规划必须拆算非对称握手核数与对称记录层核数。
+许多网关压测只跑 40 Gbps 长连接带宽，见 CPU 不到 15% 便上线。一旦网络闪断触发十万客户端同秒重连，整排网关 CPU 会很快冲至 100%，连健康检查都超时，进而陷入重连正反馈。该场景为示意，Slack 2022-02-22 复盘记录了发生在缓存与数据库层的同类正反馈（见 5.2 [[18]](https://slack.engineering/slacks-incident-on-2-22-22/)）。容量规划必须拆算非对称握手核数与对称记录层核数。
 
 ### 2.1 非对称签名 vs 对称 AEAD：重连风暴下的 CPU 核数边界推导
 
 在 3.0 GHz x86-64 单核上，两类开销相差悬殊：
 
 1. **冷路径非对称签名（正比于每秒新建完整握手数 $`Q_{\text{conn}}`$）**：每条新连接需一次 `X25519` 交换加一次私钥签名。`ECDSA P-256` 综合耗时约 35 μs，`RSA-2048` 模幂约 450 μs（慢近 13 倍）。`RSA-4096` 本文按 4 倍保守取 1800 μs；按模幂 $`O(k^3)`$ 严格外推约为 3600 μs。
-2. **热路径对称 AEAD（正比于吞吐率 $`B_{\text{Gbps}}`$）**：记录层按最大 16 KiB 切块，开启 `AES-NI` 与 `PCLMULQDQ` 后，`AES-128-GCM` 按 `1.2 cpb` 估算。Intel 白皮书在 Westmere 2.67 GHz 上仅给出 AES-128 CTR `1.38 cpb` 与 CBC 解密 `1.30 cpb`，未列 GCM 数字 [[7]](https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf)。纯软 SIMD `ChaCha20-Poly1305` 估算约 `2.5 cpb`，RFC 8439 未给出性能实测 [[22]](https://datatracker.ietf.org/doc/html/rfc8439)。
+2. **热路径对称 AEAD（正比于吞吐率 $`B_{\text{Gbps}}`$）**：记录层按最大 16 KiB 切块，开启 `AES-NI` 与 `PCLMULQDQ` 后，`AES-128-GCM` 按 `1.2 cpb` 估算。Intel 白皮书在 Westmere 2.67 GHz 上仅给出 AES-128 CTR `1.38 cpb` 与 CBC 解密 `1.30 cpb`，未列 GCM 数字 [[4]](https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf)。纯软 SIMD `ChaCha20-Poly1305` 估算约 `2.5 cpb`，RFC 8439 未给出性能实测 [[19]](https://datatracker.ietf.org/doc/html/rfc8439)。
 
 设新建连接率为 $`Q_{\text{conn}}`$、单次握手耗时 $`t_{\text{sign}}`$（`μs`）、十进制吞吐 $`B_{\text{Gbps}}`$（$`1\text{ Gbps}=1.25\times 10^8\text{ B/s}`$）。令 AEAD 周期比为 $`c_{\text{aead}}`$、核主频为 $`f_{\text{GHz}}`$，总物理核数 $`C_{\text{total}}`$ 如下（见 [SEC-22](./22-security-arithmetic.md)）：
 
@@ -129,32 +129,32 @@ handshake 144.00 cores + AEAD record 2.00 cores = 146.00 cores
 
 ### 2.2 会话恢复演进与分布式 STEK 三槽位滑动轮换
 
-除 `ECDSA` 外，无状态 `Session Ticket`（RFC 5077 与 TLS 1.3 `NewSessionTicket`）用网关对称密钥 `STEK` 加密恢复凭据后交客户端保存，如 OpenSSL `80 B` 格式含 `16 B key_name`、`32 B` AES 与 `32 B` HMAC。这省去了早期 `Session ID` 跨网关查 Redis 的延迟与单点 [[9]](https://datatracker.ietf.org/doc/html/rfc5077)，但落地常见两类隐患：
+除 `ECDSA` 外，无状态 `Session Ticket`（RFC 5077 与 TLS 1.3 `NewSessionTicket`）用网关对称密钥 `STEK` 加密恢复凭据后交客户端保存，如 OpenSSL `80 B` 格式含 `16 B key_name`、`32 B` AES 与 `32 B` HMAC。这省去了早期 `Session ID` 跨网关查 Redis 的延迟与单点 [[7]](https://datatracker.ietf.org/doc/html/rfc5077)，但落地常见两类隐患：
 
 - **各节点独立随机生成 `STEK`**：$`M=20`$ 台网关互不认识对方 `key_name`，跨机重连失败率达 $`19/20 = 95\%`$，全部退回完整握手。
-- **静态共享一把 `ticket.key` 落盘常年不换**：Adam Langley 指出这等同于废除全集群前向安全性（PFS）。数月后只要一台边缘节点失守泄露静态 `STEK`，攻击者即可离线解密早先录下的全网历史密文，对 TLS 1.2 票据及 TLS 1.3 `0-RTT`/纯 `psk_ke` 风险尤为直接 [[10]](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)。
+- **静态共享一把 `ticket.key` 落盘常年不换**：Adam Langley 指出这等同于废除全集群前向安全性（PFS）。数月后只要一台边缘节点失守泄露静态 `STEK`，攻击者即可离线解密早先录下的全网历史密文，对 TLS 1.2 票据及 TLS 1.3 `0-RTT`/纯 `psk_ke` 风险尤为直接 [[8]](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)。
 
-Cloudflare 2015 年的做法是在内存中随机生成密钥、每小时轮换、提前一小时下发作只解密钥，票据寿命与旧钥保留都是 18 h，全程不落盘 [[11]](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)。下面的三槽位内存滑动轮换按同一思路把保留窗口收紧到 3 h，用来兼顾 `85%+` 恢复率（目标值）与小时级前向安全：
+Cloudflare 2015 年的做法是在内存中随机生成密钥、每小时轮换、提前一小时下发作只解密钥，票据寿命与旧钥保留都是 18 h，全程不落盘 [[9]](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)。下面的三槽位内存滑动轮换按同一思路把保留窗口收紧到 3 h，用来兼顾 `85%+` 恢复率（目标值）与小时级前向安全：
 
 ![三槽位 STEK 滑动轮换在 3 小时内彻底擦除历史会话前向密钥](assets/02-tls-mtls-handshake/fig-04.svg)
 
 如上图 0–4 h 时间轴所示，轮换步长设为 1 h，单张票据有效期设为 2 h，所有网关仅在 `tmpfs`/进程内存（零磁盘落盘）维护三把密钥：
 
 1. **三槽滑动与 3 h 归零**：槽位 `K1` 在 0–1 h 负责签发加密与解密。1 h 时控制面将 `K2` 切为主槽（1–2 h 签发加密），`K1` 退入 1–3 h 只读解密窗口，确保 0.99 h 签出的票据在 2 h 寿命内跨机可解。2 h 时 `K3` 接管 2–3 h 签发（随后进入 3–4 h 只读解密），`K2` 转入 2–4 h 解密。满 3 h 整点，全网弹出 `K1` 并调 `explicit_bzero()` 覆写归零。
-2. **提前推送 + 断联单向自派生防自锁**：新密钥须提前 5 min–10 min 推入全网预备解密槽再切换签发，消除时钟差毛刺。若控制面（见 [SEC-05](./05-kms-hsm-envelope.md)）断联超 1 h，各节点可按统一整点时间戳执行单向派生 $`K_{\text{next}} = \text{HKDF-Expand}(K_{\text{active}}, \text{"stek-fallback-" } \| T_{\text{hour}})`$ 并擦除旧钥，兼顾恢复率与前向安全。断联自派生为本文设计建议；Cloudflare 2015 年的做法是由守护进程提前一小时生成下发，各主机先存为只解密钥以容忍时钟偏差 [[11]](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)。
+2. **提前推送 + 断联单向自派生防自锁**：新密钥须提前 5 min–10 min 推入全网预备解密槽再切换签发，消除时钟差毛刺。若控制面（见 [SEC-05](./05-kms-hsm-envelope.md)）断联超 1 h，各节点可按统一整点时间戳执行单向派生 $`K_{\text{next}} = \text{HKDF-Expand}(K_{\text{active}}, \text{"stek-fallback-" } \| T_{\text{hour}})`$ 并擦除旧钥，兼顾恢复率与前向安全。断联自派生为本文设计建议；Cloudflare 2015 年的做法是由守护进程提前一小时生成下发，各主机先存为只解密钥以容忍时钟偏差 [[9]](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)。
 
 ## 第 3 章 · TLS 1.3 0-RTT 早发数据重放攻击与 RFC 8470 425 校验机制：省掉最后 1 个 RTT 的业务边界
 
-TLS 1.3 允许持恢复 `PSK` 的客户端在首个 `ClientHello` 同包附带 `0-RTT` 早发数据（Early Data），用 `client_early_traffic_secret` 加密首条 HTTP 请求 [[1]](https://datatracker.ietf.org/doc/html/rfc8446) [[13]](https://blog.cloudflare.com/introducing-0-rtt/)。但这省掉的最后 1 个 RTT，恰恰省掉了服务端注入新鲜随机挑战的机会。
+TLS 1.3 允许持恢复 `PSK` 的客户端在首个 `ClientHello` 同包附带 `0-RTT` 早发数据（Early Data），用 `client_early_traffic_secret` 加密首条 HTTP 请求 [[2]](https://datatracker.ietf.org/doc/html/rfc8446) [[20]](https://blog.cloudflare.com/introducing-0-rtt/)。但这省掉的最后 1 个 RTT，恰恰省掉了服务端注入新鲜随机挑战的机会。
 
 ### 3.1 为什么 0-RTT 天生防不住重放：缺少服务端新鲜随机数
 
 正常 `1-RTT` 请求须等收到含服务端当场生成的 `32 B` 随机数的 `ServerHello` 后才加密发出，旧密文换条连接立刻因认证标签失败作废。而 `0-RTT` 仅凭上次留下的 `PSK` 与客户端自身构造的 `ClientHello` 加密（RFC 8446 §8）：
 
 1. **主动跨节点重放**：攻击者截获首个含 `ClientHello` 与 `0-RTT EarlyData` 的 TCP 段（如 `POST /v1/pay`），向十台共享 `STEK` 的边缘网关并发重播。十台网关均能解开 Ticket，并将十笔扣款推给后端。
-2. **弱网丢包无意重传**：蜂窝网络下首包已抵网关 A 触发写库，但回程 `ServerHello` 丢失，客户端超时重连网关 B 重发同一份 `0-RTT` 首包，造成静默双写 [[12]](https://datatracker.ietf.org/doc/html/rfc8470)。
+2. **弱网丢包无意重传**：蜂窝网络下首包已抵网关 A 触发写库，但回程 `ServerHello` 丢失，客户端超时重连网关 B 重发同一份 `0-RTT` 首包，造成静默双写 [[10]](https://datatracker.ietf.org/doc/html/rfc8470)。
 
-IETF RFC 8470 规定了网关与后端的显式退回协议 [[12]](https://datatracker.ietf.org/doc/html/rfc8470)：
+IETF RFC 8470 规定了网关与后端的显式退回协议 [[10]](https://datatracker.ietf.org/doc/html/rfc8470)：
 
 ![0-RTT 缺少服务端随机挑战，非幂等写请求须返 425 重试](assets/02-tls-mtls-handshake/fig-05.svg)
 
@@ -162,13 +162,13 @@ IETF RFC 8470 规定了网关与后端的显式退回协议 [[12]](https://datat
 
 ### 3.2 网关开启 0-RTT 的三道工程防线与配置实操
 
-即便只放行 `GET`，遗留写接口或昂贵慢查询仍怕重放放大。依据 RFC 8446 §8.1–8.3 与 RFC 8470，开启 `0-RTT` 须配齐三道防线 [[1]](https://datatracker.ietf.org/doc/html/rfc8446) [[13]](https://blog.cloudflare.com/introducing-0-rtt/)：
+即便只放行 `GET`，遗留写接口或昂贵慢查询仍怕重放放大。依据 RFC 8446 §8.1–8.3 与 RFC 8470，开启 `0-RTT` 须配齐三道防线 [[2]](https://datatracker.ietf.org/doc/html/rfc8446) [[20]](https://blog.cloudflare.com/introducing-0-rtt/)：
 
 ![开启 0-RTT 须叠加幂等分流、10 秒时间窗与单次消费缓存](assets/02-tls-mtls-handshake/fig-06.svg)
 
-1. **HTTP 语义校验机制**：网关路由层仅对静态资源或确认无副作用的 `GET`/`HEAD` 放行早发，对 `POST`/`PUT`/`DELETE` 直接返回 425 退回 `1-RTT` [[12]](https://datatracker.ietf.org/doc/html/rfc8470)。
+1. **HTTP 语义校验机制**：网关路由层仅对静态资源或确认无副作用的 `GET`/`HEAD` 放行早发，对 `POST`/`PUT`/`DELETE` 直接返回 425 退回 `1-RTT` [[10]](https://datatracker.ietf.org/doc/html/rfc8470)。
 2. **票据年龄时间窗（偏差 ≤ 10 s）**：服务端比对客户端上报的混淆年龄 $`(t_{\text{now}}-t_{\text{issue}})+\text{ticket\_age\_add}\pmod{2^{32}}`$ 与本地流逝时长，偏差超 10 s 则静默丢弃 `EarlyData` 字节（不断开连接，平滑退回 `1-RTT`）。
-3. **单次票据与 10 s 布隆过滤器**：每次恢复后下发新 `NewSessionTicket`，并用双缓冲 10 s 分片布隆过滤器记录已见 `ClientHello.random` [[1]](https://datatracker.ietf.org/doc/html/rfc8446)。按 20,000 次/秒、10 s 窗与 $`10^{-4}`$ 误判率算，单个过滤器约 468 KiB（约 479 KB），双缓冲共占 936 KiB 内存，偶发假阳性仅退回 `1-RTT`。
+3. **单次票据与 10 s 布隆过滤器**：每次恢复后下发新 `NewSessionTicket`，并用双缓冲 10 s 分片布隆过滤器记录已见 `ClientHello.random` [[2]](https://datatracker.ietf.org/doc/html/rfc8446)。按 20,000 次/秒、10 s 窗与 $`10^{-4}`$ 误判率算，单个过滤器约 468 KiB（约 479 KB），双缓冲共占 936 KiB 内存，偶发假阳性仅退回 `1-RTT`。
 
 Nginx 安全配置与 `openssl s_client` 拨测验证：
 
@@ -197,22 +197,22 @@ HTTP/1.1 425 Too Early
 
 ## 第 4 章 · 大规模东西向双向 mTLS 工程：SAN URI 身份绑定、四阶段无损迁移与 ALPN 排障
 
-多租户混部集群的内部网络并非安全区。将东西向调用切为双向 mTLS，在建连首毫秒完成双向验真，是零信任工作负载身份（见 [SEC-07](./07-spiffe-zero-trust.md)）的传输层基础 [[15]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md) [[17]](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)。
+多租户混部集群的内部网络并非安全区。将东西向调用切为双向 mTLS，在建连首毫秒完成双向验真，是零信任工作负载身份（见 [SEC-07](./07-spiffe-zero-trust.md)）的传输层基础 [[12]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md) [[13]](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)。
 
 ### 4.1 双向握手密码学校验与 SAN URI 工作负载身份绑定
 
-TLS 1.3（RFC 8446 §4.3.2、§4.4.2）双向握手中，服务端发送加密的 `CertificateRequest` 限定可信 CA。客户端呈递密文 `{Certificate}` 与私钥签名的 `{CertificateVerify}`，后者绑定完整双向握手转录哈希，既防旁路嗅探身份，又防中间节点截获证书跨连接冒用 [[1]](https://datatracker.ietf.org/doc/html/rfc8446)。
+TLS 1.3（RFC 8446 §4.3.2、§4.4.2）双向握手中，服务端发送加密的 `CertificateRequest` 限定可信 CA。客户端呈递密文 `{Certificate}` 与私钥签名的 `{CertificateVerify}`，后者绑定完整双向握手转录哈希，既防旁路嗅探身份，又防中间节点截获证书跨连接冒用 [[2]](https://datatracker.ietf.org/doc/html/rfc8446)。
 
 ![双向 mTLS 靠 SAN URI 绑定工作负载身份，与源 IP 解耦](assets/02-tls-mtls-handshake/fig-08.svg)
 
 如上图所示，授权层须落实两条硬性约束：
 
-1. **废除源 IP 与 `Common Name (CN)`，唯一采信 `SAN URI`**：容器扩缩容令 Pod IP 秒级漂移，`CN` 又是无类型自由文本。RFC 9525 明确禁止用 Common Name 标识服务 [[27]](https://datatracker.ietf.org/doc/html/rfc9525)，身份应置于 RFC 5280 定义的 SAN 扩展 [[14]](https://datatracker.ietf.org/doc/html/rfc5280)。SPIFFE `X.509-SVID` 将身份写入 `SAN URI`（如 `spiffe://prod/ns/order/sa/api`）[[15]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)，Envoy 验签后提取 URI 匹配 RBAC 授权表。
-2. **会话恢复绑定对端身份**：双向连接借 `Session Ticket` 恢复时，网关应将首次验过的客户端 `SAN URI` 与信任锚版本封入票据载荷，防止吊销后凭旧票越权。这是本文工程建议；Envoy 文档仅说明服务端支持 RFC 5077 票据恢复，且可跨热重启与并行实例共享 [[18]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/security/ssl)。
+1. **废除源 IP 与 `Common Name (CN)`，唯一采信 `SAN URI`**：容器扩缩容令 Pod IP 秒级漂移，`CN` 又是无类型自由文本。RFC 9525 明确禁止用 Common Name 标识服务 [[21]](https://datatracker.ietf.org/doc/html/rfc9525)，身份应置于 RFC 5280 定义的 SAN 扩展 [[11]](https://datatracker.ietf.org/doc/html/rfc5280)。SPIFFE `X.509-SVID` 将身份写入 `SAN URI`（如 `spiffe://prod/ns/order/sa/api`）[[12]](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)，Envoy 验签后提取 URI 匹配 RBAC 授权表。
+2. **会话恢复绑定对端身份**：双向连接借 `Session Ticket` 恢复时，网关应将首次验过的客户端 `SAN URI` 与信任锚版本封入票据载荷，防止吊销后凭旧票越权。这是本文工程建议；Envoy 文档仅说明服务端支持 RFC 5077 票据恢复，且可跨热重启与并行实例共享 [[22]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/security/ssl)。
 
 ### 4.2 存量集群 Permissive 到 Strict 四阶段灰度收口
 
-存量集群直接开全局 `STRICT`，未挂 Sidecar 的批任务等明文调用方会全部被拒 [[17]](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)；`kubelet` 没有网格证书，若关掉了 Istio 默认开启的探针重写，明文健康探针也会失败并触发 Pod 反复重启。应按四阶段灰度推进：
+存量集群直接开全局 `STRICT`，未挂 Sidecar 的批任务等明文调用方会全部被拒 [[13]](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)；`kubelet` 没有网格证书，若关掉了 Istio 默认开启的探针重写，明文健康探针也会失败并触发 Pod 反复重启。应按四阶段灰度推进：
 
 ![东西向 mTLS 按四阶段灰度收紧，零断流清退明文调用方](assets/02-tls-mtls-handshake/fig-07.svg)
 
@@ -223,7 +223,7 @@ TLS 1.3（RFC 8446 §4.3.2、§4.4.2）双向握手中，服务端发送加密�
 
 ### 4.3 ALPN 应用层协议协商错配与 Envoy 统计指标定界
 
-全加密通道下，代理靠 RFC 7301 ALPN 扩展协商上层协议，`h2` 走 gRPC/HTTP2，`http/1.1` 走 REST [[16]](https://datatracker.ietf.org/doc/html/rfc7301)。上下游 ALPN 无交集时，服务端直接回中断级告警 `no_application_protocol`（Alert 120）断连。若漏配 ALPN 把 HTTP/2 帧按文本解析，现场常报 400/`503 UC`；Envoy 文档则说明 HTTP 连接管理器依据 ALPN 与协议推断区分 HTTP/1.1 和 HTTP/2 [[18]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/security/ssl)。现场用两条命令 30 秒即可定界：
+全加密通道下，代理靠 RFC 7301 ALPN 扩展协商上层协议，`h2` 走 gRPC/HTTP2，`http/1.1` 走 REST [[23]](https://datatracker.ietf.org/doc/html/rfc7301)。上下游 ALPN 无交集时，服务端直接回中断级告警 `no_application_protocol`（Alert 120）断连。若漏配 ALPN 把 HTTP/2 帧按文本解析，现场常报 400/`503 UC`；Envoy 文档则说明 HTTP 连接管理器依据 ALPN 与协议推断区分 HTTP/1.1 和 HTTP/2 [[22]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/security/ssl)。现场用两条命令 30 秒即可定界：
 
 ```bash
 $ openssl s_client -connect order-svc.prod.svc:8443 -servername order-svc.prod.svc \
@@ -242,7 +242,7 @@ listener.0.0.0.0_8443.ssl.fail_verify_san: 24
 listener.0.0.0.0_8443.ssl.connection_error: 3
 ```
 
-`fail_verify_no_cert` 代表无证客户端撞上 `Strict`；`fail_verify_error` 代表 CA 信任链或有效期异常（见 [SEC-04](./04-cert-rotation-outages.md)）；`fail_verify_san: 24` 则精确锁定对端 `SAN URI` 未进白名单 [[28]](https://www.envoyproxy.io/docs/envoy/latest/configuration/listeners/stats)。
+`fail_verify_no_cert` 代表无证客户端撞上 `Strict`；`fail_verify_error` 代表 CA 信任链或有效期异常（见 [SEC-04](./04-cert-rotation-outages.md)）；`fail_verify_san: 24` 则精确锁定对端 `SAN URI` 未进白名单 [[24]](https://www.envoyproxy.io/docs/envoy/latest/configuration/listeners/stats)。
 
 ---
 
@@ -250,20 +250,20 @@ listener.0.0.0.0_8443.ssl.connection_error: 3
 
 ### 5.1 密码套件四级治理分级：清退 TLS 1.0/1.1、静态 RSA 与 CBC 填充隐患
 
-依据正式废止 TLS 1.0/1.1 的 RFC 8996 [[19]](https://datatracker.ietf.org/doc/html/rfc8996)、RFC 9325 [[20]](https://datatracker.ietf.org/doc/html/rfc9325) 与 Mozilla Server Side TLS Guidelines v5.7 [[23]](https://ssl-config.mozilla.org/guidelines/5.7.json)，3.0 GHz 基准核上的密码套件按四级收敛：
+依据正式废止 TLS 1.0/1.1 的 RFC 8996 [[25]](https://datatracker.ietf.org/doc/html/rfc8996)、RFC 9325 [[26]](https://datatracker.ietf.org/doc/html/rfc9325) 与 Mozilla Server Side TLS Guidelines v5.7 [[27]](https://ssl-config.mozilla.org/guidelines/5.7.json)，3.0 GHz 基准核上的密码套件按四级收敛：
 
 ![网关密码套件按四级收敛，彻底清退静态 RSA 与 CBC 模式](assets/02-tls-mtls-handshake/fig-09.svg)
 
 - **`L1 首选主力`（`TLS_AES_128_GCM_SHA256`）**：TLS 1.3 完整握手必走 `X25519`/`ECDHE`，具备前向安全（纯 PSK 的 `psk_ke` 恢复除外），开启 `AES-NI` 仅耗 `1.2 cpb`，南北向与东西向默认首选。
-- **`L1 移动并行`（`TLS_CHACHA20_POLY1305_SHA256`）**：纯整数 ARX 流密码（RFC 8439），在无 AES 硬件指令的移动或 IoT 芯片上纯软速度表现良好（`2.5 cpb` 为本文估算值），且避免查表式 AES 的缓存碰撞计时攻击 [[22]](https://datatracker.ietf.org/doc/html/rfc8439)。关闭服务端强行抢选偏好，即可让无硬件加速终端自动命中。
+- **`L1 移动并行`（`TLS_CHACHA20_POLY1305_SHA256`）**：纯整数 ARX 流密码（RFC 8439），在无 AES 硬件指令的移动或 IoT 芯片上纯软速度表现良好（`2.5 cpb` 为本文估算值），且避免查表式 AES 的缓存碰撞计时攻击 [[19]](https://datatracker.ietf.org/doc/html/rfc8439)。关闭服务端强行抢选偏好，即可让无硬件加速终端自动命中。
 - **`L2 兼容备用保障`（TLS 1.2 `ECDHE-ECDSA-AES128-GCM-SHA256`）**：仅留给存量 TLS 1.2 合规终端，死守 `ECDHE + AEAD` 底线（签名 35 μs + `1.2 cpb`）；受控东西向网格建议只开 `TLSv1.3`。
-- **`L4 红线禁令`（`TLS_RSA_WITH_AES_128_CBC_SHA` 及 `3DES`/`RC4`）**：静态 RSA 解密耗 450 μs 且无前向安全。叠加 MAC-then-Encrypt `CBC` 模式后，还会暴露于 IEEE S&P 2013 Lucky Thirteen（Lucky13）百纳秒级填充验证时序侧信道 [[21]](https://ieeexplore.ieee.org/document/6547131)，须经日志审计后全网清零。
+- **`L4 红线禁令`（`TLS_RSA_WITH_AES_128_CBC_SHA` 及 `3DES`/`RC4`）**：静态 RSA 解密耗 450 μs 且无前向安全。叠加 MAC-then-Encrypt `CBC` 模式后，还会暴露于 IEEE S&P 2013 Lucky Thirteen（Lucky13）百纳秒级填充验证时序侧信道 [[28]](https://ieeexplore.ieee.org/document/6547131)，须经日志审计后全网清零。
 
 ### 5.2 TLS 握手与重连风暴：一起事故、一份测量和一个示意
 
-1. **【公开事故】Slack 2022-02-22 缓存层抖动引发数据库级联过载，客户端 boot 失败**：Consul agent 分批升级逐台重启期间，Mcrib 将离开服务目录的 memcached 节点换成空备用节点，并清空重新加入的节点，缓存命中率下降。按用户分片的 Vitess 键空间上，查询 GDM 成员的 scatter query 随缓存缺失超线性增长并大量超时，缓存无法回填。客户端 boot 变慢并失败，带指数退避与抖动的自动重试仍持续加压。团队通过限流 client boot、将查询改为仅读缓存缺失数据并读副本逐步恢复 [[24]](https://slack.engineering/slacks-incident-on-2-22-22/)。对策：入口对新会话限流以优先保住存量连接，SDK 强制指数退避加随机抖动。
-2. **【公开事件·审计报告】TLS 1.3 早期草案先后撞上版本不容忍服务端与中间盒僵化（2016–2017）**：草案在 `ClientHello` 版本字段直写 3.4 时，多项扫描测得超 3% 的 TLS 1.2 服务端断连，draft-16 遂将版本协商迁至 `supported_versions` 扩展并回填 `0x0303`。2017 年 2 月 Chrome 与 Firefox 小比例开启 draft-18 后，部分中间盒因缺少 `ChangeCipherSpec` 与 `session_id` 阻断连接。Chrome 访问 Gmail 的成功率由 TLS 1.2 的 98.3% 降至 TLS 1.3 的 92.3%，Firefox 访问 Cloudflare 为 97.8% 对 96.1%，直至 draft-22 加入兼容字段才拉平 [[25]](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)。对策：协议栈、后量子 `KeyShare` 或套件删减均须小流量分桶灰度对比握手成功率。
-3. **【示意】静态 `STEK` 泄密隐患与整点硬切换导致恢复率骤降**：静态落盘的 `ticket.key` 会破坏全站前向安全 [[10]](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)。某团队改为整点直接覆盖单把密钥，导致存量票据同步失效，恢复率从 85% 跌至 10%，完整握手占比由 15% 升至 90%，握手 CPU 约翻 6 倍（示意数字）。对策：采用三槽位滑动轮换、提前推送预备槽与断联 HKDF 单向自派生。
+1. **【公开事故】Slack 2022-02-22 缓存层抖动引发数据库级联过载，客户端 boot 失败**：Consul agent 分批升级逐台重启期间，Mcrib 将离开服务目录的 memcached 节点换成空备用节点，并清空重新加入的节点，缓存命中率下降。按用户分片的 Vitess 键空间上，查询 GDM 成员的 scatter query 随缓存缺失超线性增长并大量超时，缓存无法回填。客户端 boot 变慢并失败，带指数退避与抖动的自动重试仍持续加压。团队通过限流 client boot、将查询改为仅读缓存缺失数据并读副本逐步恢复 [[18]](https://slack.engineering/slacks-incident-on-2-22-22/)。对策：入口对新会话限流以优先保住存量连接，SDK 强制指数退避加随机抖动。
+2. **【公开事件·审计报告】TLS 1.3 早期草案先后撞上版本不容忍服务端与中间盒僵化（2016–2017）**：草案在 `ClientHello` 版本字段直写 3.4 时，多项扫描测得超 3% 的 TLS 1.2 服务端断连，draft-16 遂将版本协商迁至 `supported_versions` 扩展并回填 `0x0303`。2017 年 2 月 Chrome 与 Firefox 小比例开启 draft-18 后，部分中间盒因缺少 `ChangeCipherSpec` 与 `session_id` 阻断连接。Chrome 访问 Gmail 的成功率由 TLS 1.2 的 98.3% 降至 TLS 1.3 的 92.3%，Firefox 访问 Cloudflare 为 97.8% 对 96.1%，直至 draft-22 加入兼容字段才拉平 [[3]](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)。对策：协议栈、后量子 `KeyShare` 或套件删减均须小流量分桶灰度对比握手成功率。
+3. **【示意】静态 `STEK` 泄密隐患与整点硬切换导致恢复率骤降**：静态落盘的 `ticket.key` 会破坏全站前向安全 [[8]](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)。某团队改为整点直接覆盖单把密钥，导致存量票据同步失效，恢复率从 85% 跌至 10%，完整握手占比由 15% 升至 90%，握手 CPU 约翻 6 倍（示意数字）。对策：采用三槽位滑动轮换、提前推送预备槽与断联 HKDF 单向自派生。
 
 ---
 
@@ -292,61 +292,61 @@ listener.0.0.0.0_8443.ssl.connection_error: 3
 
 ## 参考文献
 
-[1] Eric Rescorla. The Transport Layer Security (TLS) Protocol Version 1.3. RFC 8446 (2018) [https://datatracker.ietf.org/doc/html/rfc8446](https://datatracker.ietf.org/doc/html/rfc8446)
+[1] Tim Dierks & Eric Rescorla. The Transport Layer Security (TLS) Protocol Version 1.2. RFC 5246 (2008) [https://datatracker.ietf.org/doc/html/rfc5246](https://datatracker.ietf.org/doc/html/rfc5246)
 
-[2] Tim Dierks & Eric Rescorla. The Transport Layer Security (TLS) Protocol Version 1.2. RFC 5246 (2008) [https://datatracker.ietf.org/doc/html/rfc5246](https://datatracker.ietf.org/doc/html/rfc5246)
+[2] Eric Rescorla. The Transport Layer Security (TLS) Protocol Version 1.3. RFC 8446 (2018) [https://datatracker.ietf.org/doc/html/rfc8446](https://datatracker.ietf.org/doc/html/rfc8446)
 
-[3] Hugo Krawczyk & Pasi Eronen. HMAC-based Extract-and-Expand Key Derivation Function (HKDF). RFC 5869 (2010) [https://datatracker.ietf.org/doc/html/rfc5869](https://datatracker.ietf.org/doc/html/rfc5869)
+[3] Nick Sullivan. Why TLS 1.3 isn't in browsers yet. Cloudflare Blog (2017) [https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)
 
-[4] Adam Langley, Mike Hamburg & Sean Turner. Elliptic Curves for Security. RFC 7748 (2016) [https://datatracker.ietf.org/doc/html/rfc7748](https://datatracker.ietf.org/doc/html/rfc7748)
+[4] Shay Gueron. Intel Advanced Encryption Standard (AES) New Instructions Set White Paper, Revision 3.0 (2010) [https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf](https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf)
 
 [5] Linux Kernel Organization. Kernel TLS Documentation (Documentation/networking/tls.rst) (2024) [https://docs.kernel.org/networking/tls.html](https://docs.kernel.org/networking/tls.html)
 
-[6] Linux Kernel Organization. Kernel TLS Offload Documentation (Documentation/networking/tls-offload.rst) (2024) [https://docs.kernel.org/networking/tls-offload.html](https://docs.kernel.org/networking/tls-offload.html)
+[6] Drew Gallatin. Serving 100 Gbps from an Open Connect Appliance. Netflix TechBlog (2017) [https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)
 
-[7] Shay Gueron. Intel Advanced Encryption Standard (AES) New Instructions Set White Paper, Revision 3.0 (2010) [https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf](https://www.intel.com/content/dam/doc/white-paper/advanced-encryption-standard-new-instructions-set-paper.pdf)
+[7] Joseph Salowey, Hao Zhou, Pasi Eronen & Hannes Tschofenig. Transport Layer Security (TLS) Session Resumption without Server-Side State. RFC 5077 (2008) [https://datatracker.ietf.org/doc/html/rfc5077](https://datatracker.ietf.org/doc/html/rfc5077)
 
-[8] Dave Watson. kTLS: TLS in the Linux Kernel. Netdev 1.2 (2016) [https://netdevconf.info/1.2/papers/ktls.pdf](https://netdevconf.info/1.2/papers/ktls.pdf)
+[8] Adam Langley. How to botch TLS forward secrecy. ImperialViolet (2013) [https://www.imperialviolet.org/2013/06/27/botchingpfs.html](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)
 
-[9] Joseph Salowey, Hao Zhou, Pasi Eronen & Hannes Tschofenig. Transport Layer Security (TLS) Session Resumption without Server-Side State. RFC 5077 (2008) [https://datatracker.ietf.org/doc/html/rfc5077](https://datatracker.ietf.org/doc/html/rfc5077)
+[9] Zi Lin. TLS Session Resumption: Full-speed and Secure. CloudFlare Blog (2015-02-24) [https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)
 
-[10] Adam Langley. How to botch TLS forward secrecy. ImperialViolet (2013) [https://www.imperialviolet.org/2013/06/27/botchingpfs.html](https://www.imperialviolet.org/2013/06/27/botchingpfs.html)
+[10] Martin Thomson, Mark Nottingham & Willy Tarreau. Using Early Data in HTTP. RFC 8470 (2018) [https://datatracker.ietf.org/doc/html/rfc8470](https://datatracker.ietf.org/doc/html/rfc8470)
 
-[11] Zi Lin. TLS Session Resumption: Full-speed and Secure. CloudFlare Blog (2015-02-24) [https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/](https://blog.cloudflare.com/tls-session-resumption-full-speed-and-secure/)
+[11] Dave Cooper et al. Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile. RFC 5280 (2008) [https://datatracker.ietf.org/doc/html/rfc5280](https://datatracker.ietf.org/doc/html/rfc5280)
 
-[12] Martin Thomson, Mark Nottingham & Willy Tarreau. Using Early Data in HTTP. RFC 8470 (2018) [https://datatracker.ietf.org/doc/html/rfc8470](https://datatracker.ietf.org/doc/html/rfc8470)
+[12] SPIFFE Project (CNCF). SPIFFE X.509-SVID Specification (2024) [https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)
 
-[13] Nick Sullivan. Introducing Zero Round Trip Time Resumption (0-RTT). Cloudflare Blog (2017-03-15) [https://blog.cloudflare.com/introducing-0-rtt/](https://blog.cloudflare.com/introducing-0-rtt/)
+[13] Istio Authors. Istio Security: Mutual TLS Migration Guide (2024) [https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)
 
-[14] Dave Cooper et al. Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile. RFC 5280 (2008) [https://datatracker.ietf.org/doc/html/rfc5280](https://datatracker.ietf.org/doc/html/rfc5280)
+[14] Adam Langley, Mike Hamburg & Sean Turner. Elliptic Curves for Security. RFC 7748 (2016) [https://datatracker.ietf.org/doc/html/rfc7748](https://datatracker.ietf.org/doc/html/rfc7748)
 
-[15] SPIFFE Project (CNCF). SPIFFE X.509-SVID Specification (2024) [https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md](https://github.com/spiffe/spiffe/blob/main/standards/X509-SVID.md)
+[15] Hugo Krawczyk & Pasi Eronen. HMAC-based Extract-and-Expand Key Derivation Function (HKDF). RFC 5869 (2010) [https://datatracker.ietf.org/doc/html/rfc5869](https://datatracker.ietf.org/doc/html/rfc5869)
 
-[16] Stephan Friedl, Andrei Popov, Adam Langley & Emile Stephan. Transport Layer Security (TLS) Application-Layer Protocol Negotiation Extension. RFC 7301 (2014) [https://datatracker.ietf.org/doc/html/rfc7301](https://datatracker.ietf.org/doc/html/rfc7301)
+[16] Dave Watson. kTLS: TLS in the Linux Kernel. Netdev 1.2 (2016) [https://netdevconf.info/1.2/papers/ktls.pdf](https://netdevconf.info/1.2/papers/ktls.pdf)
 
-[17] Istio Authors. Istio Security: Mutual TLS Migration Guide (2024) [https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/](https://istio.io/latest/docs/tasks/security/authentication/mtls-migration/)
+[17] Linux Kernel Organization. Kernel TLS Offload Documentation (Documentation/networking/tls-offload.rst) (2024) [https://docs.kernel.org/networking/tls-offload.html](https://docs.kernel.org/networking/tls-offload.html)
 
-[18] Envoy Proxy Authors. Envoy TLS Architecture & Statistics Reference (2024) [https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/security/ssl](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/security/ssl)
+[18] Laura Nolan. Slack's Incident on 2-22-22. Slack Engineering Blog (2022) [https://slack.engineering/slacks-incident-on-2-22-22/](https://slack.engineering/slacks-incident-on-2-22-22/)
 
-[19] Kathleen Moriarty & Stephen Farrell. Deprecating TLS 1.0 and TLS 1.1. RFC 8996 / BCP 195 (2021) [https://datatracker.ietf.org/doc/html/rfc8996](https://datatracker.ietf.org/doc/html/rfc8996)
+[19] Yoav Nir & Adam Langley. ChaCha20 and Poly1305 for IETF Protocols. RFC 8439 (2018) [https://datatracker.ietf.org/doc/html/rfc8439](https://datatracker.ietf.org/doc/html/rfc8439)
 
-[20] Yaron Sheffer, Pierre Saint-Andre & Thomas Fossati. Recommendations for Secure Use of Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS). RFC 9325 / BCP 195 (2022) [https://datatracker.ietf.org/doc/html/rfc9325](https://datatracker.ietf.org/doc/html/rfc9325)
+[20] Nick Sullivan. Introducing Zero Round Trip Time Resumption (0-RTT). Cloudflare Blog (2017-03-15) [https://blog.cloudflare.com/introducing-0-rtt/](https://blog.cloudflare.com/introducing-0-rtt/)
 
-[21] Nadhem J. AlFardan & Kenneth G. Paterson. Lucky Thirteen: Breaking the TLS and DTLS Record Protocols. IEEE Symposium on Security and Privacy (2013) [https://ieeexplore.ieee.org/document/6547131](https://ieeexplore.ieee.org/document/6547131)
+[21] Peter Saint-Andre & Rich Salz. Service Identity in TLS. RFC 9525 (2023) [https://datatracker.ietf.org/doc/html/rfc9525](https://datatracker.ietf.org/doc/html/rfc9525)
 
-[22] Yoav Nir & Adam Langley. ChaCha20 and Poly1305 for IETF Protocols. RFC 8439 (2018) [https://datatracker.ietf.org/doc/html/rfc8439](https://datatracker.ietf.org/doc/html/rfc8439)
+[22] Envoy Proxy Authors. Envoy TLS Architecture & Statistics Reference (2024) [https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/security/ssl](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/security/ssl)
 
-[23] Mozilla Security. Server Side TLS Guidelines v5.7 (2023) [https://ssl-config.mozilla.org/guidelines/5.7.json](https://ssl-config.mozilla.org/guidelines/5.7.json)
+[23] Stephan Friedl, Andrei Popov, Adam Langley & Emile Stephan. Transport Layer Security (TLS) Application-Layer Protocol Negotiation Extension. RFC 7301 (2014) [https://datatracker.ietf.org/doc/html/rfc7301](https://datatracker.ietf.org/doc/html/rfc7301)
 
-[24] Laura Nolan. Slack's Incident on 2-22-22. Slack Engineering Blog (2022) [https://slack.engineering/slacks-incident-on-2-22-22/](https://slack.engineering/slacks-incident-on-2-22-22/)
+[24] Envoy Proxy Authors. Listener Statistics: TLS statistics [https://www.envoyproxy.io/docs/envoy/latest/configuration/listeners/stats](https://www.envoyproxy.io/docs/envoy/latest/configuration/listeners/stats)
 
-[25] Nick Sullivan. Why TLS 1.3 isn't in browsers yet. Cloudflare Blog (2017) [https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/](https://blog.cloudflare.com/why-tls-1-3-isnt-in-browsers-yet/)
+[25] Kathleen Moriarty & Stephen Farrell. Deprecating TLS 1.0 and TLS 1.1. RFC 8996 / BCP 195 (2021) [https://datatracker.ietf.org/doc/html/rfc8996](https://datatracker.ietf.org/doc/html/rfc8996)
 
-[26] Drew Gallatin. Serving 100 Gbps from an Open Connect Appliance. Netflix TechBlog (2017) [https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99](https://netflixtechblog.com/serving-100-gbps-from-an-open-connect-appliance-cdb51dda3b99)
+[26] Yaron Sheffer, Pierre Saint-Andre & Thomas Fossati. Recommendations for Secure Use of Transport Layer Security (TLS) and Datagram Transport Layer Security (DTLS). RFC 9325 / BCP 195 (2022) [https://datatracker.ietf.org/doc/html/rfc9325](https://datatracker.ietf.org/doc/html/rfc9325)
 
-[27] Peter Saint-Andre & Rich Salz. Service Identity in TLS. RFC 9525 (2023) [https://datatracker.ietf.org/doc/html/rfc9525](https://datatracker.ietf.org/doc/html/rfc9525)
+[27] Mozilla Security. Server Side TLS Guidelines v5.7 (2023) [https://ssl-config.mozilla.org/guidelines/5.7.json](https://ssl-config.mozilla.org/guidelines/5.7.json)
 
-[28] Envoy Proxy Authors. Listener Statistics: TLS statistics [https://www.envoyproxy.io/docs/envoy/latest/configuration/listeners/stats](https://www.envoyproxy.io/docs/envoy/latest/configuration/listeners/stats)
+[28] Nadhem J. AlFardan & Kenneth G. Paterson. Lucky Thirteen: Breaking the TLS and DTLS Record Protocols. IEEE Symposium on Security and Privacy (2013) [https://ieeexplore.ieee.org/document/6547131](https://ieeexplore.ieee.org/document/6547131)
 
 ---
 

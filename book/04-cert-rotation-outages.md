@@ -33,7 +33,7 @@
   1. **2026-03（2026 年 3 月 15 日）**：最长寿命降至 200 天（4,800 h）；
   2. **2027-03（2027 年 3 月 15 日）**：减半至 100 天（2,400 h），逼近 Let's Encrypt 的 90 天（2,160 h）基线；
   3. **2029-03（2029 年 3 月 15 日）**：终局锁在 47 天（1,128 h），域名控制权验证（DCV）复用期同步缩至 10 天 [[3]](https://cabforum.org/2025/04/11/ballot-sc081v3-introduce-schedule-of-reducing-validity-and-data-reuse-periods/)。
-- **免吊销短期证演进（160 h）**：Let's Encrypt 在 2025 年关停传统 OCSP [[4]](https://letsencrypt.org/2024/12/05/ending-ocsp)，并于 2026 年 1 月正式开放 160 h（约 6.67 天）短期证书 [[24]](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability)；这类证书不带 OCSP 与 CRL URL [[23]](https://letsencrypt.org/2025/01/16/6-day-and-ip-certs)，靠短寿命替代吊销查询。
+- **免吊销短期证演进（160 h）**：Let's Encrypt 在 2025 年关停传统 OCSP [[4]](https://letsencrypt.org/2024/12/05/ending-ocsp)，并于 2026 年 1 月正式开放 160 h（约 6.67 天）短期证书 [[5]](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability)；这类证书不带 OCSP 与 CRL URL [[6]](https://letsencrypt.org/2025/01/16/6-day-and-ip-certs)，靠短寿命替代吊销查询。
 
 ![公信证书寿命从 825 天缩至 47 天倒逼自动续期](assets/04-cert-rotation-outages/fig-01.svg)
 
@@ -51,32 +51,32 @@ $$P_{\text{outage}} = 1 - (1 - p_{\text{err}})^{1800} = 1 - (1 - 0.002)^{1800} \
 
 ## 第 2 章 · ACME 协议与 cert-manager 续期水线：挑战选型、三分之二算术与限流自锁
 
-IETF 在 RFC 8555 中标准化的 ACME（Automatic Certificate Management Environment）协议 [[5]](https://datatracker.ietf.org/doc/html/rfc8555)，把原本依赖人工工单、邮件确认与网页下载 CSR 的证书签发流程，变成了一套基于 HTTPS + JWS（JSON Web Signature）签名的状态机 API。客户端先用账户密钥对（Account Key）向 CA 注册账户，再提交含目标域名列表（Identifiers）的 `newOrder` 请求，CA 为每个域名返回待完成的授权挑战（Authorizations / Challenges）。客户端部署好挑战应答后通知 CA 校验，全部通过后生成全新的证书密钥对并向 `finalize` 端点提交 PKCS#10 CSR，最终拉取完整证书链 `fullchain.pem`。
+IETF 在 RFC 8555 中标准化的 ACME（Automatic Certificate Management Environment）协议 [[7]](https://datatracker.ietf.org/doc/html/rfc8555)，把原本依赖人工工单、邮件确认与网页下载 CSR 的证书签发流程，变成了一套基于 HTTPS + JWS（JSON Web Signature）签名的状态机 API。客户端先用账户密钥对（Account Key）向 CA 注册账户，再提交含目标域名列表（Identifiers）的 `newOrder` 请求，CA 为每个域名返回待完成的授权挑战（Authorizations / Challenges）。客户端部署好挑战应答后通知 CA 校验，全部通过后生成全新的证书密钥对并向 `finalize` 端点提交 PKCS#10 CSR，最终拉取完整证书链 `fullchain.pem`。
 
 在协议落地的每个环节，网络拓扑隔离、DNS 写权限爆炸半径、续期提前量算术以及异常退避限流，都直接决定集群会不会自锁。
 
 ### 2.1 三种 ACME 挑战（HTTP-01 / DNS-01 / TLS-ALPN-01）与 CNAME 最小权限委派
 
-ACME 验证申请者确实控制目标域名的核心凭证叫做 Key Authorization。它由 CA 下发的随机 `token` 与客户端账户公钥指纹（SHA-256 Base64url 编码的 JWK Thumbprint）拼接而成：`keyAuthz = token || "." || base64url(Thumbprint(accountKey))` [[5]](https://datatracker.ietf.org/doc/html/rfc8555)。按证明通道划分，RFC 8555 与扩展标准 RFC 8737 [[6]](https://datatracker.ietf.org/doc/html/rfc8737) 定义了三种挑战机制，在防火墙暴露面、通配符支持与凭据权限边界上差异明显：
+ACME 验证申请者确实控制目标域名的核心凭证叫做 Key Authorization。它由 CA 下发的随机 `token` 与客户端账户公钥指纹（SHA-256 Base64url 编码的 JWK Thumbprint）拼接而成：`keyAuthz = token || "." || base64url(Thumbprint(accountKey))` [[7]](https://datatracker.ietf.org/doc/html/rfc8555)。按证明通道划分，RFC 8555 与扩展标准 RFC 8737 [[8]](https://datatracker.ietf.org/doc/html/rfc8737) 定义了三种挑战机制，在防火墙暴露面、通配符支持与凭据权限边界上差异明显：
 
 ![ACME 三种挑战按网络暴露面与通配符需求分工选型](assets/04-cert-rotation-outages/fig-02.svg)
 
-1. **HTTP-01 挑战（RFC 8555 §8.3）**：要求在目标域名明文 TCP 80 端口 `/.well-known/acme-challenge/<token>` 路径返回 `keyAuthz` [[5]](https://datatracker.ietf.org/doc/html/rfc8555)。该方式无需触碰 DNS 权限，但不支持签发 `*.example.com` 通配符。在封禁 80 端口的高安全边界或独立部署的 Anycast 多活集群中，CA 多地域回源命中未同步节点会返回 404。
-2. **TLS-ALPN-01 挑战（RFC 8737）**：专为禁 80 端口、仅开 TCP 443 端口的边缘网关设计 [[6]](https://datatracker.ietf.org/doc/html/rfc8737)。CA 握手时携带 `acme-tls/1` ALPN 标识，L7 代理在内存中动态返回含 `id-pe-acmeIdentifier`（`SHA-256(keyAuthz)`）扩展的自签验证证。同样不支持 `*.example.com` 通配符与无公网入站的私网服务。
-3. **DNS-01 挑战与 CNAME 最小权限委派（RFC 8555 §8.4）**：在 `_acme-challenge.<domain>` 写入 `base64url(SHA-256(keyAuthz))` 的 TXT 记录，经 UDP/TCP 53 权威解析验证 [[5]](https://datatracker.ietf.org/doc/html/rfc8555)，同时支持 `*.example.com` 通配符与零公网暴露的隔离网集群。
+1. **HTTP-01 挑战（RFC 8555 §8.3）**：要求在目标域名明文 TCP 80 端口 `/.well-known/acme-challenge/<token>` 路径返回 `keyAuthz` [[7]](https://datatracker.ietf.org/doc/html/rfc8555)。该方式无需触碰 DNS 权限，但不支持签发 `*.example.com` 通配符。在封禁 80 端口的高安全边界或独立部署的 Anycast 多活集群中，CA 多地域回源命中未同步节点会返回 404。
+2. **TLS-ALPN-01 挑战（RFC 8737）**：专为禁 80 端口、仅开 TCP 443 端口的边缘网关设计 [[8]](https://datatracker.ietf.org/doc/html/rfc8737)。CA 握手时携带 `acme-tls/1` ALPN 标识，L7 代理在内存中动态返回含 `id-pe-acmeIdentifier`（`SHA-256(keyAuthz)`）扩展的自签验证证。同样不支持 `*.example.com` 通配符与无公网入站的私网服务。
+3. **DNS-01 挑战与 CNAME 最小权限委派（RFC 8555 §8.4）**：在 `_acme-challenge.<domain>` 写入 `base64url(SHA-256(keyAuthz))` 的 TXT 记录，经 UDP/TCP 53 权威解析验证 [[7]](https://datatracker.ietf.org/doc/html/rfc8555)，同时支持 `*.example.com` 通配符与零公网暴露的隔离网集群。
 
-裸用 DNS-01 最大的最小权限与隔离隐患，是把主域 `example.com` 的根 Zone 读写 Token 直接挂进业务集群。一旦集群失守，攻击者就能篡改根域 `A`/`MX`/`NS` 记录劫持全站流量。标准解法是 DNS-01 CNAME 挑战委派 [[8]](https://www.eff.org/deeplinks/2018/02/technical-deep-dive-securing-automation-acme-dns-challenge-validation)：在受控主域 Zone 中一次性静态配置只读 CNAME，将验证记录指向独立的低权限专用验证域：
+裸用 DNS-01 最大的最小权限与隔离隐患，是把主域 `example.com` 的根 Zone 读写 Token 直接挂进业务集群。一旦集群失守，攻击者就能篡改根域 `A`/`MX`/`NS` 记录劫持全站流量。标准解法是 DNS-01 CNAME 挑战委派 [[9]](https://www.eff.org/deeplinks/2018/02/technical-deep-dive-securing-automation-acme-dns-challenge-validation)：在受控主域 Zone 中一次性静态配置只读 CNAME，将验证记录指向独立的低权限专用验证域：
 
 ```dns
 ; 在高安全主域 example.com Zone 中静态配置一次（业务集群零写权限）
 _acme-challenge.api.example.com.  3600  IN  CNAME  api-cluster-01.acme-auth.example-validation.net.
 ```
 
-随后仅为 `cert-manager` 下发限死在 `acme-auth.example-validation.net` 子区改 `TXT` 的最小 IAM 凭据，并配置 `cnameStrategy: Follow` [[25]](https://cert-manager.io/docs/configuration/acme/dns01/)。为防御单点 BGP 路由劫持骗签 [[9]](https://www.usenix.org/conference/usenixsecurity18/presentation/birge-lee)，现代公信 CA 强制执行多视角域名验证（Multi-Perspective Validation），并发从全球多 ASN 查询权威 NS。`cert-manager` 也会先做本地传播自检，确认各权威节点返回一致的 `Key Authorization` 摘要后再触发 `POST challenge`。
+随后仅为 `cert-manager` 下发限死在 `acme-auth.example-validation.net` 子区改 `TXT` 的最小 IAM 凭据，并配置 `cnameStrategy: Follow` [[10]](https://cert-manager.io/docs/configuration/acme/dns01/)。为防御单点 BGP 路由劫持骗签 [[11]](https://www.usenix.org/conference/usenixsecurity18/presentation/birge-lee)，现代公信 CA 强制执行多视角域名验证（Multi-Perspective Validation），并发从全球多 ASN 查询权威 NS。`cert-manager` 也会先做本地传播自检，确认各权威节点返回一致的 `Key Authorization` 摘要后再触发 `POST challenge`。
 
 ### 2.2 ARI（RFC 9773）动态续期协同与 `cert-manager` 状态机
 
-静态水线有两个固有短板：整点 `cron` 会让百万客户端同时把公信 CA 的签名 HSM 打出尖峰；CA 遭遇编码合规瑕疵需在 24 h–120 h 内紧急吊销重签时，也缺乏协议级唤醒通道。2025 年发布的 IETF RFC 9773（ACME Renewal Information，ARI）补齐了这一环 [[7]](https://datatracker.ietf.org/doc/html/rfc9773)。客户端将当前证书授权密钥标识符（AKI）与序列号拼为 `certID = base64url(AKI) || "." || base64url(Serial)`，定期轮询 `GET /ari/renewalInfo/<certID>` 获取服务端建议窗口：
+静态水线有两个固有短板：整点 `cron` 会让百万客户端同时把公信 CA 的签名 HSM 打出尖峰；CA 遭遇编码合规瑕疵需在 24 h–120 h 内紧急吊销重签时，也缺乏协议级唤醒通道。2025 年发布的 IETF RFC 9773（ACME Renewal Information，ARI）补齐了这一环 [[12]](https://datatracker.ietf.org/doc/html/rfc9773)。客户端将当前证书授权密钥标识符（AKI）与序列号拼为 `certID = base64url(AKI) || "." || base64url(Serial)`，定期轮询 `GET /ari/renewalInfo/<certID>` 获取服务端建议窗口：
 
 ```json
 {
@@ -88,17 +88,17 @@ _acme-challenge.api.example.com.  3600  IN  CNAME  api-cluster-01.acme-auth.exam
 }
 ```
 
-客户端在 `[start, end]` 内随机挑时间点发起 `POST newOrder` 并附带 `"replaces": "<certID>"` [[7]](https://datatracker.ietf.org/doc/html/rfc9773)。遇到应急重签事件，CA 只需后台前移 `suggestedWindow` 即可唤醒全网控制器提前换证；RFC 9773 允许 CA 自行决定是否让这类订单绕过限流；Let's Encrypt 的做法是携带合法 `replaces` 并命中 ARI 窗口的续期订单豁免全部速率限制 [[11]](https://letsencrypt.org/docs/rate-limits/)。
+客户端在 `[start, end]` 内随机挑时间点发起 `POST newOrder` 并附带 `"replaces": "<certID>"` [[12]](https://datatracker.ietf.org/doc/html/rfc9773)。遇到应急重签事件，CA 只需后台前移 `suggestedWindow` 即可唤醒全网控制器提前换证；RFC 9773 允许 CA 自行决定是否让这类订单绕过限流；Let's Encrypt 的做法是携带合法 `replaces` 并命中 ARI 窗口的续期订单豁免全部速率限制 [[13]](https://letsencrypt.org/docs/rate-limits/)。
 
 ![cert-manager 联动 ARI 在三分之二寿命处自动续期](assets/04-cert-rotation-outages/fig-03.svg)
 
-在 Kubernetes 中，`cert-manager` 通过四级 CRD 驱动这套流程。到达 2/3 寿命水线或命中 ARI 窗口时，`issuing` 控制器先在内存生成新私钥并建 `CertificateRequest`，配合 `rotationPolicy: Always` 禁止跨周期复用旧私钥 [[10]](https://cert-manager.io/docs/usage/certificate/)。ACME 控制器随后拆出 `Order` 与 `Challenge`，写入委托域 `TXT`、通过多视角核验并提交 `finalize`。拿到回拨 5 min `notBefore` 的新证书链后，控制器才原子覆写业务挂载的目标 `Secret`（`tls.crt` / `tls.key`）并清理 TXT 记录。签发途中即便受阻数小时，目标 `Secret` 内旧证依旧完好承接流量。
+在 Kubernetes 中，`cert-manager` 通过四级 CRD 驱动这套流程。到达 2/3 寿命水线或命中 ARI 窗口时，`issuing` 控制器先在内存生成新私钥并建 `CertificateRequest`，配合 `rotationPolicy: Always` 禁止跨周期复用旧私钥 [[14]](https://cert-manager.io/docs/usage/certificate/)。ACME 控制器随后拆出 `Order` 与 `Challenge`，写入委托域 `TXT`、通过多视角核验并提交 `finalize`。拿到回拨 5 min `notBefore` 的新证书链后，控制器才原子覆写业务挂载的目标 `Secret`（`tls.crt` / `tls.key`）并清理 TXT 记录。签发途中即便受阻数小时，目标 `Secret` 内旧证依旧完好承接流量。
 
 ### 2.3 三分之二寿命续期算术与逃生窗口复算（`arith.py cert_window`）
 
 `renewBefore`（距离过期提前多久发起续期）的取值存在明显边界。设得太晚（例如 90 天证临到期前 24 h 才续），一旦赶上周末 DNS 服务商变更冻结或上游网络故障，重试几次就会跌穿 `notAfter`。设得太早（例如签出 1 天就续），则会放大 CA 签名负载并频繁触碰周度配额。
 
-ACME 生态与 `cert-manager` 的通行准则是按总寿命的三分之二（2/3）触发续期，预留剩余三分之一（1/3）寿命作为故障自愈与人工备用保障的逃生窗口 [[10]](https://cert-manager.io/docs/usage/certificate/)。设证书总有效期为 $`L`$（单位 `h`），触发续期时的剩余寿命占比为 $`f_{\text{left}} \in (0, 1)`$（标准取 1/3），两端最大容忍时钟偏置为 $`\Delta_{\text{skew}}`$（单位 `min`，典型取 5 min），续期失败后的指数退避稳态重试间隔为 $`I_{\text{retry}}`$（单位 `h`，如外部依赖故障或配额冷却时每 6 h 重试一轮）。由此可得首次发起续期的时刻 $`T_{\text{renew}}`$、扣除时钟偏置后的净逃生时间余量 $`M_{\text{outage}}`$，以及在证书失效前最多可完成的完整重试次数 $`N_{\text{retry}}`$：
+ACME 生态与 `cert-manager` 的通行准则是按总寿命的三分之二（2/3）触发续期，预留剩余三分之一（1/3）寿命作为故障自愈与人工备用保障的逃生窗口 [[14]](https://cert-manager.io/docs/usage/certificate/)。设证书总有效期为 $`L`$（单位 `h`），触发续期时的剩余寿命占比为 $`f_{\text{left}} \in (0, 1)`$（标准取 1/3），两端最大容忍时钟偏置为 $`\Delta_{\text{skew}}`$（单位 `min`，典型取 5 min），续期失败后的指数退避稳态重试间隔为 $`I_{\text{retry}}`$（单位 `h`，如外部依赖故障或配额冷却时每 6 h 重试一轮）。由此可得首次发起续期的时刻 $`T_{\text{renew}}`$、扣除时钟偏置后的净逃生时间余量 $`M_{\text{outage}}`$，以及在证书失效前最多可完成的完整重试次数 $`N_{\text{retry}}`$：
 
 $$T_{\text{renew}} = L \cdot (1 - f_{\text{left}}), \qquad M_{\text{outage}} = \max\!\left(0,\; L \cdot f_{\text{left}} - \frac{\Delta_{\text{skew}}}{60}\right), \qquad N_{\text{retry}} = \left\lfloor \frac{M_{\text{outage}}}{I_{\text{retry}}} \right\rfloor$$
 
@@ -140,7 +140,7 @@ renew at 106.7 h, margin 53.25 h, 8 retries before expiry
 
 ### 2.4 Crash-Loop 触发 Let's Encrypt 限流自锁（Rate-Limit Lockout）与防御配置
 
-自动续期最凶险的自锁故障，是崩溃循环耗尽公信 CA 配额。每次签发都要消耗硬件 HSM 算力并写入公开 CT 日志（见 [SEC-03](./03-pki-ca-revocation.md)），Let's Encrypt 生产环境因此执行严格限流 [[11]](https://letsencrypt.org/docs/rate-limits/)：
+自动续期最凶险的自锁故障，是崩溃循环耗尽公信 CA 配额。每次签发都要消耗硬件 HSM 算力并写入公开 CT 日志（见 [SEC-03](./03-pki-ca-revocation.md)），Let's Encrypt 生产环境因此执行严格限流 [[13]](https://letsencrypt.org/docs/rate-limits/)：
 
 - **重复证书限流（Duplicate Certificates）**：完全相同域名集，每 168 h（7 天）限签 5 张；
 - **注册主域总限流（Certificates per Registered Domain）**：同一 eTLD+1 主域每 168 h（7 天）限签 50 张；
@@ -215,12 +215,12 @@ $ kubectl get certificate api-edge-tls -n ingress-gateway -o jsonpath='{.status.
 
 ### 3.1 kubelet `..data` 符号链接原子切换与三种内存锁死陷阱
 
-`Secret` 更新后，节点 `kubelet` 通过双缓冲符号链接完成目录级原子切换 [[13]](https://kubernetes.io/docs/concepts/configuration/secret/)：先建时间戳新目录写入新版 `tls.crt`/`tls.key`，再用 `rename` 将隐藏符号链接 `..data` 原子指向新目录。同步延迟最长可达 kubelet 同步周期（`syncFrequency` 默认 1 min）加 Watch 缓存传播延迟。但从磁盘切链到端口生效，横亘着三道陷阱：
+`Secret` 更新后，节点 `kubelet` 通过双缓冲符号链接完成目录级原子切换 [[15]](https://kubernetes.io/docs/concepts/configuration/secret/)：先建时间戳新目录写入新版 `tls.crt`/`tls.key`，再用 `rename` 将隐藏符号链接 `..data` 原子指向新目录。同步延迟最长可达 kubelet 同步周期（`syncFrequency` 默认 1 min）加 Watch 缓存传播延迟。但从磁盘切链到端口生效，横亘着三道陷阱：
 
 ![Secret 落盘更新后三类静态挂载让进程握着过期旧证](assets/04-cert-rotation-outages/fig-05.svg)
 
-- **陷阱一：`subPath` 单文件挂载锁死磁盘 inode**。配置 `subPath: tls.crt` 时，底层是在容器创建时对当时具体文件 inode 执行一次性 `bind mount` [[13]](https://kubernetes.io/docs/concepts/configuration/secret/)。此后无论宿主机 `..data` 切多少轮，容器内单文件连磁盘内容都永远锁死在启动那一刻。
-- **陷阱二：Nginx / HAProxy 静态加载缺 `SIGHUP`**。`ssl_certificate` 仅在 Master 启动或收到 `SIGHUP`（`nginx -s reload`）时解析 PEM 进内存 [[15]](https://nginx.org/en/docs/control.html)；缺重载触发器时，Worker 始终返回旧 `SSL_CTX` 直至过期。
+- **陷阱一：`subPath` 单文件挂载锁死磁盘 inode**。配置 `subPath: tls.crt` 时，底层是在容器创建时对当时具体文件 inode 执行一次性 `bind mount` [[15]](https://kubernetes.io/docs/concepts/configuration/secret/)。此后无论宿主机 `..data` 切多少轮，容器内单文件连磁盘内容都永远锁死在启动那一刻。
+- **陷阱二：Nginx / HAProxy 静态加载缺 `SIGHUP`**。`ssl_certificate` 仅在 Master 启动或收到 `SIGHUP`（`nginx -s reload`）时解析 PEM 进内存 [[16]](https://nginx.org/en/docs/control.html)；缺重载触发器时，Worker 始终返回旧 `SSL_CTX` 直至过期。
 - **陷阱三：JVM `SSLContext` 与 Go 静态切片锁死堆内存**。Java 启动读入 `KeyStore` 构造不可变 `SSLContext`，或 Go 直接往 `tls.Config.Certificates` 塞静态切片，均只在启动时读盘一次。此外，监听单文件 `IN_MODIFY` 抓不到 `..data` 重命名，必须监听挂载父目录的 `IN_MOVED_TO`。
 
 ### 3.2 免重启热加载的两种正道：回调函数原子换指针与 Envoy SDS
@@ -250,7 +250,7 @@ tlsCfg := &tls.Config{
 }
 ```
 
-第二，南北向网关与网格 Sidecar 全面采用 Envoy SDS（Secret Discovery Service） [[14]](https://www.envoyproxy.io/docs/envoy/latest/configuration/security/secret)。控制面通过鉴权的 xDS gRPC 流（同机 UDS 或 mTLS）将新证与私钥直推 Envoy 内存，Envoy 原子替换线程本地 `SslSocketFactory` 指针，无需重新部署、免落盘、免 `fork` 双倍 Worker 内存毛刺、零长连接中断。同时，监控需双向对账 `Secret` 与真实端口序列号 [[22]](https://github.com/prometheus/blackbox_exporter)：
+第二，南北向网关与网格 Sidecar 全面采用 Envoy SDS（Secret Discovery Service） [[17]](https://www.envoyproxy.io/docs/envoy/latest/configuration/security/secret)。控制面通过鉴权的 xDS gRPC 流（同机 UDS 或 mTLS）将新证与私钥直推 Envoy 内存，Envoy 原子替换线程本地 `SslSocketFactory` 指针，无需重新部署、免落盘、免 `fork` 双倍 Worker 内存毛刺、零长连接中断。同时，监控需双向对账 `Secret` 与真实端口序列号 [[18]](https://github.com/prometheus/blackbox_exporter)：
 
 ```bash
 # 对账 K8s Secret 序列号与真实 443 端口吐出的证书序列号及到期时间
@@ -269,7 +269,7 @@ $ diff -u \
 
 ### 4.1 根与中间 CA 轮换的四阶段双根重叠（`Old Root + New Root`）
 
-在双向 mTLS 中，若同时切换 CA 签发密钥与验证端信任包，未同步完 `New Root` 的节点遇新叶证必报 `UNKNOWN_CA`，而提前删掉 `Old Root` 的节点遇存量旧叶证同样立即断连。参照 SPIRE 本地 CA 的 `prepare → activate → revoke` 流程 [[16]](https://spiffe.io/docs/latest/deploying/spire_server/)，新 CA 证书先注入信任包、激活后才用于签发，最后把旧 CA 从信任包移除。换锚需拆开「信任分发」与「签发切流」，走完四阶段双根重叠。以下以总跨度 90 天、存量叶证最长 TTL 30 天为例（刻度 0、15、30、45、60、75、90 天）：
+在双向 mTLS 中，若同时切换 CA 签发密钥与验证端信任包，未同步完 `New Root` 的节点遇新叶证必报 `UNKNOWN_CA`，而提前删掉 `Old Root` 的节点遇存量旧叶证同样立即断连。参照 SPIRE 本地 CA 的 `prepare → activate → revoke` 流程 [[19]](https://spiffe.io/docs/latest/deploying/spire_server/)，新 CA 证书先注入信任包、激活后才用于签发，最后把旧 CA 从信任包移除。换锚需拆开「信任分发」与「签发切流」，走完四阶段双根重叠。以下以总跨度 90 天、存量叶证最长 TTL 30 天为例（刻度 0、15、30、45、60、75、90 天）：
 
 ![CA 轮换必须先推全量双根信任包再切换新签发流](assets/04-cert-rotation-outages/fig-06.svg)
 
@@ -280,11 +280,11 @@ $ diff -u \
 
 ### 4.2 `notBefore` 左界陷阱：两端时钟偏置与 -5 min 回拨签发
 
-按 RFC 5280 §4.1.2.5 [[12]](https://datatracker.ietf.org/doc/html/rfc5280)，X.509 校验要求验证端本地时间满足 $`\text{notBefore} \le T_{\text{now}} \le \text{notAfter}`$。若私有 CA 在 `12:00:00` UTC 零回拨出证（0 s 缓冲），SDS 在 +2 s（2 s 内）热推至网关，而某客户端因 NTP 失步慢了 -180 s（本地 `11:57:02` UTC），就会因 `11:57:02 < 12:00:00` 当场报 `X509_V_ERR_CERT_NOT_YET_VALID`（验证码 9）拒连。
+按 RFC 5280 §4.1.2.5 [[20]](https://datatracker.ietf.org/doc/html/rfc5280)，X.509 校验要求验证端本地时间满足 $`\text{notBefore} \le T_{\text{now}} \le \text{notAfter}`$。若私有 CA 在 `12:00:00` UTC 零回拨出证（0 s 缓冲），SDS 在 +2 s（2 s 内）热推至网关，而某客户端因 NTP 失步慢了 -180 s（本地 `11:57:02` UTC），就会因 `11:57:02 < 12:00:00` 当场报 `X509_V_ERR_CERT_NOT_YET_VALID`（验证码 9）拒连。
 
 ![两端时钟偏置会让刚签发的新证书触发未生效拒连](assets/04-cert-rotation-outages/fig-07.svg)
 
-根治左界毛刺需双侧设防。签发侧统一配置 `notBefore` 回拨 -5 min（-300 s），例如 Vault 设 `not_before_duration = "5m"`、`step-ca` 设 `backdate: 5m`。主机侧按 RFC 5905 [[17]](https://datatracker.ietf.org/doc/html/rfc5905) 运行 `chronyd` 监控 `node_timex_offset_seconds`，将集群时钟偏置卡在 < 50 ms（超 1 s 告警隔离）。
+根治左界毛刺需双侧设防。签发侧统一配置 `notBefore` 回拨 -5 min（-300 s），例如 Vault 设 `not_before_duration = "5m"`、`step-ca` 设 `backdate: 5m`。主机侧按 RFC 5905 [[21]](https://datatracker.ietf.org/doc/html/rfc5905) 运行 `chronyd` 监控 `node_timex_offset_seconds`，将集群时钟偏置卡在 < 50 ms（超 1 s 告警隔离）。
 
 ---
 
@@ -296,10 +296,10 @@ $ diff -u \
 
 ### 5.1 五起证书过期事故的断链解剖
 
-1. **【公开事故】Equifax 流量解密探针证书过期盲飞事故（2017）**：据美国众议院监督委员会调查报告 [[19]](https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf)，2017 年攻击者利用 Apache Struts 漏洞潜入后，在长达 76 天窗口内经加密通道窃走约 1.48 亿人敏感数据。期间网络流量检测设备（SSL Visibility）全程零告警，直接根因是内置解密审查证书自 `2016-01-31` 起已过期 `19 个月`，当时全公司积压逾 300 张过期证书。直到 2017 年 7 月 29 日手工换上新证，解密恢复当天即触发异常外连告警。教训：安全探针凭据失效时不应静默旁路，需触发探针失效告警（Dead-Man's Switch）。
-2. **【公开事故】Ericsson / 英国 O2 蜂窝核心网软件证书过期断网事故（2018-12）**：2018 年 12 月 6 日，英国 O2 突发全国 4G 断网，波及约 3,200 万移动用户并持续逾 24 h，日本 SoftBank 同日受影响。爱立信当天发布的声明 [[18]](https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers) 称：多国部分客户核心网中两个特定软件版本的 `SGSN-MME` 出现故障，初步根因指向这些软件版本中的一张证书过期，故障软件将下线，12 月 6 日当天大部分受影响客户已恢复服务。教训：不应在容器镜像、SDK 二进制或固件包内硬编码有限寿命证书。
-3. **【公开事故·媒体报道】Microsoft Teams 认证证书过期中断事故（2020-02）**：2020 年 2 月 3 日，Teams 中断近 3 h。微软在故障通知中确认原因是一张认证证书过期，美东时间 11:20 开始推送修复，12:00 前多数用户恢复，16:27 确认修复全部部署完成 [[20]](https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status)。微软没有发布公开复盘，这张证书为何漏续不详。
-4. **【公开事故·媒体报道】Spotify 疑似 TLS 证书过期中断事故（2020-08）**：2020 年 8 月 19 日，Spotify 全球服务中断约 1 h，Spotify 在 Twitter 上确认中断但未公布原因；ThousandEyes 从外部观测推测是 TLS 证书过期，并发现子域 `wg.spotify.com` 的证书当天换新 [[21]](https://web.archive.org/web/20210418021022/https://www.thousandeyes.com/blog/impacts-expired-tls-certificate)。面向专有客户端的内部接入域名需与主站域名同等纳入 ACME 自动续期与端口黑盒拨测。
+1. **【公开事故】Equifax 流量解密探针证书过期盲飞事故（2017）**：据美国众议院监督委员会调查报告 [[22]](https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf)，2017 年攻击者利用 Apache Struts 漏洞潜入后，在长达 76 天窗口内经加密通道窃走约 1.48 亿人敏感数据。期间网络流量检测设备（SSL Visibility）全程零告警，直接根因是内置解密审查证书自 `2016-01-31` 起已过期 `19 个月`，当时全公司积压逾 300 张过期证书。直到 2017 年 7 月 29 日手工换上新证，解密恢复当天即触发异常外连告警。教训：安全探针凭据失效时不应静默旁路，需触发探针失效告警（Dead-Man's Switch）。
+2. **【公开事故】Ericsson / 英国 O2 蜂窝核心网软件证书过期断网事故（2018-12）**：2018 年 12 月 6 日，英国 O2 突发全国 4G 断网，波及约 3,200 万移动用户并持续逾 24 h，日本 SoftBank 同日受影响。爱立信当天发布的声明 [[23]](https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers) 称：多国部分客户核心网中两个特定软件版本的 `SGSN-MME` 出现故障，初步根因指向这些软件版本中的一张证书过期，故障软件将下线，12 月 6 日当天大部分受影响客户已恢复服务。教训：不应在容器镜像、SDK 二进制或固件包内硬编码有限寿命证书。
+3. **【公开事故·媒体报道】Microsoft Teams 认证证书过期中断事故（2020-02）**：2020 年 2 月 3 日，Teams 中断近 3 h。微软在故障通知中确认原因是一张认证证书过期，美东时间 11:20 开始推送修复，12:00 前多数用户恢复，16:27 确认修复全部部署完成 [[24]](https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status)。微软没有发布公开复盘，这张证书为何漏续不详。
+4. **【公开事故·媒体报道】Spotify 疑似 TLS 证书过期中断事故（2020-08）**：2020 年 8 月 19 日，Spotify 全球服务中断约 1 h，Spotify 在 Twitter 上确认中断但未公布原因；ThousandEyes 从外部观测推测是 TLS 证书过期，并发现子域 `wg.spotify.com` 的证书当天换新 [[25]](https://web.archive.org/web/20210418021022/https://www.thousandeyes.com/blog/impacts-expired-tls-certificate)。面向专有客户端的内部接入域名需与主站域名同等纳入 ACME 自动续期与端口黑盒拨测。
 5. **【公开事故·媒体报道】SpaceX Starlink 地面站证书过期中断（2023-04）**：2023 年 4 月 7–8 日，Starlink 全球中断约 40–60 min，事后归因于地面站证书过期，信息仅见社交媒体与媒体转述，未见 SpaceX 正式复盘，证书为何未按时更换不详。
 
 ### 5.2 证书握手故障五分钟止血分流树
@@ -362,47 +362,47 @@ $ echo | openssl s_client -servername api.example.com -connect 203.0.113.10:443 
 
 [4] Let's Encrypt. *Ending OCSP Support in 2025 & Introducing Six-Day / Short-Lived Certificates* (2024) [https://letsencrypt.org/2024/12/05/ending-ocsp](https://letsencrypt.org/2024/12/05/ending-ocsp)
 
-[5] Barnes R, Hoffman-Andrews J, McCarney D, Kasten J. *RFC 8555: Automatic Certificate Management Environment (ACME)* (2019) [https://datatracker.ietf.org/doc/html/rfc8555](https://datatracker.ietf.org/doc/html/rfc8555)
+[5] McPherrin M. *6-day and IP Address Certificates are Generally Available* (Let's Encrypt, 2026-01-15) [https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability)
 
-[6] Shoemaker R. *RFC 8737: Automated Certificate Management Environment (ACME) TLS Application-Layer Protocol Negotiation (ALPN) Challenge Extension* (2020) [https://datatracker.ietf.org/doc/html/rfc8737](https://datatracker.ietf.org/doc/html/rfc8737)
+[6] Aas J. *Announcing Six Day and IP Address Certificate Options in 2025* (Let's Encrypt, 2025-01-16) [https://letsencrypt.org/2025/01/16/6-day-and-ip-certs](https://letsencrypt.org/2025/01/16/6-day-and-ip-certs)
 
-[7] Gable A. *RFC 9773: Automated Certificate Management Environment (ACME) Renewal Information (ARI) Extension* (2025) [https://datatracker.ietf.org/doc/html/rfc9773](https://datatracker.ietf.org/doc/html/rfc9773)
+[7] Barnes R, Hoffman-Andrews J, McCarney D, Kasten J. *RFC 8555: Automatic Certificate Management Environment (ACME)* (2019) [https://datatracker.ietf.org/doc/html/rfc8555](https://datatracker.ietf.org/doc/html/rfc8555)
 
-[8] Electronic Frontier Foundation (EFF). *A Technical Deep Dive: Securing the Automation of ACME DNS Challenge Validation* (2018) [https://www.eff.org/deeplinks/2018/02/technical-deep-dive-securing-automation-acme-dns-challenge-validation](https://www.eff.org/deeplinks/2018/02/technical-deep-dive-securing-automation-acme-dns-challenge-validation)
+[8] Shoemaker R. *RFC 8737: Automated Certificate Management Environment (ACME) TLS Application-Layer Protocol Negotiation (ALPN) Challenge Extension* (2020) [https://datatracker.ietf.org/doc/html/rfc8737](https://datatracker.ietf.org/doc/html/rfc8737)
 
-[9] Birge-Lee H, Sun Y, Edmundson A, Rexford J, Mittal P. *Bamboozling Certificate Authorities with BGP* (USENIX Security, 2018) [https://www.usenix.org/conference/usenixsecurity18/presentation/birge-lee](https://www.usenix.org/conference/usenixsecurity18/presentation/birge-lee)
+[9] Electronic Frontier Foundation (EFF). *A Technical Deep Dive: Securing the Automation of ACME DNS Challenge Validation* (2018) [https://www.eff.org/deeplinks/2018/02/technical-deep-dive-securing-automation-acme-dns-challenge-validation](https://www.eff.org/deeplinks/2018/02/technical-deep-dive-securing-automation-acme-dns-challenge-validation)
 
-[10] CNCF cert-manager Project. *Certificate Lifecycle, Renewal Windows (renewBefore) and Private Key Rotation Documentation* (2025) [https://cert-manager.io/docs/usage/certificate/](https://cert-manager.io/docs/usage/certificate/)
+[10] cert-manager Project. *DNS01: Delegated Domains for DNS01* (2026) [https://cert-manager.io/docs/configuration/acme/dns01/](https://cert-manager.io/docs/configuration/acme/dns01/)
 
-[11] Let's Encrypt. *Rate Limits Documentation (Duplicate Certificates, Orders, and Failed Validations)* (2025) [https://letsencrypt.org/docs/rate-limits/](https://letsencrypt.org/docs/rate-limits/)
+[11] Birge-Lee H, Sun Y, Edmundson A, Rexford J, Mittal P. *Bamboozling Certificate Authorities with BGP* (USENIX Security, 2018) [https://www.usenix.org/conference/usenixsecurity18/presentation/birge-lee](https://www.usenix.org/conference/usenixsecurity18/presentation/birge-lee)
 
-[12] Cooper D, Santesson S, Farrell S, Boeyen S, Housley R, Polk W. *RFC 5280: Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile* (2008) [https://datatracker.ietf.org/doc/html/rfc5280](https://datatracker.ietf.org/doc/html/rfc5280)
+[12] Gable A. *RFC 9773: Automated Certificate Management Environment (ACME) Renewal Information (ARI) Extension* (2025) [https://datatracker.ietf.org/doc/html/rfc9773](https://datatracker.ietf.org/doc/html/rfc9773)
 
-[13] Kubernetes Project. *Distribute Credentials Securely Using Secrets & Mounted Secret Auto-Update Mechanics* (2025) [https://kubernetes.io/docs/concepts/configuration/secret/](https://kubernetes.io/docs/concepts/configuration/secret/)
+[13] Let's Encrypt. *Rate Limits Documentation (Duplicate Certificates, Orders, and Failed Validations)* (2025) [https://letsencrypt.org/docs/rate-limits/](https://letsencrypt.org/docs/rate-limits/)
 
-[14] CNCF Envoy Proxy Project. *Secret Discovery Service (SDS) & Dynamic TLS Certificate Rotation* (2025) [https://www.envoyproxy.io/docs/envoy/latest/configuration/security/secret](https://www.envoyproxy.io/docs/envoy/latest/configuration/security/secret)
+[14] CNCF cert-manager Project. *Certificate Lifecycle, Renewal Windows (renewBefore) and Private Key Rotation Documentation* (2025) [https://cert-manager.io/docs/usage/certificate/](https://cert-manager.io/docs/usage/certificate/)
 
-[15] NGINX Documentation. *Controlling NGINX Processes at Runtime (SIGHUP Graceful Reload)* (2025) [https://nginx.org/en/docs/control.html](https://nginx.org/en/docs/control.html)
+[15] Kubernetes Project. *Distribute Credentials Securely Using Secrets & Mounted Secret Auto-Update Mechanics* (2025) [https://kubernetes.io/docs/concepts/configuration/secret/](https://kubernetes.io/docs/concepts/configuration/secret/)
 
-[16] SPIFFE / SPIRE Project. *SPIRE Server Configuration Reference (localauthority x509 prepare / activate / revoke)* (2026) [https://spiffe.io/docs/latest/deploying/spire_server/](https://spiffe.io/docs/latest/deploying/spire_server/)
+[16] NGINX Documentation. *Controlling NGINX Processes at Runtime (SIGHUP Graceful Reload)* (2025) [https://nginx.org/en/docs/control.html](https://nginx.org/en/docs/control.html)
 
-[17] Mills D, Martin J, Burbank J, Kasch W. *RFC 5905: Network Time Protocol Version 4: Protocol and Algorithms Specification* (2010) [https://datatracker.ietf.org/doc/html/rfc5905](https://datatracker.ietf.org/doc/html/rfc5905)
+[17] CNCF Envoy Proxy Project. *Secret Discovery Service (SDS) & Dynamic TLS Certificate Rotation* (2025) [https://www.envoyproxy.io/docs/envoy/latest/configuration/security/secret](https://www.envoyproxy.io/docs/envoy/latest/configuration/security/secret)
 
-[18] Ericsson. *Update on software issue impacting certain customers* (Press release, 2018-12-06) [https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers](https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers)
+[18] Prometheus Community. *Blackbox Exporter TLS Probe Metrics (`probe_ssl_earliest_cert_expiry`)* (2025) [https://github.com/prometheus/blackbox_exporter](https://github.com/prometheus/blackbox_exporter)
 
-[19] U.S. House Committee on Oversight and Government Reform. *The Equifax Data Breach Majority Staff Report* (2018) [https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf](https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf)
+[19] SPIFFE / SPIRE Project. *SPIRE Server Configuration Reference (localauthority x509 prepare / activate / revoke)* (2026) [https://spiffe.io/docs/latest/deploying/spire_server/](https://spiffe.io/docs/latest/deploying/spire_server/)
 
-[20] Warren T. *Microsoft Teams goes down after Microsoft forgot to renew a certificate* (The Verge, 2020-02-03) [https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status](https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status)
+[20] Cooper D, Santesson S, Farrell S, Boeyen S, Housley R, Polk W. *RFC 5280: Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile* (2008) [https://datatracker.ietf.org/doc/html/rfc5280](https://datatracker.ietf.org/doc/html/rfc5280)
 
-[21] ThousandEyes (Cisco). *Impacts of an Expired TLS Certificate (Analysis of the August 2020 Spotify Outage)* (2020) [https://web.archive.org/web/20210418021022/https://www.thousandeyes.com/blog/impacts-expired-tls-certificate](https://web.archive.org/web/20210418021022/https://www.thousandeyes.com/blog/impacts-expired-tls-certificate)
+[21] Mills D, Martin J, Burbank J, Kasch W. *RFC 5905: Network Time Protocol Version 4: Protocol and Algorithms Specification* (2010) [https://datatracker.ietf.org/doc/html/rfc5905](https://datatracker.ietf.org/doc/html/rfc5905)
 
-[22] Prometheus Community. *Blackbox Exporter TLS Probe Metrics (`probe_ssl_earliest_cert_expiry`)* (2025) [https://github.com/prometheus/blackbox_exporter](https://github.com/prometheus/blackbox_exporter)
+[22] U.S. House Committee on Oversight and Government Reform. *The Equifax Data Breach Majority Staff Report* (2018) [https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf](https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf)
 
-[23] Aas J. *Announcing Six Day and IP Address Certificate Options in 2025* (Let's Encrypt, 2025-01-16) [https://letsencrypt.org/2025/01/16/6-day-and-ip-certs](https://letsencrypt.org/2025/01/16/6-day-and-ip-certs)
+[23] Ericsson. *Update on software issue impacting certain customers* (Press release, 2018-12-06) [https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers](https://www.ericsson.com/en/press-releases/2018/12/update-on-software-issue-impacting-certain-customers)
 
-[24] McPherrin M. *6-day and IP Address Certificates are Generally Available* (Let's Encrypt, 2026-01-15) [https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability)
+[24] Warren T. *Microsoft Teams goes down after Microsoft forgot to renew a certificate* (The Verge, 2020-02-03) [https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status](https://www.theverge.com/2020/2/3/21120248/microsoft-teams-down-outage-certificate-issue-status)
 
-[25] cert-manager Project. *DNS01: Delegated Domains for DNS01* (2026) [https://cert-manager.io/docs/configuration/acme/dns01/](https://cert-manager.io/docs/configuration/acme/dns01/)
+[25] ThousandEyes (Cisco). *Impacts of an Expired TLS Certificate (Analysis of the August 2020 Spotify Outage)* (2020) [https://web.archive.org/web/20210418021022/https://www.thousandeyes.com/blog/impacts-expired-tls-certificate](https://web.archive.org/web/20210418021022/https://www.thousandeyes.com/blog/impacts-expired-tls-certificate)
 
 ---
 
