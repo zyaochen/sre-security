@@ -280,7 +280,6 @@ unshare -Ur id   # 未受约束的进程能建 UserNS，但子空间内的 Capab
 
 - 完成 DAC、Capabilities 与 `NoNewPrivs` 收敛后，如何用 SELinux、AppArmor、Seccomp-BPF（将 300+ 个系统调用压至数十个）与 Landlock 进一步锁死内核边界，紧接着读下一篇 [SEC-11｜强制访问控制与系统调用过滤](./11-lsm-selinux-seccomp.md)。
 - 如何在内核态用 LSM-BPF 与 Tetragon 实时捕获进程 `struct cred` 异常提权与容器逃逸，见 [SEC-12｜eBPF 运行时入侵检测与阻断](./12-ebpf-runtime-detection.md)；宿主机运维如何以 SSH CA 短期证书与 JIT 临时提权替代静态 `sudo`，见 [SEC-13｜生产运维访问与不可篡改审计](./13-bastion-ssh-audit.md)；集群准入拦截见 [SEC-15｜准入控制与防死锁设计](./15-admission-webhook-resilience.md)。
-- 容器底层 cgroups v2 与 KVM/Firecracker 微虚机架构见 [`SRE-System`](https://zyaochen.github.io/sre-system/)（`SYS-10`、`SYS-18`）；AI Agent 代码沙箱隔离见本书 [SEC-20｜AI 推理网关与 Agent 执行隔离](./20-agent-sandbox-llm-guardrails.md)。
 
 ## 参考文献
 

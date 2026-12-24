@@ -528,7 +528,6 @@ python3 calc/24.py --json | jq '{
 - 关于单 Agent 侧的 Firecracker 微虚机隔离、RFC 8693 能力窄令牌、MCP 工具描述哈希锁定与推理网关双闸门限流，前接 [`SEC-20｜AI 推理网关与 Agent 执行保护机制`](./20-agent-sandbox-llm-guardrails.md)。
 - Ed25519 签名原语与防侧信道工程细节回看 [`SEC-01｜现代密码学原语与常见工程陷阱`](./01-crypto-primitives-pitfalls.md)；多 Agent 工作负载身份 SPIFFE/SPIRE 签发与短周期吊销机制参阅 [`SEC-07｜零信任网络与工作负载身份`](./07-spiffe-zero-trust.md)；执行网关侧的 OPA 细粒度策略引擎见 [`SEC-08｜细粒度授权与策略引擎`](./08-iam-rbac-policy.md)。
 - 域 B 物理层依赖的 Linux eBPF 内核运行时探测与防逃逸，回看 [`SEC-12｜eBPF 运行时入侵检测与阻断`](./12-ebpf-runtime-detection.md)；in-toto/DSSE 证明信封与只增透明日志基础设施衔接 [`SEC-16｜软件供应链安全`](./16-supply-chain-slsa-sigstore.md)；洁净室隔离恢复与高权失陷后的不可变保险库重建见 [`SEC-23｜破坏性攻击与合规韧性`](./23-cyber-resilience-clean-room-compliance.md)。
-- 面向多 Agent 运维编排仲裁、Simplex 安全控制环、拜占庭仲裁的 TLA+ 形式化模型检验与故障注入实战，另见兄弟书稿 [《SRE-RunBook》](https://zyaochen.github.io/sre-runbook/)、[《SRE-Control》](https://zyaochen.github.io/sre-control/)、[《可靠性形式化验证与故障仿真》](https://zyaochen.github.io/reliability-verification/) 与 [《生产故障现场取证与排障实录》](https://zyaochen.github.io/sre-debugging-labs/)。
 
 ## 参考文献
 

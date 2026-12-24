@@ -141,7 +141,7 @@ Facebook 在 SOSP 2015 论文中人工分析了三个月内的高影响事故，
 
 ## 第 3 章 · 七层连接洪泛、令牌桶算术与多维抗机器人风控：Rapid Reset、GCRA 与 JA4 复合限流键
 
-解决了 WAF 自身的算力自锁风险后，边缘网关面对的下一道难题是真实 TLS 连接承载的高频七层洪泛与自动化爬虫对抗。攻击者不再伪造源 IP 发起四层 `SYN` 洪水，此类流量已由驱动层 `XDP SYN Proxy` 消化（见 [`SRE-Network`](https://zyaochen.github.io/sre-network/) `NET-13`）。取而代之的是，攻击者操控数万台真实住宅代理或云主机完成合法 TLS 1.3 握手，压榨应用层多路复用协议与后端接口配额。
+解决了 WAF 自身的算力自锁风险后，边缘网关面对的下一道难题是真实 TLS 连接承载的高频七层洪泛与自动化爬虫对抗。攻击者不再伪造源 IP 发起四层 `SYN` 洪水，此类流量已由驱动层 `XDP SYN Proxy` 消化。取而代之的是，攻击者操控数万台真实住宅代理或云主机完成合法 TLS 1.3 握手，压榨应用层多路复用协议与后端接口配额。
 
 ### 3.1 【公开事故】`HTTP/2 Rapid Reset`（`CVE-2023-44487`）：单连接如何绕过 100 并发流上限打出 `398M RPS`？
 
@@ -300,11 +300,9 @@ perf report --stdio --no-children | head -n 25
 
 ## 延伸阅读
 
-- 公网入口完成七层检查前的三四层大流量 DDoS 防御（Anycast 稀释、`XDP SYN Proxy`、BGP 黑洞与清洗中心 GRE 回注），参阅兄弟书稿 [`SRE-Network`](https://zyaochen.github.io/sre-network/)（`NET-13`）；配置与动态数据推送的通用变更校验见 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)（`SRE-09`）。
 - 边缘网关提取 `JA4` 指纹所处的 TLS 1.3 握手流程、Session Ticket 轮换与 `0-RTT` 重放攻击边界，回看 [`SEC-02｜TLS 1.3 与双向 mTLS 工程`](./02-tls-mtls-handshake.md)；复合限流键中已认证租户 JWT 令牌的无状态验签与吊销窗口核算见 [`SEC-06｜认证协议与令牌风控`](./06-authn-oidc-token.md)。
 - 第 2.2 节复盘的 CrowdStrike Ring 0 内核模块越界崩溃为何在 Linux 主机安全上应全面迁往带字节码校验器的 `LSM-BPF`，以及安全检测规则在极低基率下的贝叶斯误报精确率（PPV）算术，详见 [`SEC-12｜eBPF 运行时入侵检测与阻断`](./12-ebpf-runtime-detection.md)。
 - 将“策略即代码、静态校验与防自锁熔断”思想用于 Kubernetes 集群内部准入控制与制品签名验签，回看 [`SEC-15｜准入控制与防死锁设计`](./15-admission-webhook-resilience.md) 与上一篇 [`SEC-16｜软件供应链安全`](./16-supply-chain-slsa-sigstore.md)。进入 AI 基础设施篇后，硬件内存加密可信执行环境见下一篇 [`SEC-18｜机密计算与可信执行环境`](./18-confidential-computing-gpu.md)，面向大模型推理网关的 Token 级防刷爆配额与提示词注入防御见 [`SEC-20｜AI 推理网关与 Agent 执行隔离`](./20-agent-sandbox-llm-guardrails.md)。
-- 📎 [CTL-13｜配置秒级推送与异常载荷防护](https://zyaochen.github.io/sre-control/13-config-push-poison-pill/)（SRE-Control）：全局配置推送的分阶段、校验与最后已知良好版本
 
 ## 参考文献
 

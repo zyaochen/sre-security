@@ -206,7 +206,7 @@ ssh-keygen -Q -f /etc/ssh/revoked_keys.krl ~/.ssh/id_ed25519_sk-cert.pub
 
 ### 3.1 零常驻特权（ZSP）与关联工单的双人复核状态机
 
-ZSP 基线下，生产集群日常保持 0 人类常驻特权：常规排障走可观测性平台（见 [`SRE-Observability`](https://zyaochen.github.io/sre-observability/)）与绑定白名单观测脚本的只读 `principal: sre-diag`，主机清空 `NOPASSWD: ALL` 的常驻 `sudoers`。确需写操作止血时，经 JIT 网关走四步状态机 [[11]](https://doi.org/10.6028/NIST.SP.800-53r5) [[10]](https://docs.cloud.google.com/docs/security/beyondprod)：
+ZSP 基线下，生产集群日常保持 0 人类常驻特权：常规排障走可观测性平台与绑定白名单观测脚本的只读 `principal: sre-diag`，主机清空 `NOPASSWD: ALL` 的常驻 `sudoers`。确需写操作止血时，经 JIT 网关走四步状态机 [[11]](https://doi.org/10.6028/NIST.SP.800-53r5) [[10]](https://docs.cloud.google.com/docs/security/beyondprod)：
 
 1. **事故单与窄域绑定**：提权请求必须关联活跃 P1/P2 事故单号，精确锁定单服务 `principal`（如 `svc-payment-db-admin`），默认上限 30 min。
 2. **异组双人 FIDO2 复核**：禁止自批，须由兄弟组或安全值班人员核对单据后触摸本人硬件 FIDO2 密钥联署签批，使单台失陷终端无法独立激活生产 `root`。

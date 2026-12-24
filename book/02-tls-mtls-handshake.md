@@ -125,7 +125,7 @@ handshake 144.00 cores + AEAD record 2.00 cores = 146.00 cores
 
 1. **40 Gbps 对称加密恒占 2.00 核**，纯长连接带宽压测完全掩盖了非对称瓶颈。
 2. **`RSA-2048` 稳态仅占 6.5 核（6.50 核），8 倍风暴下升至 38.0 核（38.00 核，握手 36.00 核）**，直接超出单机 32 核上限；若误上 `RSA-4096`，稳态即耗 20.0 核（20.00 核），风暴高达 146.0 核（146.00 核，握手 144.00 核）。
-3. **部署 `ECDSA P-256` 主证 + `RSA-2048` 兼容副证**：80,000/秒风暴下 `ECDSA` 总计仅耗 4.8 核（4.80 核，握手 2.80 核），再配接入层新握手令牌桶与客户端指数退避抖动（见 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)），即可稳扛断连脉冲。
+3. **部署 `ECDSA P-256` 主证 + `RSA-2048` 兼容副证**：80,000/秒风暴下 `ECDSA` 总计仅耗 4.8 核（4.80 核，握手 2.80 核），再配接入层新握手令牌桶与客户端指数退避抖动，即可稳扛断连脉冲。
 
 ### 2.2 会话恢复演进与分布式 STEK 三槽位滑动轮换
 
@@ -280,7 +280,7 @@ listener.0.0.0.0_8443.ssl.connection_error: 3
 - [ ] **9. 强制东西向 `SAN URI` 授权，废止 `CN`/IP 白名单**：执行 `openssl x509 -in svid.pem -noout -ext subjectAltName` 并审策略。判据：证书必含 `URI:spiffe://...`，RBAC 规则 100% 绑定 `SAN URI`。
 - [ ] **10. 严守 `Permissive → Strict` 四项切换校验机制**：核查 `connection_security_policy="none"` 与 Shadow 日志。判据：密文占比 ≥99.9%，`kubelet` 探针已重写或分端口，Dry-Run 24 h 误拦 0%，且 1 min 单点回退开关实测有效。
 - [ ] **11. 校验双向 mTLS `ALPN` 交集与连接存活抖动**：查 `curl -s 127.0.0.1:15000/stats | rg 'ssl\.(fail_verify|connection_error)'` 与 `ss -ti`。判据：上下游 `ALPN`（`h2`/`http/1.1`）匹配无 `Alert 120`，`max_connection_duration` 附带 `±15%` 随机抖动。
-- [ ] **12. 配置传输层安全 SLI 告警（见 [`SRE-Observability`](https://zyaochen.github.io/sre-observability/)）**：监控 `ssl.handshake`、`fail_verify_san`、恢复率与 `HTTP 425` 占比。判据：握手 CPU 超预算 70% 或恢复率环比掉 > 15% 立即告警。
+- [ ] **12. 配置传输层安全 SLI 告警**：监控 `ssl.handshake`、`fail_verify_san`、恢复率与 `HTTP 425` 占比。判据：握手 CPU 超预算 70% 或恢复率环比掉 > 15% 立即告警。
 
 ## 延伸阅读
 
@@ -288,7 +288,6 @@ listener.0.0.0.0_8443.ssl.connection_error: 3
 - [SEC-03｜密码与证书｜内部 PKI 与吊销雪崩：根与中间 CA 离线分层、证书透明度、CRL 膨胀与 OCSP 软硬失败风暴](./03-pki-ca-revocation.md)：握手期间服务端如何借 OCSP Stapling 证明证书有效，以及 Stapling 失效如何引发 CA 查询过载。
 - [SEC-04｜密码与证书｜全自动证书生命周期：ACME/cert-manager 续期水线、双证书平滑轮换、时钟偏置与过期事故复盘](./04-cert-rotation-outages.md)：证书 `notBefore` / `notAfter` 时钟偏置容忍、热加载切换与过期事故拆解。
 - [SEC-07｜身份与机密｜零信任网络与工作负载身份：BeyondCorp 去边界架构、SPIFFE/SPIRE 短周期签发与跨集群身份联邦](./07-spiffe-zero-trust.md)：第 4 章中 `spiffe://` `SAN URI` 短期证书如何由 SPIRE Agent 自动签发并按小时轮换。
-- [SEC-22｜索引｜安全工程算术速查：七组公式、适用条件与复算脚本](./22-security-arithmetic.md) 与 [SRE-Network · 传输与四七层负载均衡](https://zyaochen.github.io/sre-network/)：`tls_cpu` 与 `pqc_size` 完整参数边界，以及底层 TCP SYN Backlog、ECMP 哈希重排与 Anycast 切流保护。
 
 ## 参考文献
 

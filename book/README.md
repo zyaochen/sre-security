@@ -68,27 +68,6 @@
 | 排查多 Agent 运维网跨节点提示词蠕虫、遥测造假、多跳污点穿透与拜占庭休眠刷分，落地 TAP 签名凭证、IFC 洁净室与反射 SPRT 自动隔离 | SEC-24 | SEC-20、SEC-07、SEC-08、SEC-12 |
 | 值班遇到疑似入侵、凭据外泄或安全组件引发生产雪崩，需要在五分钟内止血并保全证据链 | SEC-21 | 对应篇目的最后一章 |
 
-## 与我其他系列的分工
-
-十二本 SRE 系列加上底层 GPU/推理仓库按职责正交切分，互不重复造轮子：
-
-| 系列 | 在这里（`SRE-Security`） | 在别处 |
-|---|---|---|
-| SRE 系列总览 | 本书（<https://zyaochen.github.io/sre-security/>）负责密码信任根、零信任身份、内核最小权限、供应链验签、入侵检测与安全控制面防自锁 | 与下列十一本兄弟书共同构成完整的 SRE 工程知识网 |
-| [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) | 只落到证书轮换校验机制、准入熔断、应急吊销与安全事件止血控制环 | SLO 错误预算、On-call 值班、无责复盘、通用变更制度与跨地域容灾演练 |
-| [SRE-Network](https://zyaochen.github.io/sre-network/) | 专讲 TLS/mTLS 密码学开销、SPIFFE 东西向认证、L7 WAF ReDoS 与出口白名单 | L2–L4 协议栈、Clos/BGP 路由、跨洋骨干、CNI 转发、L3/L4 SYN Proxy 与万卡 RDMA 网络 |
-| [SRE-System](https://zyaochen.github.io/sre-system/) | 专攻 UserNS/Capabilities 提权面、LSM/Seccomp 策略、LSM-BPF 阻断与 CPU/GPU TEE 证明 | CPU 调度、虚拟内存回收、VFS/NVMe I/O、NUMA/KVM 双层页表与通用微虚机运行时性能 |
-| [SRE-Data](https://zyaochen.github.io/sre-data/) | 只讲信封加密 DEK/KEK、Vault Raft 封存解封、动态数据库租约 DDL 风暴与 WORM 防擦除 | B-Tree/LSM 存储引擎、事务隔离级别、共识复制、缓存/消息队列高可用与备份恢复演练 |
-| [SRE-Observability](https://zyaochen.github.io/sre-observability/) | 专讲安全告警贝叶斯基率谬误、入侵遥测降噪与不可篡改取证审计链 | 指标高基数治理、结构化日志存储、分布式追踪采样、eBPF 持续性能剖析与通用告警路由 |
-| [SRE-Control](https://zyaochen.github.io/sre-control/) | SEC-15、SEC-17 只讲准入 Webhook 与 WAF 规则自身的变更保护机制和防自锁 | 限流、弃载、重试、熔断、自动扩缩、配置推送、渐进发布、功率封顶与全局切流的运行时控制 |
-| [SRE-Facility](https://zyaochen.github.io/sre-facility/) | SEC-10、SEC-13 只讲主机最小权限与生产运维访问审计 | 供电链、UPS 与柴发、制冷与热余量、物理故障域、硬件故障率与维修完整链路 |
-| [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) | SEC-18–20 聚焦 GPU TEE、模型供应链验签与 Agent 安全隔离边界 | GPU 池化调度、万卡训练容错、在线推理显存、模型网关与 AI 单位经济学 |
-| [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) | SEC-17 只讲边缘 WAF 正则保护机制与传递依赖供应链签名 | 应用进程内内存/GC、并发舱壁、客户端 SDK、消息幂等与单进程取证 |
-| [SRE-Platform](https://zyaochen.github.io/sre-platform/) | SEC-14–16 聚焦密钥加密、准入 Webhook 与制品验签 | IaC 状态与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps 与区域级冷启动 |
-| [SRE-Edge](https://zyaochen.github.io/sre-edge/) | SEC-04、SEC-12 讲证书信任根与内核隔离基础设施 | 全球 Anycast/多 CDN 调度、边缘 WAF/线速抗 DDoS、Cache Key 防毒化与端侧长尾安全韧性 |
-| [从 0 开始 GPU 优化](https://zyaochen.github.io/zero-to-gpu/)、[从 0 开始 vLLM](https://zyaochen.github.io/zero-to-vllm/) | SEC-18 至 SEC-20 专讲 GPU TEE 硬件边界、权重防毒防泄、提示词注入与多租户防刷爆 | CUDA 核函数、Tensor Core、NCCL 通信原语与 vLLM PagedAttention 调度器实现 |
-| [SRE 编外体系五卷](https://zyaochen.github.io/#sre-ext) | 本书聚焦密码信任根、零信任身份、供应链与安全控制面防自锁的线上 Runbook | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)、[世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
-
 ## 限制
 
 - **事实与数字全部来自公开资料**：密码学与安全规范（NIST FIPS / SP 800、IETF RFC、W3C WebAuthn、SPIFFE、SLSA）、IEEE S&P / USENIX Security / CCS / NDSS 论文、Linux 内核与 Kubernetes 官方文档，以及公开发布的安全事故复盘；每处事实带内联引用，可直接核查。各篇案例章节多数按公开文档描述的机制构造，场景与数字为示意，章首注明哪些是公开事故。

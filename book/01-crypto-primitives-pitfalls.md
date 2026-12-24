@@ -276,7 +276,7 @@ $$
 
 ### 4.2 握手字节膨胀、TCP `MSS` 分片与 `IW10` 拥塞窗口算术
 
-真正的工程代价在网络包尺寸上（拥塞控制详见 [`SRE-Network`](https://zyaochen.github.io/sre-network/)）。标准以太网 `MTU = 1500 B` 下单段有效载荷为 `MSS = 1460 B`，Linux 默认初始拥塞窗口 `IW10` 首轮最多发出 `10 × 1460 B =` `14,600 B`（14600 B）。`IW10` 只约束服务端首轮发出的字节，`ClientHello` 不受其限制。下面将双向字节合算作粗估，实际往返数以实测为准：Cloudflare 测得在典型拥塞窗口下，握手增量越过约 `10 kB` 即可能多出一个往返 [[14]](https://blog.cloudflare.com/pq-2024/)：
+真正的工程代价在网络包尺寸上（拥塞控制详见 `SRE-Network`）。标准以太网 `MTU = 1500 B` 下单段有效载荷为 `MSS = 1460 B`，Linux 默认初始拥塞窗口 `IW10` 首轮最多发出 `10 × 1460 B =` `14,600 B`（14600 B）。`IW10` 只约束服务端首轮发出的字节，`ClientHello` 不受其限制。下面将双向字节合算作粗估，实际往返数以实测为准：Cloudflare 测得在典型拥塞窗口下，握手增量越过约 `10 kB` 即可能多出一个往返 [[14]](https://blog.cloudflare.com/pq-2024/)：
 
 $$
 B_{\text{total}} = B_{\text{base}} + B_{\text{extra}}, \qquad N_{\text{seg}} = \left\lceil \frac{B_{\text{total}}}{\text{MSS}} \right\rceil, \qquad \Delta\text{RTT}_{\text{IW10}} = \max\!\left(0,\; \left\lceil \frac{N_{\text{seg}}}{10} \right\rceil - 1\right)
@@ -381,7 +381,6 @@ $ sudo tcpdump -ni eth0 -c 12 'tcp port 443 and host 104.16.132.229'
 1. **想算清 `TLS 1.3` 完整握手与 `0-RTT` 早数据在网关上消耗多少物理核、Session Ticket 密钥不轮换如何破坏前向安全** → 紧接下一篇 [SEC-02｜TLS 1.3 与双向 mTLS 工程](./02-tls-mtls-handshake.md)。
 2. **想把第 1 章的 DEK 轮换落成不怕 KMS 限流自锁的生产级信封加密架构** → 跳读 [SEC-05｜硬件安全模块与信封加密](./05-kms-hsm-envelope.md)。
 3. **想把 `Ed25519` 短周期签名用到零信任工作负载身份与生产 SSH 证书准入** → 参看 [SEC-07｜零信任网络与工作负载身份](./07-spiffe-zero-trust.md) 与 [SEC-13｜生产运维访问与不可篡改审计](./13-bastion-ssh-audit.md)。
-4. **想批量复算全书七组安全工程算术公式与查看统一 Python 实现** → 翻阅 [SEC-22｜安全工程算术速查](./22-security-arithmetic.md)；涉及 TCP `MSS`、`initcwnd`（`IW10`）与丢包重传的底层协议栈机制详见兄弟书 [`SRE-Network`](https://zyaochen.github.io/sre-network/)。
 
 ## 参考文献
 

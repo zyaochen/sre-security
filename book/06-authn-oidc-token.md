@@ -149,7 +149,6 @@ EXPECTED_ISSUER = "https://idp.example.com"
 EXPECTED_AUDIENCE = "https://deploy-api.example.com"
 MAX_CLOCK_SKEW_SECONDS = 30  # 时钟偏置容忍严格 ≤ 30 s（配合 NTP 监控，见 SEC-04）
 
-
 def verify_access_token(raw_token: str, trusted_key_store) -> dict:
     # 2. 验签前仅做无状态头部预检：拒绝外部密钥指针 jku/x5u 与自携公钥 jwk，强验 typ=at+jwt
     unverified_header = jwt.get_unverified_header(raw_token)
@@ -225,7 +224,6 @@ import time
 import urllib.request
 from jwt.algorithms import ECAlgorithm, OKPAlgorithm, RSAAlgorithm
 from jwt.exceptions import InvalidTokenError
-
 
 class ResilientJWKSStore:
     def __init__(self, jwks_uri: str, ttl_s: float = 600.0, cooldown_s: float = 60.0, stale_grace_s: float = 86400.0):

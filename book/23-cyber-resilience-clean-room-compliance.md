@@ -227,7 +227,6 @@ $$T_{\text{RTO}} = K \cdot \left(T_{\text{mount}} + \frac{V_{\text{scan}}}{B_{\t
 import subprocess
 from typing import Callable
 
-
 def find_last_clean_snapshot(
     snapshots: list[str], is_snapshot_clean: Callable[[str], bool]
 ) -> str | None:
@@ -252,7 +251,6 @@ def find_last_clean_snapshot(
     if candidate > 0 and not probe(snapshots[candidate - 1]):
         return None
     return snapshots[candidate]
-
 
 def scan_mounted_volume(mount_dir: str, yara_rules: str) -> bool:
     """Run read-only YARA scan inside IRE; return True only on zero matches."""
