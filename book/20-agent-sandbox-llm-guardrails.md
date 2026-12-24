@@ -372,7 +372,6 @@ $$K_{\text{block}}^{(i)} = \text{HMAC-SHA256}\!\left(K_{\text{secret}},\; \text{
 
 - 关于 Agent 网关 `RFC 8693` 令牌交换依赖的 OIDC 授权码流、JWKS 缓存防护、FIDO2 硬件签名原语以及跨集群工作负载身份标识，回看 [`SEC-06｜认证协议与令牌风控`](./06-authn-oidc-token.md)、[`SEC-07｜零信任网络与工作负载身份`](./07-spiffe-zero-trust.md) 与 [`SEC-08｜细粒度授权与策略引擎`](./08-iam-rbac-policy.md)。
 - 代码解释器沙箱在宿主机侧依赖 Linux User Namespace、Capabilities 裁剪、Seccomp-BPF 与 LSM-BPF 逃逸拦截，参阅 [`SEC-10｜Linux 权限模型与最小特权`](./10-linux-dac-capabilities.md)、[`SEC-11｜强制访问控制与系统调用过滤`](./11-lsm-selinux-seccomp.md) 与 [`SEC-12｜eBPF 运行时入侵检测与阻断`](./12-ebpf-runtime-detection.md)。云上 169.254.169.254 IMDSv2 防护细节见 [`SEC-14｜Kubernetes 控制面安全加固`](./14-k8s-controlplane-security.md)。
-- 推理基础设施底层的 Intel TDX / AMD SEV-SNP 与 NVIDIA H100/B200 GPU TEE 加密显存隔离，前接 [`SEC-18｜机密计算与可信执行环境`](./18-confidential-computing-gpu.md)；模型权重的 `Pickle` 反序列化防毒与 `safetensors` 供应链防泄漏，见上一篇 [`SEC-19｜模型供应链与权重防泄漏`](./19-model-supply-weight-security.md)。PagedAttention 显存分页与推理调度优化另见兄弟书稿 [`从 0 开始 vLLM`](https://zyaochen.github.io/zero-to-vllm/)。
 - 全书 20 篇核心防线的跨场景故障应急索引与安全算术公式汇总，紧接收官篇 [`SEC-21｜安全与韧性 Runbook 总表与安全故障案例库`](./21-security-runbook-index.md) 与 [`SEC-22｜安全工程算术速查`](./22-security-arithmetic.md)。
 
 ## 参考文献

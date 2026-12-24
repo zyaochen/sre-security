@@ -190,7 +190,7 @@ native 1.198 ms vs TEE 1.278 ms (1.07x), effective 52.51 GB/s
 
 ### 3.3 为什么 LLM 解码损耗 <5%，而多模态大图、长 Prefill 与多卡并行会撞墙？
 
-把上述算例代入真实 AI 生产工作负载，五类典型场景的吞吐保留率分野清晰。关于 GPU HBM 屋顶线与 KV Cache 调度，详见兄弟书稿 [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/) 与 [`从 0 开始 vLLM`](https://zyaochen.github.io/zero-to-vllm/)：
+把上述算例代入真实 AI 生产工作负载，五类典型场景的吞吐保留率分野清晰。关于 GPU HBM 屋顶线与 KV Cache 调度，详见兄弟书稿 `从 0 开始 GPU 优化` 与 `从 0 开始 vLLM`：
 
 ![LLM 解码因小载荷计算密集把 TEE 损耗压在 5% 内](assets/18-confidential-computing-gpu/fig-07.svg)
 
@@ -293,8 +293,6 @@ CreateContainerRequest if {
 ## 延伸阅读
 
 - 关于内存控制器与 PCIe 加密底层依赖的 `AES-XTS` / `AES-256-GCM` 密码学边界、Nonce 碰撞红线，以及 KMS 信封加密（DEK/KEK）冷启动配额算术，回看 [`SEC-01｜工程密码学与原语陷阱`](./01-crypto-primitives-pitfalls.md) 与 [`SEC-05｜硬件安全模块与信封加密`](./05-kms-hsm-envelope.md)；背书缓存防公网吊销风暴的设计同源见 [`SEC-03｜内部 PKI 与吊销雪崩`](./03-pki-ca-revocation.md)。
-- 传统容器在共享宿主机内核下依赖 Capabilities、SELinux、Seccomp-BPF 与 LSM-BPF 隔离，为何仍防不住恶意宿主机 `root`，对比阅读 [`SEC-10｜Linux 权限模型与最小特权`](./10-linux-dac-capabilities.md)、[`SEC-11｜强制访问控制与系统调用过滤`](./11-lsm-selinux-seccomp.md) 与 [`SEC-12｜eBPF 运行时入侵检测与阻断`](./12-ebpf-runtime-detection.md)。通用 KVM/Firecracker 微虚机隔离机制见兄弟书稿 [`SRE-System`](https://zyaochen.github.io/sre-system/)。
-- 容器镜像在进入 CoCo 虚机前的 SLSA 构建溯源与 Sigstore 无密钥签名验真，参阅 [`SEC-16｜软件供应链安全`](./16-supply-chain-slsa-sigstore.md)；GPU Tensor Core 屋顶线与推理 KV Cache 调度优化详见 [`从 0 开始 GPU 优化`](https://zyaochen.github.io/zero-to-gpu/) 与 [`从 0 开始 vLLM`](https://zyaochen.github.io/zero-to-vllm/)。
 - 模型权重在训练网与推理网流转时的 `Pickle` 反序列化远程代码执行拦截、`safetensors` 零拷贝校验与出口带宽防窃取算术，紧接下一篇 [`SEC-19｜模型供应链与权重防泄漏`](./19-model-supply-weight-security.md)；AI Agent 提示词注入与微虚机沙箱见 [`SEC-20｜AI 推理网关与 Agent 执行隔离`](./20-agent-sandbox-llm-guardrails.md)。
 
 ## 参考文献

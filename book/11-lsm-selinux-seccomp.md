@@ -377,7 +377,6 @@ aa-status 2>/dev/null | head -n 12 && dmesg -T | grep -E 'apparmor="DENIED"|land
 - 本文所有强制访问控制与无特权沙箱均叠加在 Linux 基础权限模型之上：关于 User Namespace UID/GID 映射、SUID 提权面清理、Capabilities 四集合演进公式以及 `PR_SET_NO_NEW_PRIVS` 的底层语义，回看上一篇 [`SEC-10｜Linux 权限模型与最小特权`](./10-linux-dac-capabilities.md)。
 - 静态 SELinux/AppArmor 与 Seccomp-BPF 只能按固定标签或纯数值寄存器过滤；若需在运行时结合进程祖先链、二进制哈希与动态上下文做毫微秒级行为检测与同步拦截（LSM-BPF），接续阅读下一篇 [`SEC-12｜eBPF 运行时入侵检测与阻断`](./12-ebpf-runtime-detection.md)。
 - 如何在集群入口处用 Pod Security Admission（PSA）与 CEL 原生准入策略拦截漏配 `RuntimeDefault` 或申请 `spc_t` 特权容器的变更单，同时避免 Webhook 超时锁死集群，详见 [`SEC-14｜Kubernetes 控制面安全加固`](./14-k8s-controlplane-security.md) 与 [`SEC-15｜准入控制与防死锁设计`](./15-admission-webhook-resilience.md)。
-- 当业务需要隔离多租户任意不可信代码或 AI Agent 生成的工具脚本，共享宿主机内核的容器级 LSM/Seccomp 仍存在残余内核攻击面。何时需要升级到 KVM 微虚机（Firecracker / Kata）与硬件 TEE，参阅 [`SEC-20｜AI 推理网关与 Agent 执行隔离`](./20-agent-sandbox-llm-guardrails.md) 以及兄弟系列 [`SRE-System`](https://zyaochen.github.io/sre-system/)；本文引用的 `ebpf_budget` 开销核算公式汇总见 [`SEC-22｜安全工程算术速查`](./22-security-arithmetic.md)。
 
 ## 参考文献
 

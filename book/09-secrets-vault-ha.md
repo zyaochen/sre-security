@@ -430,7 +430,6 @@ psql -h pg-prod.internal -U admin -d orders_prod -c \
 - 承载 Vault `Auto-Unseal` 与 `etcd` KMS v2 的硬件安全模块物理防篡改边界、信封加密限流算术及机房黑启动防循环死锁设计，详见 [`SEC-05｜硬件安全模块与信封加密`](./05-kms-hsm-envelope.md)。
 - OIDC 身份令牌签名校验、JWKS 公钥缓存防穿透与抗钓鱼硬件多因素鉴权（FIDO2），回看 [`SEC-06｜认证协议与令牌风控`](./06-authn-oidc-token.md)。不依赖云厂商 IAM、跨异构集群签发短周期 X.509/JWT SVID 解决 Secret Zero 的通用方案见 [`SEC-07｜零信任网络与工作负载身份`](./07-spiffe-zero-trust.md)。
 - Kubernetes 原生 `Secret` 落入 `etcd` 后的静态加密配置、RBAC `list/watch` 权限收敛，以及 Vault Agent 准入注入 Webhook 的防集群自锁机制，接续阅读 [`SEC-14｜Kubernetes 控制面安全加固`](./14-k8s-controlplane-security.md) 与 [`SEC-15｜准入控制与防死锁设计`](./15-admission-webhook-resilience.md)。
-- Raft 共识协议状态机日志复制、BoltDB B+Tree 页分裂及 PostgreSQL MVCC `VACUUM` 回收的存储底层原理，参阅兄弟系列 [`SRE-Data`](https://zyaochen.github.io/sre-data/)；本文 `vault_lease` 公式参数速查汇总于 [`SEC-22｜安全工程算术速查`](./22-security-arithmetic.md)。
 
 ## 参考文献
 

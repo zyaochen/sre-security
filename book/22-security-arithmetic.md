@@ -579,8 +579,6 @@ SELFTEST PASS: all 5 SEC-24 models verified.
 - 📎 [SEC-21｜索引｜安全与韧性 Runbook 总表与安全故障案例库](./21-security-runbook-index.md)：五分钟入侵止血、控制面解锁与 22 起故障案例复盘。
 - 📎 [SEC-23｜云原生与供应链｜破坏性攻击与合规韧性](./23-cyber-resilience-clean-room-compliance.md)：不可变保险库五层隔离、KMS 30 天保护机制、洁净室二分恢复与数据主权治理。
 - 📎 [SEC-24｜AI 安全与韧性｜多 Agent 零信任证据链与抗欺骗](./24-multi-agent-zero-trust-provenance.md)：遥测签名代理、跨 Agent 强类型污点隔离、三域物理交叉印证与反射 SPRT 拜占庭降权。
-- 📎 [`SRE-System` · SYS-22](https://zyaochen.github.io/sre-system/22-system-arithmetic/)：CPU USL 扩展律、M/M/1 排队、CFS 节流与 NVMe 写放大算术。
-- 📎 [`SRE-Network`](https://zyaochen.github.io/sre-network/)：跨机 BDP、Anycast 清洗与 SYN Proxy 算术。
 
 ## 参考文献
 

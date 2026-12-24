@@ -303,7 +303,6 @@ $$T_{\text{bt}}(n) = 2^n \cdot c_{\text{step}}, \qquad T_{\text{bt}}(30) = 2^{30
 
 - 📎 [SEC-00｜索引｜SRE-Security：地图、篇目与阅读路径](./README.md)：回到全书五阶段架构地图与岗位阅读路线。
 - 📎 [SEC-22｜索引｜安全工程算术速查：七组公式、适用条件与复算脚本](./22-security-arithmetic.md)：用 `tools/arith.py` 复算 Nonce 余量、握手核数、OCSP/KMS/Vault QPS、贝叶斯 `PPV`、Webhook 饱和度与 AI 槽位配额。
-- 📎 兄弟卷 [`SRE-System` SYS-21](https://zyaochen.github.io/sre-system/21-system-runbook-index/)、[`SRE-Network` NET-21](https://zyaochen.github.io/sre-network/21-runbook-outage-index/) 与 [`SRE-RunBook`](https://zyaochen.github.io/sre-runbook/)：分别衔接单机内核/GPU 排障、L3/L4 网络与 BGP 事故以及跨团队事故指挥方法论。
 
 ## 参考文献
 

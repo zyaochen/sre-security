@@ -301,7 +301,6 @@ aws kms describe-key --key-id alias/prod-orders-cmk \
 - 离线根 CA 在 FIPS 140-3 Level 3/4 HSM 内的密钥生成仪式（Key Ceremony）与中间 CA 分层隔离，详见 [`SEC-03｜内部 PKI 与吊销雪崩`](./03-pki-ca-revocation.md)。
 - 业务侧动态数据库凭据签发、HashiCorp Vault Raft 集群的自动解封（Auto-Unseal）与租约续期风暴治理，接续阅读 [`SEC-09｜动态凭据与机密管理高可用`](./09-secrets-vault-ha.md)。
 - Kubernetes 控制面 `etcd` KMS Provider v2 的完整架构、API Server 鉴权链与 Pod 凭据防泄漏加固，详见 [`SEC-14｜Kubernetes 控制面安全加固`](./14-k8s-controlplane-security.md)。
-- 存储引擎底层 B-Tree / LSM-Tree 页校验、跨地域 Raft 复制与备份恢复演练方法论，参阅兄弟系列 [`SRE-Data`](https://zyaochen.github.io/sre-data/)；本文涉及的 `kms_envelope` 与 `birthday` 公式汇总见 [`SEC-22｜安全工程算术速查`](./22-security-arithmetic.md)。
 
 ## 参考文献
 

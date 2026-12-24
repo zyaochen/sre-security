@@ -378,7 +378,6 @@ spec:
 
 - 若需梳理容器启动前如何通过 User Namespace、Capabilities 最小化与 `no_new_privs` 收缩内核攻击面，以及 SELinux 标签与 Seccomp-BPF 静态系统调用白名单如何与本文的动态 LSM-BPF 构成纵深互补，回看 [SEC-10｜Linux 权限模型与最小特权](./10-linux-dac-capabilities.md) 与上一篇 [SEC-11｜强制访问控制与系统调用过滤](./11-lsm-selinux-seccomp.md)。
 - 宿主机运维人员的合法 SSH 登录、JIT 临时提权如何与恶意横向移动区分，以及 Tetragon/Falco 产出的高价值入侵取证事件如何写入防篡改 WORM 存储以防攻击者擦除痕迹，紧接着读下一篇 [SEC-13｜生产运维访问与不可篡改审计](./13-bastion-ssh-audit.md)；集群准入层对 `TracingPolicy` 与特权 DaemonSet 的校验机制见 [SEC-14｜Kubernetes 控制面安全加固](./14-k8s-controlplane-security.md) 与 [SEC-15｜准入控制与防死锁设计](./15-admission-webhook-resilience.md)。
-- 关于 Linux CFS/EEVDF 调度器、内核页表与虚拟化层的通用性能剖析方法，可交叉参阅兄弟卷 [`SRE-System`](https://zyaochen.github.io/sre-system/)；本篇 `ebpf_budget` 与 `base_rate` 两组核心算术公式的参数表与脚本源码详见 [SEC-22｜安全工程算术速查](./22-security-arithmetic.md) 第 4 章，主机失陷应急止血流程汇总于 [SEC-21｜安全与韧性 Runbook 总表](./21-security-runbook-index.md)。
 
 ## 参考文献
 
