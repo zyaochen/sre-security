@@ -190,7 +190,7 @@ native 1.198 ms vs TEE 1.278 ms (1.07x), effective 52.51 GB/s
 
 ### 3.3 为什么 LLM 解码损耗 <5%，而多模态大图、长 Prefill 与多卡并行会撞墙？
 
-把上述算例代入真实 AI 生产工作负载，五类典型场景的吞吐保留率分野清晰。关于 GPU HBM 屋顶线与 KV Cache 调度，详见兄弟书稿 `从 0 开始 GPU 优化` 与 `从 0 开始 vLLM`：
+把上述算例代入真实 AI 生产工作负载，五类典型场景的吞吐保留率分野清晰。五类典型 AI 工作负载的吞吐保留率对比如下：
 
 ![LLM 解码因小载荷计算密集把 TEE 损耗压在 5% 内](assets/18-confidential-computing-gpu/fig-07.svg)
 

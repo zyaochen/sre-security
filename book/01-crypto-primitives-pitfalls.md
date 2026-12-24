@@ -276,7 +276,7 @@ $$
 
 ### 4.2 握手字节膨胀、TCP `MSS` 分片与 `IW10` 拥塞窗口算术
 
-真正的工程代价在网络包尺寸上（拥塞控制详见 `SRE-Network`）。标准以太网 `MTU = 1500 B` 下单段有效载荷为 `MSS = 1460 B`，Linux 默认初始拥塞窗口 `IW10` 首轮最多发出 `10 × 1460 B =` `14,600 B`（14600 B）。`IW10` 只约束服务端首轮发出的字节，`ClientHello` 不受其限制。下面将双向字节合算作粗估，实际往返数以实测为准：Cloudflare 测得在典型拥塞窗口下，握手增量越过约 `10 kB` 即可能多出一个往返 [[14]](https://blog.cloudflare.com/pq-2024/)：
+真正的工程代价在网络包尺寸上。标准以太网 `MTU = 1500 B` 下单段有效载荷为 `MSS = 1460 B`，Linux 默认初始拥塞窗口 `IW10` 首轮最多发出 `10 × 1460 B =` `14,600 B`（14600 B）。`IW10` 只约束服务端首轮发出的字节，`ClientHello` 不受其限制。下面将双向字节合算作粗估，实际往返数以实测为准：Cloudflare 测得在典型拥塞窗口下，握手增量越过约 `10 kB` 即可能多出一个往返 [[14]](https://blog.cloudflare.com/pq-2024/)：
 
 $$
 B_{\text{total}} = B_{\text{base}} + B_{\text{extra}}, \qquad N_{\text{seg}} = \left\lceil \frac{B_{\text{total}}}{\text{MSS}} \right\rceil, \qquad \Delta\text{RTT}_{\text{IW10}} = \max\!\left(0,\; \left\lceil \frac{N_{\text{seg}}}{10} \right\rceil - 1\right)
