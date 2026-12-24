@@ -19,15 +19,15 @@
 
 通过年度同城双活切换演练后，架构团队常误以为多机房冗余天然防勒索。混淆可用性容灾（DR）与对抗性网络韧性（Cyber Resilience），正是多起数亿美元停摆事件的共同根因 [[9]](https://csrc.nist.gov/pubs/ir/8374/r1/final)。
 
-### 1.1 三个故障域的边界：可用性 DR、`DATA-05` 与 `SEC-23`
+### 1.1 三个故障域的边界：可用性 DR、`SEC-23`
 
 数据保护面对三类互不替代的故障模型：
 
 ![同步多活无法挡住勒索密文与管理员删库指令](assets/23-cyber-resilience-clean-room-compliance/fig-01.svg)
 
 - **同城/异地多活（可用性 DR）**：对抗非恶意硬件与机房失效。主备集群运行同步或准同步复制（如数据库半同步、存储镜像、AD 多主复制），对写入字节保持语义中立：勒索密文或管理员 `DROP DATABASE` 会在数秒内忠实复制到备区，RPO 越低、毒变扩散越快 [[10]](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html)。
-- **逻辑损坏与在线 PITR（《SRE-Data》`DATA-05`）**：对抗非恶意误操作与代码缺陷（误删表、坏脚本写脏）。全量基线加 WAL/Binlog 归档可回溯至事故前一秒，前提是备份系统处于善意管控下，无人主动删历史快照或停用归档。
-- **对抗性破坏与合规韧性（本文 `SEC-23`）**：直面对手已掌握域控管理员、虚拟化管理面或主云组织高权凭据的极端威胁。Mandiant M-Trends 2026 指出，勒索团伙已全面转向“恢复阻断（Recovery Denial）”：先摧毁在线备份、快照策略、身份目录与虚拟化控制面，再加密业务制造恢复死锁 [[4]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)。同时组织须兼顾不可变留存与 GDPR 删除权、数据驻留法规 [[11]](https://eur-lex.europa.eu/eli/reg/2016/679/oj)。与平台变更保护机制（《SRE-Platform》`PLT-20`）和通用信封性能（[`SEC-05`](./05-kms-hsm-envelope.md)）不同，本章解决“生产身份与控制面彻底不可信时，数据如何存活、洁净重建且不越合规红线”。
+- **逻辑损坏与在线 PITR**：对抗非恶意误操作与代码缺陷（误删表、坏脚本写脏）。全量基线加 WAL/Binlog 归档可回溯至事故前一秒，前提是备份系统处于善意管控下，无人主动删历史快照或停用归档。
+- **对抗性破坏与合规韧性（本文 `SEC-23`）**：直面对手已掌握域控管理员、虚拟化管理面或主云组织高权凭据的极端威胁。Mandiant M-Trends 2026 指出，勒索团伙已全面转向“恢复阻断（Recovery Denial）”：先摧毁在线备份、快照策略、身份目录与虚拟化控制面，再加密业务制造恢复死锁 [[4]](https://cloud.google.com/blog/topics/threat-intelligence/m-trends-2026)。同时组织须兼顾不可变留存与 GDPR 删除权、数据驻留法规 [[11]](https://eur-lex.europa.eu/eli/reg/2016/679/oj)。与平台变更保护机制和通用信封性能（[`SEC-05`](./05-kms-hsm-envelope.md)）不同，本章解决“生产身份与控制面彻底不可信时，数据如何存活、洁净重建且不越合规红线”。
 
 ### 1.2 不可变保险库（WORM）五层纵深：从 S3 Object Lock 到跨组织多方审批
 
@@ -416,7 +416,7 @@ python3 calc/23.py --json | jq '{
 - 关于 FIPS 140-3 Level 3 HSM 擦零边界、三级信封加密与 DEK 缓存限流算术，回看 [`SEC-05｜硬件安全模块与信封加密`](./05-kms-hsm-envelope.md)。
 - 身份令牌风控、防社工 MFA 与云上 SCP 权限边界，参阅 [`SEC-06｜认证协议与令牌风控`](./06-authn-oidc-token.md) 与 [`SEC-08｜IAM 与云上权限边界`](./08-iam-rbac-policy.md)。
 - Stage 2 需拉起的 Vault 高可用集群、K8s 控制面安全加固与洁净室 eBPF 运行时检测，见 [`SEC-09｜动态机密与密钥库高可用`](./09-secrets-vault-ha.md)、[`SEC-12｜eBPF 运行时入侵检测与阻断`](./12-ebpf-runtime-detection.md) 与 [`SEC-14｜Kubernetes 控制面安全与多租户隔离`](./14-k8s-controlplane-security.md)。
-- 洁净室全新编译与验签流水线衔接 [`SEC-16｜软件供应链安全`](./16-supply-chain-slsa-sigstore.md)；非恶意误删 PITR 见《SRE-Data》`DATA-05`，平台变更保护机制见《SRE-Platform》`PLT-20`。
+- 洁净室全新编译与验签流水线衔接 [`SEC-16｜软件供应链安全`](./16-supply-chain-slsa-sigstore.md)。
 
 ## 参考文献
 
