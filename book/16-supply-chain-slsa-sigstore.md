@@ -152,7 +152,7 @@ SLSA Build L3 以“不可信短暂构建沙箱 + 可信外部控制面”双层
 2. **可信控制平面**：在独立信任域（如 `slsa-github-generator` [[19]](https://github.com/slsa-framework/slsa-verifier) 或 Tekton Chains）独立采集仓库 URI、分支与构建器标识，组装 `in-toto` v1 语句并用 DSSE 信封隔离签名。
 3. **内容寻址远程缓存**：编译加速改走按 `SHA-256` 强校验的远程缓存，且仅受保护主干分支可写、PR 分支只读，封堵缓存投毒。
 
-### 2.3 `in-toto` v1 溯源断言结构拆解与 `slsa-verifier` 强校验校验机制
+### 2.3 `in-toto` v1 溯源断言结构拆解与 `slsa-verifier` 强校验机制
 
 符合 in-toto v1.0 [[18]](https://github.com/in-toto/attestation/tree/main/spec/v1) 与 SLSA Provenance v1.0 [[6]](https://slsa.dev/spec/v1.0/provenance) 的溯源证明采用 DSSE 信封封装，内层绑定制品摘要（`subject`）与构建溯源（`predicate`）：
 
